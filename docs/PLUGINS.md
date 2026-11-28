@@ -114,6 +114,7 @@ Core groups: `myWork`, `projectTracking`, `organization`, `administration`, `per
 
 A project dialog part (`projectDialog`: `{ id, render(ctx) }`) adds fields below the core's in the project and subproject dialogs of Projects & Teams (`ProjectDialogContext`: `orgId`, `authHeaders`, `kind`, `projectId`, `subprojectId`, `onSave`).\
 A project action (`projectActions`: `{ id, render(ctx) }`, `ProjectActionContext`: `orgId`, `authHeaders`, `projectId`, `subprojectId`) is a button wherever a page shows a project or subproject through the core's `ProjectActions` (a plugin's page too: the cases plugin's case card); it renders nothing where it does not apply (billing's "Rechnung erstellen" for whoever may edit billing, the project having a customer).\
+A customer card (`customerCards`: `{ id, render(ctx) }`, `CustomerCardContext`: `orgId`, `authHeaders`, `customerId`) is a card on a customer's overview (the core's Customers page, `CustomerCards`), e.g. billing's invoices and the cases for it; it loads its data from the plugin's API part, which checks the caller's right, and renders nothing where it does not apply.\
 The customers are the core's (`customers`, `customer_contacts`, the projects' customer fields, docs/dev/FEATURES.md): a plugin reads them, opens `CustomerDialog`, and names them as the organization does with `useTermT` / `termKeyOf` (its texts' `.client` / `.principal` variants).\
 The API's `ProjectsService` (plugin contract) gives the customers with their projects and makes a customer project or a subproject (its customer reference and contact checked against the project's customer, recorded in the versions); the plugin authorizes first (the cases plugin: a case's time tracking).\
 It renders nothing where it does not apply (its API refuses, the module is off), and registers with `onSave(fn)` what to save once the core saved the project (`fn({ projectId, subprojectId })` returns an error text or null, shown after the save; `onSave(null)` when it unmounts); e.g. Billing's customer, rate and reference.
@@ -348,7 +349,7 @@ and its receipt (a core `documents` id, read through `DocumentsService`).
 - **Another module only through the core.** A plugin reads its own tables and the core's, never another plugin's
   (its manifest's `tables` or `dbSchema`), and imports no other plugin's code; `test/api/plugin-boundaries.test.ts`
   fails on either. What one module offers another goes through an interface of the core: billables (below), document
-  categories, reports, the web's slots (`projectDialog`, `projectActions`). A module then works without the other.
+  categories, reports, the web's slots (`projectDialog`, `projectActions`, `customerCards`). A module then works without the other.
 - **The core's data through its services.** A plugin reads and writes the core's data through the services of the
   contract, not its tables: `PeopleService` (names, members, profiles, basic data), `CustomersService` (customers,
   contacts, the term), `ProjectsService` (projects with their owner and cost item, subprojects, names, those matching a

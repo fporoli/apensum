@@ -251,6 +251,24 @@ export interface WebPlugin {
   projectDialog?: PluginProjectDialog[];
   /** Actions on a project or subproject wherever one is shown (`ProjectActions`), e.g. Billing's "Rechnung erstellen". */
   projectActions?: PluginProjectAction[];
+  /** Cards on a customer's overview (the Customers page, `CustomerCards`), e.g. Billing's invoices, the cases for it. */
+  customerCards?: PluginCustomerCard[];
+}
+
+/** What a card on a customer's overview gets. */
+export interface CustomerCardContext {
+  orgId: string;
+  authHeaders: () => Promise<Record<string, string>>;
+  customerId: string;
+}
+
+/**
+ * A plugin's card on a customer's overview: it loads its own data from its API part, which checks the caller's right
+ * (and the module being on); it renders nothing where it does not apply.
+ */
+export interface PluginCustomerCard {
+  id: string;
+  render: (ctx: CustomerCardContext) => ReactNode;
 }
 
 /** Where a project action is shown: the project, and the subproject when it is about one (e.g. a case's). */

@@ -122,8 +122,8 @@ export function CustomerDialog({ orgId, authHeaders, initial, onClose, onSaved }
 
 /** The organization's customers (for whoever may see or pick them), and whether the caller may edit them. */
 export async function loadCustomers(orgId: string, authHeaders: () => Promise<Record<string, string>>):
-  Promise<{ ok: true; customers: Customer[]; editable: boolean } | { ok: false; error: string }> {
-  const r = await apiRequest<{ customers?: Customer[]; editable?: boolean }>(`${API}/organizations/${orgId}/customers`, { headers: await authHeaders() });
-  return r.ok ? { ok: true, customers: r.data.customers ?? [], editable: r.data.editable === true } : r;
+  Promise<{ ok: true; customers: Customer[]; editable: boolean; overview: boolean } | { ok: false; error: string }> {
+  const r = await apiRequest<{ customers?: Customer[]; editable?: boolean; overview?: boolean }>(`${API}/organizations/${orgId}/customers`, { headers: await authHeaders() });
+  return r.ok ? { ok: true, customers: r.data.customers ?? [], editable: r.data.editable === true, overview: r.data.overview === true } : r;
 }
 

@@ -6,6 +6,7 @@ import { DbService, type Db } from './db.service';
 import type { AuthenticatedRequest } from './jwt.guard';
 import { VersionsService } from './versions.service';
 import { customerTerm } from './customers.service';
+import { sqlToday } from './clock';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -89,6 +90,8 @@ export class CustomersController {
     ]);
     return {
       ok: true, term, editable: await can(a.db, orgId, a.userId, 'nav.customers', 'edit'),
+      // Whether a customer's overview opens (not for whoever only picks customers for projects).
+      overview: await can(a.db, orgId, a.userId, 'nav.customers', 'see'),
       customers: (rows.rows as unknown as CustomerRow[]).map((c) => customerJson(c, contacts)),
     };
   }
@@ -164,6 +167,70 @@ export class CustomersController {
     }
     void this.versions.record('customers', id, 'delete', a.userId, { id }).catch(() => {});
     return { ok: true };
+  }
+
+  /**
+   * One customer's overview (its dashboard, docs/dev/FEATURES.md): the customer with its contacts, its projects and their
+   * subprojects with reference and "z. H.", and the project time booked on each (this month, this year, in all; all
+   * people together, never per person). For `nav.customers` see only, not for whoever just picks customers for
+   * projects. Modules add their own cards on the page (billing's invoices, the cases on it), each checking its own right.
+   */
+  @Get('customers/:id/overview')
+  async overview(@Param('orgId') orgId: string, @Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    const db = this.dbService.getDb();
+    if (!db || !UUID.test(orgId)) return { ok: true, customer: null };
+    const userId = req.user ? await callerUserId(db, req.user) : null;
+    if (!userId || !(await can(db, orgId, userId, 'nav.customers', 'see'))) return { ok: false, error: 'forbidden' };
+    if (!UUID.test(id)) return { ok: false, error: 'not-found' };
+    const [row] = (await db.execute(sql`SELECT id, name, street, house_number, zip, city, country, email, phone, language, active
+      FROM customers WHERE id = ${id}::uuid AND organization_id = ${orgId}::uuid`)).rows as unknown as CustomerRow[];
+    if (!row) return { ok: false, error: 'not-found' };
+    const [contacts, projectRows, term] = await Promise.all([
+      this.contactsOf(db, orgId, id),
+      db.execute(sql`SELECT p.id, p.name, p.type::text AS type, p.customer_reference AS reference, k.name AS contact_name, COALESCE(u.display_name, u.email) AS owner_name
+        FROM projects p LEFT JOIN customer_contacts k ON k.id = p.customer_contact_id LEFT JOIN users u ON u.id = p.owner_user_id
+        WHERE p.organization_id = ${orgId}::uuid AND p.customer_id = ${id}::uuid ORDER BY lower(p.name)`),
+      customerTerm(db, orgId),
+    ]);
+    const projects = projectRows.rows as { id: string; name: string; type: string; reference: string | null; contact_name: string | null; owner_name: string | null }[];
+    const ids = `{${projects.map((p) => p.id).join(',')}}`;
+    const [subRows, timeRows] = projects.length ? await Promise.all([
+      db.execute(sql`SELECT s.id, s.project_id, s.name, s.customer_reference AS reference, k.name AS contact_name
+        FROM subprojects s LEFT JOIN customer_contacts k ON k.id = s.customer_contact_id
+        WHERE s.organization_id = ${orgId}::uuid AND s.project_id = ANY(${ids}::uuid[]) ORDER BY lower(s.name)`),
+      // Each entry's day in its person's time zone, against today's (the business clock's).
+      db.execute(sql`
+        WITH t AS (
+          SELECT pt.project_id, pt.subproject_id, EXTRACT(EPOCH FROM (pt.end_time - pt.start_time)) / 60 AS minutes,
+            (pt.start_time AT TIME ZONE COALESCE(NULLIF(u.timezone, ''), 'Europe/Zurich'))::date AS day
+          FROM project_times pt JOIN users u ON u.id = pt.user_id
+          WHERE pt.organization_id = ${orgId}::uuid AND pt.project_id = ANY(${ids}::uuid[]))
+        SELECT project_id, subproject_id,
+          COALESCE(sum(minutes) FILTER (WHERE day >= date_trunc('month', ${sqlToday()})::date), 0) AS month,
+          COALESCE(sum(minutes) FILTER (WHERE day >= date_trunc('year', ${sqlToday()})::date), 0) AS year,
+          COALESCE(sum(minutes), 0) AS total
+        FROM t GROUP BY project_id, subproject_id`),
+    ]) : [{ rows: [] }, { rows: [] }];
+    const time = timeRows.rows as { project_id: string; subproject_id: string | null; month: string; year: string; total: string }[];
+    const minutesOf = (rows: typeof time) => ({
+      month: Math.round(rows.reduce((s, r) => s + Number(r.month), 0)),
+      year: Math.round(rows.reduce((s, r) => s + Number(r.year), 0)),
+      total: Math.round(rows.reduce((s, r) => s + Number(r.total), 0)),
+    });
+    const subs = subRows.rows as { id: string; project_id: string; name: string; reference: string | null; contact_name: string | null }[];
+    return {
+      ok: true, term, editable: await can(db, orgId, userId, 'nav.customers', 'edit'),
+      customer: customerJson(row, contacts),
+      projects: projects.map((p) => ({
+        id: p.id, name: p.name, type: p.type, reference: p.reference, contactName: p.contact_name, ownerName: p.owner_name,
+        minutes: minutesOf(time.filter((r) => r.project_id === p.id)),
+        subprojects: subs.filter((s) => s.project_id === p.id).map((s) => ({
+          id: s.id, name: s.name, reference: s.reference, contactName: s.contact_name,
+          minutes: minutesOf(time.filter((r) => r.subproject_id === s.id)),
+        })),
+      })),
+      minutes: minutesOf(time),
+    };
   }
 
   /** What the organization calls its customers, for every member (the navbar and texts name them so). */

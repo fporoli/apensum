@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Alert, Box, Chip, IconButton, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Tooltip } from '@mui/material';
 import { CUSTOMER_TERMS, type CustomerTerm } from '@worktime3/shared/customers';
 import { Button } from './Button';
@@ -10,16 +10,42 @@ import { CustomerDialog, customerErrorText, EMPTY_CUSTOMER, loadCustomers, type 
 import { setCustomerTerm, useCustomerTerm, useTermT } from './customerTerm';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
+const CustomerOverview = lazy(() => import('./CustomerOverview'));
+
+/** The customer whose overview the hash opens (`#/customers?id=<id>`), or null. */
+function customerIdOfHash(): string | null {
+  const [, query] = window.location.hash.split('?');
+  return new URLSearchParams(query ?? '').get('id');
+}
+
+/** The Customers page: the list, or one customer's overview (its dashboard) when the hash names one. */
+export default function CustomersPage({ orgId, authHeaders }: { orgId: string; authHeaders: () => Promise<Record<string, string>> }) {
+  const [openId, setOpenId] = useState(customerIdOfHash);
+  useEffect(() => {
+    const onHash = () => setOpenId(customerIdOfHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  if (openId) {
+    return (
+      <Suspense fallback={null}>
+        <CustomerOverview orgId={orgId} authHeaders={authHeaders} customerId={openId} onBack={() => { window.location.hash = '#/customers'; }} />
+      </Suspense>
+    );
+  }
+  return <Customers orgId={orgId} authHeaders={authHeaders} />;
+}
 
 /**
  * Customers (127): whom the organization works for (Kunde, Auftraggeber or Mandant, its term), with address and
  * contact people. A project names its customer in Projects & Teams; plugins build on them (billing invoices them).
  */
-export default function Customers({ orgId, authHeaders }: { orgId: string; authHeaders: () => Promise<Record<string, string>> }) {
+function Customers({ orgId, authHeaders }: { orgId: string; authHeaders: () => Promise<Record<string, string>> }) {
   const t = useTermT();
   const term = useCustomerTerm();
   const [customers, setCustomers] = useState<Customer[] | null>(null);
   const [editable, setEditable] = useState(false);
+  const [overview, setOverview] = useState(false);
   const [editing, setEditing] = useState<CustomerDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -29,6 +55,7 @@ export default function Customers({ orgId, authHeaders }: { orgId: string; authH
     if (!r.ok) { setError(customerErrorText(t, r.error)); return; }
     setCustomers(r.customers);
     setEditable(r.editable);
+    setOverview(r.overview);
   }, [orgId, authHeaders]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void load(); }, [load]);
 
@@ -86,7 +113,8 @@ export default function Customers({ orgId, authHeaders }: { orgId: string; authH
           <TableBody>
             {customers && view.rows.length === 0 && <TableEmptyRow colSpan={editable ? 5 : 4} title={t("customers.empty")} />}
             {view.rows.map((c) => (
-              <TableRow key={c.id} hover sx={{ opacity: c.active ? 1 : 0.6 }}>
+              <TableRow key={c.id} hover sx={{ opacity: c.active ? 1 : 0.6, cursor: overview ? 'pointer' : undefined }}
+                onClick={overview ? () => { window.location.hash = `#/customers?id=${c.id}`; } : undefined}>
                 <TableCell>
                   {c.name} {!c.active && <Chip size="small" label={t('customers.inactive')} sx={{ ml: 1 }} />}
                 </TableCell>
@@ -96,10 +124,10 @@ export default function Customers({ orgId, authHeaders }: { orgId: string; authH
                 {editable && (
                   <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                     <Tooltip title={t('customers.edit')}>
-                      <IconButton size="small" aria-label={t('customers.edit')} onClick={() => setEditing(c)}><EditIcon fontSize="small" /></IconButton>
+                      <IconButton size="small" aria-label={t('customers.edit')} onClick={(e) => { e.stopPropagation(); setEditing(c); }}><EditIcon fontSize="small" /></IconButton>
                     </Tooltip>
                     <Tooltip title={t('customers.delete')}>
-                      <IconButton size="small" aria-label={t('customers.delete')} onClick={() => void remove(c)}><DeleteIcon fontSize="small" /></IconButton>
+                      <IconButton size="small" aria-label={t('customers.delete')} onClick={(e) => { e.stopPropagation(); void remove(c); }}><DeleteIcon fontSize="small" /></IconButton>
                     </Tooltip>
                   </TableCell>
                 )}
