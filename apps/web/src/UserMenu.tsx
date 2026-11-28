@@ -14,6 +14,7 @@ import {
   ListItemIcon,
   MenuItem,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material';
 import { Button } from './Button';
@@ -85,7 +86,8 @@ export default function UserMenu({ session, authHeaders, currentOrgId, canDesign
   const [switching, setSwitching] = useState(false);
   // On the demo: the role of the demo account and the department, so visitors know whose view they see.
   const me = demo?.people.find((p) => p.user.toLowerCase() === session.email.toLowerCase());
-  const myLabel = me ? demoLabel(me, t) : null;
+  // Roles, department and manager only when hovering (the header and the menu stay short).
+  const whoIs = (p: DemoPerson) => [demoLabel(p, t), p.manager ? t('demo.manager', { name: p.manager }) : null].filter(Boolean).join(' · ');
   async function switchTo(account: DemoPerson) {
     if (!demo) return;
     setAnchorEl(null);
@@ -145,6 +147,7 @@ export default function UserMenu({ session, authHeaders, currentOrgId, canDesign
 
   return (
     <>
+      <Tooltip title={me ? whoIs(me) : ''} disableHoverListener={!me}>
       <Button
         color="inherit"
         size="small"
@@ -156,32 +159,19 @@ export default function UserMenu({ session, authHeaders, currentOrgId, canDesign
         <Avatar src={avatarUrl ?? undefined} sx={{ width: 24, height: 24, fontSize: 13, bgcolor: 'primary.dark' }}>{initial}</Avatar>
         <Box sx={{ display: { xs: 'none', sm: 'flex' }, flexDirection: 'column', alignItems: 'flex-start', lineHeight: 1.15 }}>
           <Typography variant="body2" sx={{ lineHeight: 1.2 }}>{session.displayName}</Typography>
-          {myLabel && <Typography variant="caption" sx={{ opacity: 0.8, lineHeight: 1.2 }}>{myLabel}</Typography>}
         </Box>
         <ArrowDropDownIcon fontSize="small" sx={{ opacity: 0.85, ml: -0.5 }} />
       </Button>
+      </Tooltip>
 
       <Menu anchorEl={anchorEl} open={!!anchorEl} onClose={() => setAnchorEl(null)}>
         <Box sx={{ px: 2, py: 1, minWidth: 200 }}>
           <Typography variant="body2" sx={{ fontWeight: 600 }}>{session.displayName}</Typography>
-          <Typography variant="caption" color="text.secondary">{session.email}</Typography>
-          {myLabel && <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{myLabel}</Typography>}
+          <Tooltip title={me ? whoIs(me) : ''} placement="left" disableHoverListener={!me}>
+            <Typography variant="caption" color="text.secondary">{session.email}</Typography>
+          </Tooltip>
         </Box>
         <Divider />
-        {demo && demo.people.length > 1 && [
-          <Typography key="demo-title" variant="caption" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, pt: 1 }}>
-            <SwapHorizIcon fontSize="small" />{t('demo.switchUser')}
-          </Typography>,
-          ...demo.people
-            .filter((p) => p.user.toLowerCase() !== session.email.toLowerCase())
-            .map((p) => (
-              <MenuItem key={p.user} disabled={switching} onClick={() => void switchTo(p)} sx={{ display: 'block', py: 0.75 }}>
-                <Typography variant="body2">{p.name}</Typography>
-                <Typography variant="caption" color="text.secondary">{demoLabel(p, t)}</Typography>
-              </MenuItem>
-            )),
-          <Divider key="demo-end" />,
-        ]}
         <MenuItem onClick={openSettings}>
           <ListItemIcon sx={{ minWidth: 32 }}><SettingsIcon fontSize="small" /></ListItemIcon>
           {t('usermenu.settings')}
@@ -223,6 +213,22 @@ export default function UserMenu({ session, authHeaders, currentOrgId, canDesign
           <ListItemIcon sx={{ minWidth: 32 }}><LogoutIcon fontSize="small" /></ListItemIcon>
           {t('usermenu.logout')}
         </MenuItem>
+        {/* The demo only: switch to another person, at the very end; roles, department and manager when hovering. */}
+        {demo && demo.people.length > 1 && [
+          <Divider key="demo-start" />,
+          <Typography key="demo-title" variant="caption" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, pt: 0.5, pb: 0.5 }}>
+            <SwapHorizIcon fontSize="small" />{t('demo.switchUser')}
+          </Typography>,
+          ...demo.people
+            .filter((p) => p.user.toLowerCase() !== session.email.toLowerCase())
+            .map((p) => (
+              <Tooltip key={p.user} title={whoIs(p)} placement="left">
+                <MenuItem disabled={switching} onClick={() => void switchTo(p)} sx={{ py: 0.5 }}>
+                  <Typography variant="body2">{p.name}</Typography>
+                </MenuItem>
+              </Tooltip>
+            )),
+        ]}
       </Menu>
       <SecurityDialog open={securityOpen} onClose={() => setSecurityOpen(false)} email={session.email} orgId={currentOrgId ?? null} authHeaders={authHeaders} />
 

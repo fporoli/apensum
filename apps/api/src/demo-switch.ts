@@ -17,6 +17,8 @@ export interface DemoPerson {
   /** Role names of the membership (`admin`, `hr`, `manager`, an organization's own, ...). */
   roles: string[];
   department: string | null;
+  /** The name of the person's manager (the latest assignment's), to switch to them faster. */
+  manager: string | null;
 }
 
 /** The password the demo seed gives an account: the address's local part. */
@@ -43,6 +45,7 @@ export async function demoPeople(db: Db, autoLogin: string | undefined, now = Da
       ORDER BY m.organization_id LIMIT 1
     )
     SELECT u.email, coalesce(nullif(u.display_name, ''), u.email) AS name, i.password_hash, d.name AS department,
+           coalesce(nullif(mu.display_name, ''), mu.email) AS manager,
            coalesce((SELECT array_agg(r.name ORDER BY r.name) FROM membership_roles mr JOIN roles r ON r.id = mr.role_id
                      WHERE mr.membership_id = m.id), '{}') AS roles
     FROM org
@@ -50,11 +53,12 @@ export async function demoPeople(db: Db, autoLogin: string | undefined, now = Da
     JOIN users u ON u.id = m.user_id
     JOIN user_identities i ON i.user_id = u.id AND i.provider = 'password'
     LEFT JOIN (
-      SELECT DISTINCT ON (a.user_id) a.user_id, a.department_id FROM employee_assignments a, org
+      SELECT DISTINCT ON (a.user_id) a.user_id, a.department_id, a.manager_user_id FROM employee_assignments a, org
       WHERE a.organization_id = org.organization_id AND a.valid_from <= ${sqlToday()}
       ORDER BY a.user_id, a.valid_from DESC
     ) a ON a.user_id = u.id
     LEFT JOIN departments d ON d.id = a.department_id
+    LEFT JOIN users mu ON mu.id = a.manager_user_id
     WHERE m.status = 'active' AND u.is_active AND u.status = 'active' AND (m.exit_at IS NULL OR m.exit_at > ${sqlNow()})
     ORDER BY lower(coalesce(nullif(u.display_name, ''), u.email))`);
   const people: DemoPerson[] = [];
@@ -63,7 +67,7 @@ export async function demoPeople(db: Db, autoLogin: string | undefined, now = Da
     const password = demoPassword(user);
     const hash = r.password_hash as string | null;
     if (!password || !hash || !(await bcrypt.compare(password, hash))) continue;
-    people.push({ name: String(r.name), user, password, roles: (r.roles as string[]) ?? [], department: (r.department as string | null) ?? null });
+    people.push({ name: String(r.name), user, password, roles: (r.roles as string[]) ?? [], department: (r.department as string | null) ?? null, manager: (r.manager as string | null) ?? null });
   }
   const sorted = people.some((p) => p.user.toLowerCase() === email)
     ? [...people.filter((p) => p.user.toLowerCase() === email), ...people.filter((p) => p.user.toLowerCase() !== email)]

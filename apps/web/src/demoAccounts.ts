@@ -18,6 +18,8 @@ export interface DemoAccount {
 export interface DemoPerson extends DemoAccount {
   roles: string[];
   department: string | null;
+  /** The name of the person's manager, if any (shown when hovering, to switch to them faster). */
+  manager?: string | null;
 }
 
 export interface DemoAccounts {
