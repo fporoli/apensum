@@ -24,6 +24,7 @@ import type { PlannedMinutesSource } from './work-time-model.service';
 import type { TriggerSource } from './triggers';
 import type { BillableSource } from './billables.service';
 import type { VaultObjectSource } from './vault.service';
+import type { ProjectBillingSource } from './project-billing.service';
 
 /** Core services a plugin's declared functions get as their last argument. */
 export interface PluginCore {
@@ -111,6 +112,11 @@ export interface ApiPlugin {
    */
   billables?: BillableSource[];
   /**
+   * The module that bills (one at most): how far each subproject's work is billed, for other modules through
+   * ProjectBillingService (docs/PLUGINS.md "Billing state").
+   */
+  projectBilling?: ProjectBillingSource;
+  /**
    * Its end-to-end encrypted objects (e.g. `cases.case`): the core's vault keeps their keys and lets a holder share them,
    * and asks `access` who may see or edit one (docs/VAULT.md).
    */
@@ -191,6 +197,7 @@ export { StaticDataService, type StaticDataEntry } from './static-data.service';
 export { CustomersService, type CustomerRecord } from './customers.service';
 // Billables: what modules offer to bill (expenses), read by another module (billing) through the core only.
 export { BillablesService, type BillableItem, type BillableSource } from './billables.service';
+export { ProjectBillingService, PROJECT_BILLING_STATES, type ProjectBillingSource, type ProjectBillingState, type ProjectBillingStatus } from './project-billing.service';
 // The vault: end-to-end encryption for modules (docs/VAULT.md): key pairs, objects' keys, sharing and rotation.
 export { VaultService, type ObjectKey, type VaultObjectSource } from './vault.service';
 

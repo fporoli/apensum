@@ -338,6 +338,12 @@ module switched off offers nothing, one that fails is logged and left out.\
 An item carries the project, the date, the text the customer may see (never an internal note), amount and currency, the person,
 and its receipt (a core `documents` id, read through `DocumentsService`).
 
+## Billing state
+
+The module that bills (one at most, `projectBilling: ProjectBillingSource` in its API plugin; `apps/api/src/project-billing.service.ts`) says how far each subproject's work is billed: `nothing`, `open`, `partly`, `billed` or `paid`, and whether someone reported it ready to bill.\
+Any other module asks `ProjectBillingService` (`available`, `states`, `closed`) and never learns about invoices: the cases plugin shows the state on each case and filters "completed, not billed", and calls `closed` when a case is completed (the billing plugin then tells whoever bills when work is left).\
+Without such a module, or with it off in the organization, `available` is false and `states` answers nothing.
+
 ## Rules
 
 - **Import the core only through the contracts.**

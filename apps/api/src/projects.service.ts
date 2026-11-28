@@ -181,11 +181,11 @@ export class ProjectsService {
    * with whether that person's project timesheet of its month is approved; entries in `except` left out.
    */
   async timeEntries(db: Db, orgId: string, q: { projectIds: readonly string[]; subprojectId: string | null; from: string; to: string }):
-    Promise<{ id: string; projectId: string; projectName: string; userId: string; userName: string; minutes: number; approved: boolean }[]> {
+    Promise<{ id: string; projectId: string; projectName: string; subprojectId: string | null; userId: string; userName: string; minutes: number; approved: boolean }[]> {
     if (!q.projectIds.length) return [];
     const sub = q.subprojectId && UUID.test(q.subprojectId) ? sql`AND pt.subproject_id = ${q.subprojectId}::uuid` : sql``;
     const rows = await db.execute(sql`
-      SELECT pt.id, pt.project_id, p.name AS project_name, pt.user_id, COALESCE(u.display_name, u.email) AS user_name,
+      SELECT pt.id, pt.project_id, p.name AS project_name, pt.subproject_id, pt.user_id, COALESCE(u.display_name, u.email) AS user_name,
         EXTRACT(EPOCH FROM (pt.end_time - pt.start_time)) / 60 AS minutes,
         COALESCE(ptp.status::text = 'approved', false) AS approved
       FROM project_times pt
@@ -195,8 +195,27 @@ export class ProjectsService {
         AND ptp.period_start = date_trunc('month', (pt.start_time AT TIME ZONE COALESCE(u.timezone, 'Europe/Zurich')))::date
       WHERE pt.organization_id = ${orgId}::uuid AND pt.project_id = ANY(${`{${q.projectIds.filter((id) => UUID.test(id)).join(',')}}`}::uuid[])
         AND (pt.start_time AT TIME ZONE COALESCE(u.timezone, 'Europe/Zurich'))::date BETWEEN ${q.from}::date AND ${q.to}::date ${sub}`);
-    return (rows.rows as { id: string; project_id: string; project_name: string; user_id: string; user_name: string; minutes: string; approved: boolean }[])
-      .map((r) => ({ id: r.id, projectId: r.project_id, projectName: r.project_name, userId: r.user_id, userName: r.user_name, minutes: Number(r.minutes), approved: r.approved }));
+    return (rows.rows as { id: string; project_id: string; project_name: string; subproject_id: string | null; user_id: string; user_name: string; minutes: string; approved: boolean }[])
+      .map((r) => ({ id: r.id, projectId: r.project_id, projectName: r.project_name, subprojectId: r.subproject_id, userId: r.user_id, userName: r.user_name, minutes: Number(r.minutes), approved: r.approved }));
+  }
+
+  /** All project time booked on these subprojects of the organization (any date): each entry's id and subproject. */
+  async subprojectTime(db: Db, orgId: string, subprojectIds: readonly string[]): Promise<{ id: string; subprojectId: string; minutes: number }[]> {
+    const ok = subprojectIds.filter((id) => UUID.test(id));
+    if (!ok.length) return [];
+    const rows = await db.execute(sql`SELECT pt.id, pt.subproject_id, EXTRACT(EPOCH FROM (pt.end_time - pt.start_time)) / 60 AS minutes FROM project_times pt
+      WHERE pt.organization_id = ${orgId}::uuid AND pt.subproject_id = ANY(${`{${ok.join(',')}}`}::uuid[])`);
+    return (rows.rows as { id: string; subproject_id: string; minutes: string }[]).map((r) => ({ id: r.id, subprojectId: r.subproject_id, minutes: Number(r.minutes) }));
+  }
+
+  /** These subprojects of the organization with their project (by id). */
+  async subprojectsByIds(db: Db, orgId: string, ids: readonly string[]): Promise<{ id: string; projectId: string; name: string; ownerUserId: string | null; projectOwnerUserId: string | null; customerId: string | null }[]> {
+    const ok = ids.filter((id) => UUID.test(id));
+    if (!ok.length) return [];
+    const rows = await db.execute(sql`SELECT s.id, s.project_id, s.name, s.owner_user_id, p.owner_user_id AS project_owner, p.customer_id FROM subprojects s
+      JOIN projects p ON p.id = s.project_id WHERE s.organization_id = ${orgId}::uuid AND s.id = ANY(${`{${ok.join(',')}}`}::uuid[])`);
+    return (rows.rows as { id: string; project_id: string; name: string; owner_user_id: string | null; project_owner: string | null; customer_id: string | null }[])
+      .map((r) => ({ id: r.id, projectId: r.project_id, name: r.name, ownerUserId: r.owner_user_id, projectOwnerUserId: r.project_owner, customerId: r.customer_id }));
   }
 
   /**

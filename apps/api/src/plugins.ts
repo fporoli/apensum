@@ -1,4 +1,5 @@
 import { registerBillableSource } from './billables.service';
+import { registerProjectBillingSource } from './project-billing.service';
 import { registerVaultObjects } from './vault.service';
 import { registerPlannedMinutes } from './work-time-model.service';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -146,6 +147,7 @@ export function loadApiPlugins(dir = pluginsDir()): LoadedPlugins {
       for (const item of plugin.payroll ?? []) registerPayrollItem(item);
       if (plugin.plannedMinutes) registerPlannedMinutes(plugin.plannedMinutes);
       for (const source of plugin.billables ?? []) registerBillableSource(source);
+      if (plugin.projectBilling) registerProjectBillingSource(plugin.projectBilling);
       for (const source of plugin.vaultObjects ?? []) registerVaultObjects(source);
       for (const form of plugin.forms ?? []) registerForm(form);
       for (const tool of plugin.assistantTools ?? []) registerAssistantTool(tool);

@@ -50,6 +50,7 @@ import { BalancesService } from './balances.service';
 import { FlowsService } from './flows.service';
 import { ProjectsService } from './projects.service';
 import { BillablesService } from './billables.service';
+import { ProjectBillingService } from './project-billing.service';
 import { PeopleService } from './people.service';
 import { OrganizationsService } from './organizations.service';
 import { StructureService } from './structure.service';
@@ -171,6 +172,7 @@ const plugins = loadApiPlugins();
     FlowsService,
     ProjectsService,
     BillablesService,
+    ProjectBillingService,
     PeopleService,
     OrganizationsService,
     StructureService,
