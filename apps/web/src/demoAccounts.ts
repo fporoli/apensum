@@ -85,6 +85,10 @@ const BUILTIN_ROLES = new Set(['owner', 'admin', 'manager', 'member', 'hr', 'dev
 
 /** "Admin, HR · People & Culture": the roles (built-in ones translated) and the department. */
 export function demoLabel(person: DemoPerson, t: (key: string) => string): string {
-  const roles = person.roles.map((r) => (BUILTIN_ROLES.has(r) ? t(`roles.builtin.${r}`) : r.charAt(0).toUpperCase() + r.slice(1))).join(', ');
-  return [roles, person.department].filter(Boolean).join(' · ');
+  return [demoRoles(person, t), person.department].filter(Boolean).join(' · ');
+}
+
+/** A demo person's roles as the app names them, e.g. "Manager, HR". */
+export function demoRoles(person: DemoPerson, t: (key: string) => string): string {
+  return person.roles.map((r) => (BUILTIN_ROLES.has(r) ? t(`roles.builtin.${r}`) : r.charAt(0).toUpperCase() + r.slice(1))).join(', ');
 }

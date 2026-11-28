@@ -19,7 +19,7 @@ import {
 } from '@mui/material';
 import { Button } from './Button';
 import type { Session } from './Login';
-import { demoLabel, type DemoPerson } from './demoAccounts';
+import { demoRoles, type DemoPerson } from './demoAccounts';
 import { LOCALES, useI18n, useT, type Locale } from './i18n';
 import { infoUrl } from './infoUrl';
 import AboutDialog from './AboutDialog';
@@ -87,7 +87,14 @@ export default function UserMenu({ session, authHeaders, currentOrgId, canDesign
   // On the demo: the role of the demo account and the department, so visitors know whose view they see.
   const me = demo?.people.find((p) => p.user.toLowerCase() === session.email.toLowerCase());
   // Roles, department and manager only when hovering (the header and the menu stay short).
-  const whoIs = (p: DemoPerson) => [demoLabel(p, t), p.manager ? t('demo.manager', { name: p.manager }) : null].filter(Boolean).join(' · ');
+  // Line 1 the roles, line 2 the department, line 3 the manager ("-" when none).
+  const whoIs = (p: DemoPerson) => (
+    <>
+      <div>{demoRoles(p, t) || '-'}</div>
+      <div>{p.department || '-'}</div>
+      <div>{t('demo.manager', { name: p.manager || '-' })}</div>
+    </>
+  );
   async function switchTo(account: DemoPerson) {
     if (!demo) return;
     setAnchorEl(null);
