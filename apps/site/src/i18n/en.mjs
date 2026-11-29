@@ -582,6 +582,7 @@ export default {
     "Confidential cases: contents, files and audio are encrypted. Only key holders can read them, no administrator and not us.",
     "Case number, field, status and lead stay visible so that lists and permissions work.",
     "Transcription, AI draft and PDF run only on your click: the browser sends the contents for that one request to Azure in Switzerland; our server keeps none of it.",
+    "Electronic signature with your own Skribble or DeepSign account: to be signed, the assessment goes in plain text to the provider, our server only passes it on. Your browser keeps the signed PDF encrypted in the case.",
     "The passphrase cannot be recovered. So share important cases with a second person.",
     "Standard level: encrypted too, but the server holds the key. No passphrase, for less sensitive cases.",
   ],

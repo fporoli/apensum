@@ -581,6 +581,7 @@ export default {
     "Casi confidenziali: contenuti, file e audio sono cifrati. Solo chi possiede la chiave può leggerli, nessun amministratore e nemmeno noi.",
     "Restano visibili numero, ambito, stato e responsabile, perché liste e diritti funzionino.",
     "Trascrizione, bozza IA e PDF partono solo al suo clic: il browser invia i contenuti per quella sola richiesta ad Azure in Svizzera; il nostro server non ne conserva nulla.",
+    "Firma elettronica con il suo account Skribble o DeepSign: per la firma la perizia va in chiaro al fornitore, il nostro server si limita a inoltrarla. Il suo browser archivia il PDF firmato cifrato nel caso.",
     "La passphrase non si può recuperare. Condivida quindi i casi importanti con una seconda persona.",
     "Livello Standard: cifrato anch’esso, ma la chiave è sul server. Senza passphrase, per i casi meno delicati.",
   ],

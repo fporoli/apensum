@@ -64,6 +64,10 @@ It cannot read the case, so these run in the browser or as stateless jobs:
   decrypted content with that one request; the server works in memory, stores nothing and returns the result, which the
   browser seals before saving. Same access checks, AI consent and `AiBudgetService` as for a plain case. Plaintext is
   therefore in server memory (and at the AI provider, if one is chosen) for the length of that call, on the user's click.
+- **Electronic signature** (`POST cases/:id/assessments/:aid/esign`, the core's e-signature, docs/PLUGINS.md "E-signature"): the browser sends the decrypted assessment with that one request; the server renders the PDF in memory and passes it to the organization's provider (Skribble or DeepSign), which signs it and keeps it under its own terms.\
+  Before sending, the person confirms in the dialog that the document goes in plain text to the provider.\
+  The request the core keeps says only "Beurteilung" (no title, no reference); the signer's name and e-mail address are stored, as for any request.\
+  The signed PDF is never stored on the server (`endToEnd`, `api/case-esign.ts`): the browser fetches it through the core (`signed-pdf`, passed on in memory) and keeps it sealed as a case document ("Im Fall ablegen (verschlüsselt)", `web/caseSignedDocument.ts`).
 - The plain endpoints for these jobs refuse an encrypted case with `case-encrypted`. A plain write to an encrypted row
   is refused the same way; an envelope sent for a plain case with `case-not-encrypted` (`api/case-encryption.ts`).
 - Search covers the reference number on the server; encrypted cases are always returned and the browser filters
@@ -95,5 +99,5 @@ Changelogs in `plugins/cases/changelog/`: `002` (`user_keys`, `case_keys`, moved
 ## Claims
 
 The product pages must say only what is true above: the server cannot read an encrypted case at rest; during
-transcription, summaries, AI drafts and PDF the content is processed in server memory for that request; there is no
-password recovery.
+transcription, summaries, AI drafts and PDF the content is processed in server memory for that request; a document sent
+for an electronic signature goes in plain text to the signing provider; there is no password recovery.

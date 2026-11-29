@@ -108,7 +108,6 @@ export const esign_requests = pgTable("esign_requests", {
 		}).onDelete("set null"),
 	check("esign_requests_provider_check", sql`(provider)::text = ANY ((ARRAY['skribble'::character varying, 'deepsign'::character varying])::text[])`),
 	check("esign_requests_quality_check", sql`(quality)::text = ANY ((ARRAY['FES'::character varying, 'QES'::character varying])::text[])`),
-	check("esign_requests_source_table_check", sql`(source_table)::text = ANY ((ARRAY['personnel_documents'::character varying, 'cases.assessments'::character varying])::text[])`),
 	check("esign_requests_status_check", sql`(status)::text = ANY ((ARRAY['pending'::character varying, 'signed'::character varying, 'declined'::character varying, 'cancelled'::character varying, 'expired'::character varying])::text[])`),
 ]);
 

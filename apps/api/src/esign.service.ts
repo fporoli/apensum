@@ -14,6 +14,7 @@ import {
   parseProviderCreateResponse, type EsignProvider, type EsignQuality, type EsignSourceTable, type EsignStatus, type ProviderCredentials,
 } from './esign';
 import { NotificationsService } from './notifications.service';
+import { esignSource } from './esign-sources';
 
 export type FetchLike = typeof fetch;
 
@@ -52,9 +53,9 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * BYOK Swiss E-Signature service: seals/unseals per-organization Skribble / DeepSign credentials
- * under DOCUMENTS_KEY, creates remote signature requests for Personnel Documents and Case Assessments,
- * synchronizes signing state via API polling or callbacks, and archives signed PDFs (skipping server
- * storage for E2E-encrypted cases so zero unencrypted case content ever touches the disk).
+ * under DOCUMENTS_KEY, creates remote signature requests for personnel documents and modules' records
+ * (ApiPlugin.esignSources), follows their state from the provider (on a sync or a webhook's nudge) and
+ * archives signed PDFs, except for end-to-end encrypted records: those are never stored on the server.
  */
 @Injectable()
 export class EsignService {
@@ -246,7 +247,10 @@ export class EsignService {
       callerId: string;
       sourceTable: EsignSourceTable;
       sourceId: string;
+      /** Stored and shown in the app (requests, notifications); for an end-to-end encrypted record one that says nothing of it. */
       title: string;
+      /** The title the provider shows the signer; default `title`. */
+      documentTitle?: string;
       pdfBuffer: Buffer;
       signerEmail: string;
       signerName: string;
@@ -269,7 +273,7 @@ export class EsignService {
 
     const callbackUrl = `${appBaseUrl()}/api/v1/esign/webhook/${params.orgId}?token=${cfg.webhookSecret}`;
     const spec = buildCreateRequest(cfg.creds, {
-      title: params.title.trim().slice(0, 280) || 'Document',
+      title: (params.documentTitle ?? params.title).trim().slice(0, 280) || 'Document',
       signerEmail,
       signerName,
       quality,
@@ -300,11 +304,11 @@ export class EsignService {
     const rows = await db.execute(sql`
       INSERT INTO esign_requests (
         organization_id, source_table, source_id, provider, quality, external_id, signing_url,
-        signer_email, signer_name, title, status, requested_by_user_id
+        signer_email, signer_name, title, status, requested_by_user_id, created_at
       ) VALUES (
         ${params.orgId}::uuid, ${params.sourceTable}, ${params.sourceId}::uuid, ${cfg.creds.provider},
         ${quality}, ${parsed.externalId}, ${parsed.signingUrl}, ${signerEmail}, ${signerName},
-        ${params.title.trim().slice(0, 280) || 'Document'}, ${parsed.status}, ${params.callerId}::uuid
+        ${params.title.trim().slice(0, 280) || 'Document'}, ${parsed.status}, ${params.callerId}::uuid, ${sqlNow()}
       )
       RETURNING id, organization_id, source_table, source_id, provider, quality, external_id, signing_url,
                 signer_email, signer_name, title, status, signed_document_id, requested_by_user_id,
@@ -413,10 +417,10 @@ export class EsignService {
       ORDER BY created_at DESC LIMIT 1`)).rows[0] as unknown as EsignRequestRow | undefined;
     if (!reqRow) return { ok: true, updated: false };
 
-    const status = mapProviderStatus(payload.status_overall ?? payload.status ?? payload.event);
-    const cfg = await this.unsealCredentials(db, orgId);
-    await this.applyStatusTransition(db, reqRow, status, 'error' in cfg ? null : cfg.creds, null, fetchFn);
-    return { ok: true, updated: true };
+    // The callback only says that something changed: the status is asked of the provider with the organization's own
+    // credentials, never taken from the callback (its URL carries the token, which may end up in a log on the way).
+    const synced = await this.syncRequest(db, orgId, reqRow.id, null, fetchFn);
+    return synced.ok ? { ok: true, updated: true } : { ok: false, error: synced.error };
   }
 
   private async applyStatusTransition(
@@ -429,19 +433,18 @@ export class EsignService {
   ): Promise<EsignRequestRow> {
     let signedDocId = reqRow.signed_document_id;
 
+    const source = esignSource(reqRow.source_table);
     if (nextStatus === 'signed' && !signedDocId && creds && reqRow.external_id) {
-      // Encrypted cases stay E2E: never write unencrypted assessment PDFs onto server storage.
-      const encryptedCase = reqRow.source_table === 'cases.assessments'
-        ? await this.isAssessmentEncrypted(db, reqRow.source_id)
-        : false;
-      if (!encryptedCase) {
+      // An end-to-end encrypted record (the module says so): its signed PDF is never stored on the server; the browser
+      // fetches it through signed-pdf and keeps it sealed.
+      const endToEnd = source ? await source.endToEnd(db, { orgId: reqRow.organization_id, objectId: reqRow.source_id }).catch(() => true) : false;
+      if (!endToEnd) {
         signedDocId = await this.archiveSignedPdf(db, reqRow, creds, fetchFn).catch(() => null);
       }
-      if (reqRow.source_table === 'cases.assessments') {
-        await db.execute(sql`
-          UPDATE cases.assessments SET status = 'signed', updated_at = ${sqlNow()}
-          WHERE id = ${reqRow.source_id}::uuid AND status <> 'signed'`).catch(() => {});
-      }
+    }
+    if (nextStatus === 'signed' && reqRow.status !== 'signed' && source?.onSigned) {
+      await source.onSigned(db, { orgId: reqRow.organization_id, objectId: reqRow.source_id })
+        .catch((err) => this.logger.warn(`onSigned of ${reqRow.source_table} failed: ${err instanceof Error ? err.message : err}`));
     }
 
     const done = nextStatus !== 'pending';
@@ -474,14 +477,6 @@ export class EsignService {
       }
     }
     return updated;
-  }
-
-  private async isAssessmentEncrypted(db: Db, assessmentId: string): Promise<boolean> {
-    const r = await db.execute(sql`
-      SELECT c.enc IS NOT NULL AS encrypted
-      FROM cases.assessments a JOIN cases.cases c ON c.id = a.case_id
-      WHERE a.id = ${assessmentId}::uuid LIMIT 1`);
-    return (r.rows[0] as { encrypted?: boolean } | undefined)?.encrypted === true;
   }
 
   private async archiveSignedPdf(

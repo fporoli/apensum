@@ -76,3 +76,31 @@ test('a plugin reaches the core\'s data only through its services', () => {
   }
   assert.deepEqual(problems, []);
 });
+
+test('the core never reads a plugin\'s tables or schema: it asks the plugin (its interfaces, e.g. esignSources)', () => {
+  const core = join(__dirname, '../../apps/api/src');
+  const files: string[] = [];
+  const walk = (d: string) => {
+    for (const f of readdirSync(d)) {
+      const path = join(d, f);
+      if (statSync(path).isDirectory()) { if (f !== 'db' && f !== 'cli') walk(path); }
+      else if (/\.ts$/.test(f)) files.push(path);
+    }
+  };
+  walk(core);
+  // The demo's company-life simulation plays people who use every module (like the seed), not a path of the product.
+  const exempt = new Set(['demo-company.ts']);
+  const owned = plugins();
+  const hits: string[] = [];
+  for (const file of files.filter((f) => !exempt.has(f.slice(core.length + 1)))) {
+    const text = readFileSync(file, 'utf8');
+    for (const p of owned) {
+      const names = [...p.tables.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), ...(p.schema ? [`${p.schema}\\.\\w+`] : [])];
+      for (const name of names) {
+        const re = new RegExp(`\\b(FROM|JOIN|UPDATE|INTO)\\s+${name}\\b`, 'i');
+        if (re.test(text)) hits.push(`${file.slice(core.length + 1)}: ${p.id} (${text.match(re)![0]})`);
+      }
+    }
+  }
+  assert.deepEqual(hits, [], 'the core reads a plugin\'s data directly');
+});

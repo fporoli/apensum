@@ -12,8 +12,8 @@ export type EsignQuality = (typeof ESIGN_QUALITIES)[number];
 export const ESIGN_STATUSES = ['pending', 'signed', 'declined', 'cancelled', 'expired'] as const;
 export type EsignStatus = (typeof ESIGN_STATUSES)[number];
 
-export const ESIGN_SOURCES = ['personnel_documents', 'cases.assessments'] as const;
-export type EsignSourceTable = (typeof ESIGN_SOURCES)[number];
+/** What is signed: `personnel_documents` (the core's) or a module's registered kind (esign-sources.ts, `cases.assessments`). */
+export type EsignSourceTable = string;
 
 const DEFAULT_BASE_URLS: Record<EsignProvider, string> = {
   skribble: 'https://api.skribble.com/v2',

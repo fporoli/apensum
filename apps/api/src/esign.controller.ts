@@ -4,7 +4,9 @@ import { sql } from 'drizzle-orm';
 import { callerUserId, can, isManagerOf, isOrgMember } from './access';
 import { DbService, type Db } from './db.service';
 import { DocumentsService } from './documents.service';
-import { ESIGN_SOURCES, type EsignSourceTable } from './esign';
+import type { EsignSourceTable } from './esign';
+import { CORE_ESIGN_SOURCE, esignSource, isEsignSourceKind } from './esign-sources';
+import { modulesOf } from './modules-of';
 import { EsignService } from './esign.service';
 import { Public, type AuthenticatedRequest } from './jwt.guard';
 import { PERSONNEL_OBJECT } from './personnel-documents.controller';
@@ -14,7 +16,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /**
  * BYOK Swiss E-Signature endpoints (Skribble / DeepSign):
  * - Organization Settings: manage encrypted provider credentials
- * - Personnel Documents & Case Assessments: query requests, initiate signing, sync state, download signed PDFs
+ * - Personnel documents (the core's) and modules' records (ApiPlugin.esignSources, e.g. case assessments): query requests,
+ *   initiate signing (personnel here, a module through its own route), sync state, download signed PDFs
  * - Provider webhook: @Public callback authenticated by per-org webhook token
  */
 @Controller()
@@ -81,7 +84,7 @@ export class EsignController {
     const db = this.dbService.getDb();
     if (!db) return { ok: true, offline: true, configured: false, requests: [] };
     const callerId = req.user ? await callerUserId(db, req.user) : null;
-    if (!callerId || !UUID.test(orgId) || !UUID.test(sourceId ?? '') || !ESIGN_SOURCES.includes(sourceTable as EsignSourceTable)) {
+    if (!callerId || !UUID.test(orgId) || !UUID.test(sourceId ?? '') || !isEsignSourceKind(sourceTable)) {
       return { ok: false, error: 'forbidden' };
     }
     const allowed = await this.canSeeSource(db, orgId, callerId, sourceTable as EsignSourceTable, sourceId);
@@ -215,12 +218,14 @@ export class EsignController {
       || (typeof auth === 'string' && auth.startsWith('Bearer ') ? auth.slice(7).trim() : ''));
     const out = await this.esign.handleWebhook(db, orgId, token, body ?? {});
     if (!out.ok) {
-      res.status(401).json(out);
+      // A wrong token is refused; anything else (the provider not answering our question) asks it to try again.
+      res.status(out.error === 'unauthorized' ? 401 : 502).json(out);
       return;
     }
     res.json(out);
   }
 
+  /** Whether the caller may see a record's requests (personnel documents: the core's rule; else the module's, esignSources). */
   private async canSeeSource(
     db: Db,
     orgId: string,
@@ -229,7 +234,7 @@ export class EsignController {
     sourceId: string,
   ): Promise<boolean> {
     if (!(await isOrgMember(db, orgId, callerId))) return false;
-    if (sourceTable === 'personnel_documents') {
+    if (sourceTable === CORE_ESIGN_SOURCE) {
       const row = (await db.execute(sql`
         SELECT user_id, visible_to_employee, visible_to_manager
         FROM personnel_documents
@@ -240,15 +245,10 @@ export class EsignController {
       if (await can(db, orgId, callerId, PERSONNEL_OBJECT, 'see', row.user_id)) return true;
       return row.visible_to_manager && (await isManagerOf(db, orgId, callerId, row.user_id));
     }
-
-    // cases.assessments
-    if (!(await can(db, orgId, callerId, 'nav.cases', 'see'))) return false;
-    const row = (await db.execute(sql`
-      SELECT c.lead_user_id FROM cases.assessments a JOIN cases.cases c ON c.id = a.case_id
-      WHERE a.id = ${sourceId}::uuid AND c.organization_id = ${orgId}::uuid LIMIT 1`))
-      .rows[0] as { lead_user_id: string | null } | undefined;
-    if (!row) return false;
-    const canSeeAll = await can(db, orgId, callerId, 'nav.cases', 'see', row.lead_user_id ?? undefined);
-    return canSeeAll || row.lead_user_id === callerId;
+    // A module's record: its own rule, while its module is on (it may not read the core's tables, nor the core its).
+    const source = esignSource(sourceTable);
+    if (!source) return false;
+    if (source.module && (await modulesOf(db, orgId))[source.module] !== true) return false;
+    return (await source.access(db, { orgId, objectId: sourceId, userId: callerId })) === true;
   }
 }

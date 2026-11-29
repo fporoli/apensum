@@ -12,6 +12,7 @@ import {
   providerAuthHeaders,
 } from '../../apps/api/src/esign';
 import { EsignService } from '../../apps/api/src/esign.service';
+import { clearEsignSources, registerEsignSource } from '../../apps/api/src/esign-sources';
 import { EsignController } from '../../apps/api/src/esign.controller';
 import type { AuthenticatedRequest } from '../../apps/api/src/jwt.guard';
 
@@ -73,13 +74,21 @@ test('Skribble and DeepSign request builders & status mappers follow provider sc
   assert.equal(mapProviderStatus('EXPIRED'), 'expired');
 });
 
-test('EsignService seals BYOK secrets under DOCUMENTS_KEY and skips server PDF archival for encrypted cases', async () => {
+test('EsignService seals BYOK secrets, asks the provider instead of trusting a webhook, and keeps the signed PDF of an end-to-end record off the server', async () => {
   const prevKey = process.env.DOCUMENTS_KEY;
   process.env.DOCUMENTS_KEY = TEST_MASTER_KEY;
+  // A module's record (ApiPlugin.esignSources): the core asks it, never its tables.
+  let assessmentMarkedSigned = 0;
+  clearEsignSources();
+  registerEsignSource({
+    kind: 'cases.assessments',
+    access: async () => true,
+    endToEnd: async () => true,
+    onSigned: async () => { assessmentMarkedSigned++; },
+  });
   try {
     let storedConfig: Record<string, any> | null = null;
     let storedDocuments = 0;
-    let assessmentMarkedSigned = false;
     let statusUpdated = 'pending';
 
     const db = {
@@ -101,13 +110,7 @@ test('EsignService seals BYOK secrets under DOCUMENTS_KEY and skips server PDF a
         if (text.includes('FROM organization_esign_keys')) {
           return { rows: storedConfig ? [storedConfig] : [] };
         }
-        if (text.includes('c.enc IS NOT NULL AS encrypted')) {
-          return { rows: [{ encrypted: true }] };
-        }
-        if (text.includes('UPDATE cases.assessments SET status')) {
-          assessmentMarkedSigned = true;
-          return { rows: [] };
-        }
+        assert.ok(!text.includes('cases.') || text.includes('esign_requests'), 'the core never reads a module\'s tables');
         if (text.includes('UPDATE esign_requests')) {
           statusUpdated = 'signed';
           return {
@@ -179,12 +182,27 @@ test('EsignService seals BYOK secrets under DOCUMENTS_KEY and skips server PDF a
     const badWebhook = await svc.handleWebhook(db, '11111111-1111-1111-1111-111111111111', 'wrong', { id: 'ext-1', status_overall: 'SIGNED' });
     assert.deepEqual(badWebhook, { ok: false, error: 'unauthorized' });
 
-    const goodWebhook = await svc.handleWebhook(db, '11111111-1111-1111-1111-111111111111', 'wh-secret-1234', { id: 'ext-1', status_overall: 'SIGNED' });
+    // The provider answers for itself: a callback that claims SIGNED while the provider says OPEN changes nothing.
+    const provider = (status: string) => (async (url: string) => ({
+      ok: true, status: 200,
+      json: async () => ({ status_overall: status }),
+      arrayBuffer: async () => new ArrayBuffer(0),
+      url,
+    })) as never;
+    const forged = await svc.handleWebhook(db, '11111111-1111-1111-1111-111111111111', 'wh-secret-1234', { id: 'ext-1', status_overall: 'SIGNED' }, provider('OPEN'));
+    assert.deepEqual(forged, { ok: true, updated: true });
+    assert.equal(assessmentMarkedSigned, 0, 'a forged callback signs nothing');
+
+    const goodWebhook = await svc.handleWebhook(db, '11111111-1111-1111-1111-111111111111', 'wh-secret-1234', { id: 'ext-1' }, provider('SIGNED'));
     assert.deepEqual(goodWebhook, { ok: true, updated: true });
     assert.equal(statusUpdated, 'signed');
-    assert.equal(assessmentMarkedSigned, true);
-    assert.equal(storedDocuments, 0); // encrypted case: never stores signed PDF plaintext on server
+    assert.equal(assessmentMarkedSigned, 1, 'the module hears of it once');
+    assert.equal(storedDocuments, 0); // end-to-end record: the signed PDF is never stored on the server
+
+    const unreachable = await svc.handleWebhook(db, '11111111-1111-1111-1111-111111111111', 'wh-secret-1234', { id: 'ext-1' }, (async () => { throw new Error('down'); }) as never);
+    assert.deepEqual(unreachable, { ok: false, error: 'esign-provider-unreachable' });
   } finally {
+    clearEsignSources();
     if (prevKey === undefined) delete process.env.DOCUMENTS_KEY;
     else process.env.DOCUMENTS_KEY = prevKey;
   }

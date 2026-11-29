@@ -2,12 +2,14 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   Alert,
   Box,
+  Checkbox,
   Chip,
   CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
+  FormControlLabel,
   IconButton,
   MenuItem,
   TextField,
@@ -51,7 +53,8 @@ interface Props {
   open: boolean;
   onClose: () => void;
   orgId: string;
-  sourceTable: 'personnel_documents' | 'cases.assessments';
+  /** `personnel_documents`, or a module's registered kind (ApiPlugin.esignSources, e.g. `cases.assessments`). */
+  sourceTable: string;
   sourceId: string;
   title: string;
   defaultSignerName?: string;
@@ -61,6 +64,13 @@ interface Props {
   extraNote?: ReactNode;
   onSubmit: (payload: { signerEmail: string; signerName: string; quality: EsignQuality }) => Promise<{ ok: boolean; error?: string; request?: EsignRequest }>;
   onUpdated?: (requests: EsignRequest[]) => void;
+  /**
+   * An end-to-end encrypted record (an encrypted case): before sending, the person confirms that the document goes in
+   * plain text to the provider, through our server, which keeps nothing of it.
+   */
+  endToEnd?: boolean;
+  /** Keeps a signed PDF where it belongs (an encrypted case seals it as one of its documents): a button on signed requests. */
+  onSignedPdf?: (request: EsignRequest, pdf: Blob) => Promise<void>;
 }
 
 /**
@@ -82,6 +92,8 @@ export function EsignDialog({
   extraNote,
   onSubmit,
   onUpdated,
+  endToEnd = false,
+  onSignedPdf,
 }: Props) {
   const { t, locale } = useI18n();
   const [loading, setLoading] = useState(false);
@@ -94,6 +106,10 @@ export function EsignDialog({
   const [syncingId, setSyncingId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [provider, setProvider] = useState<string | null>(null);
+  const [consent, setConsent] = useState(false);
+  const [keepingId, setKeepingId] = useState<string | null>(null);
+  const [keptIds, setKeptIds] = useState<Set<string>>(() => new Set());
 
   const load = useCallback(async () => {
     if (!open || !sourceId) return;
@@ -107,6 +123,7 @@ export function EsignDialog({
       const data = await res.json();
       if (data?.ok) {
         setConfigured(!!data.configured);
+        setProvider(typeof data.provider === 'string' ? data.provider : null);
         if (data.defaultQuality === 'FES' || data.defaultQuality === 'QES') setQuality(data.defaultQuality);
         const list = Array.isArray(data.requests) ? (data.requests as EsignRequest[]) : [];
         setRequests(list);
@@ -123,6 +140,7 @@ export function EsignDialog({
       setSignerName(defaultSignerName);
       setSignerEmail(defaultSignerEmail);
       setError(null);
+      setConsent(false);
       void load();
     }
   }, [open, defaultSignerName, defaultSignerEmail, load]);
@@ -204,6 +222,26 @@ export function EsignDialog({
     }
   }
 
+  /** The signed PDF, fetched through our server (which, for an end-to-end record, only passes it on), handed to the module. */
+  async function keepSigned(reqItem: EsignRequest) {
+    if (!onSignedPdf) return;
+    setKeepingId(reqItem.id);
+    setError(null);
+    try {
+      const res = await fetch(`${API}/organizations/${orgId}/esign/requests/${reqItem.id}/signed-pdf`, { headers: await authHeaders(), cache: 'no-store' });
+      if (!res.ok) {
+        setError(t('esign.signedPdfUnavailable'));
+        return;
+      }
+      await onSignedPdf(reqItem, await res.blob());
+      setKeptIds((prev) => new Set(prev).add(reqItem.id));
+    } catch (e) {
+      setError(t('esign.keepFailed', { error: e instanceof Error ? e.message : String(e) }));
+    } finally {
+      setKeepingId(null);
+    }
+  }
+
   async function copySigningLink(id: string, url: string) {
     if (typeof navigator === 'undefined' || !navigator.clipboard) return;
     await navigator.clipboard.writeText(url).catch(() => {});
@@ -248,6 +286,16 @@ export function EsignDialog({
                     onChange={(e) => setSignerEmail(e.target.value)}
                   />
                 </Box>
+                {endToEnd && (
+                  <Alert severity="warning" sx={{ '& .MuiAlert-message': { width: '100%' } }}>
+                    <Typography variant="body2">{t('esign.endToEnd.notice', { provider: provider ? t(`esign.provider.${provider}`) : t('esign.endToEnd.theProvider') })}</Typography>
+                    <FormControlLabel
+                      sx={{ mt: 0.5 }}
+                      control={<Checkbox size="small" checked={consent} onChange={(e) => setConsent(e.target.checked)} />}
+                      label={<Typography variant="body2">{t('esign.endToEnd.confirm')}</Typography>}
+                    />
+                  </Alert>
+                )}
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap' }}>
                   <TextField
                     select
@@ -263,7 +311,7 @@ export function EsignDialog({
                   <Button
                     variant="contained"
                     size="small"
-                    disabled={submitting || !signerEmail.trim()}
+                    disabled={submitting || !signerEmail.trim() || (endToEnd && !consent)}
                     onClick={() => void handleSubmit()}
                   >
                     {submitting ? <CircularProgress size={16} /> : t('esign.send')}
@@ -317,6 +365,11 @@ export function EsignDialog({
                       {r.status === 'signed' && (
                         <Button size="small" variant="outlined" startIcon={<DownloadIcon fontSize="small" />} onClick={() => void downloadSigned(r)}>
                           {t('esign.signedPdf')}
+                        </Button>
+                      )}
+                      {r.status === 'signed' && onSignedPdf && (
+                        <Button size="small" variant="outlined" disabled={keepingId === r.id || keptIds.has(r.id)} onClick={() => void keepSigned(r)}>
+                          {keepingId === r.id ? <CircularProgress size={16} /> : keptIds.has(r.id) ? t('esign.kept') : t('esign.keepSealed')}
                         </Button>
                       )}
                     </Box>

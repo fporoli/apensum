@@ -582,6 +582,7 @@ export default {
     "Dossiers confidentiels : contenus, fichiers et audio sont chiffrés. Seuls les détenteurs de la clé peuvent les lire, aucun administrateur et pas nous.",
     "Restent visibles le numéro, le domaine, le statut et la direction du dossier, pour que listes et droits fonctionnent.",
     "Transcription, projet IA et PDF ne tournent que sur votre clic : le navigateur envoie les contenus pour cette seule requête à Azure en Suisse ; notre serveur n’en garde rien.",
+    "Signature électronique avec votre propre compte Skribble ou DeepSign : pour être signée, l’expertise est transmise en clair au prestataire, notre serveur ne fait que la relayer. Votre navigateur classe le PDF signé chiffré dans le dossier.",
     "La phrase secrète ne peut pas être récupérée. Partagez donc les dossiers importants avec une deuxième personne.",
     "Niveau Standard : chiffré aussi, mais le serveur détient la clé. Sans phrase secrète, pour les dossiers moins sensibles.",
   ],

@@ -1,6 +1,7 @@
 import { registerBillableSource } from './billables.service';
 import { registerProjectBillingSource } from './project-billing.service';
 import { registerVaultObjects } from './vault.service';
+import { registerEsignSource } from './esign-sources';
 import { registerPlannedMinutes } from './work-time-model.service';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -110,6 +111,7 @@ export function pluginNames(manifest: PluginManifest, plugin: ApiPlugin | undefi
   for (const t of plugin?.assistantTools ?? []) names.push({ kind: 'assistant tool', name: t.name });
   for (const b of plugin?.billables ?? []) names.push({ kind: 'billable kind', name: b.kind });
   for (const v of plugin?.vaultObjects ?? []) names.push({ kind: 'vault object kind', name: v.kind });
+  for (const e of plugin?.esignSources ?? []) names.push({ kind: 'e-signature source', name: e.kind });
   return names;
 }
 
@@ -158,6 +160,7 @@ export function loadApiPlugins(dir = pluginsDir()): LoadedPlugins {
       for (const source of plugin.billables ?? []) registerBillableSource(source);
       if (plugin.projectBilling) registerProjectBillingSource(plugin.projectBilling);
       for (const source of plugin.vaultObjects ?? []) registerVaultObjects(source);
+      for (const source of plugin.esignSources ?? []) registerEsignSource(source);
       for (const form of plugin.forms ?? []) registerForm(form);
       for (const tool of plugin.assistantTools ?? []) registerAssistantTool(tool);
     }

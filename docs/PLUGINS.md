@@ -328,6 +328,15 @@ holder share them and lists who may be given one (docs/VAULT.md). The web part u
 (`objectKeyFor`, `newObjectKey`, `shareObjectKey`, ...) and `VaultControl`; the API uses `VaultService` (e.g. `grant` for
 an object's first key, `replaceKeys` in its rotation). The cases plugin is the example.
 
+## E-signature
+
+A plugin whose records can be signed electronically (the organization's own Skribble or DeepSign account, Organization settings) declares them in `esignSources` (`{ kind: '<id>.<kind>', module, access, endToEnd, onSigned }`, `esign-sources.ts`).\
+It makes the PDF and starts a request itself, in its own route with its own checks (`EsignService.initiateSigning` with `sourceTable` = its kind, a `title` the app keeps and shows, and the provider's `documentTitle`).\
+The core keeps the request, follows the provider (on a sync, or when the provider's callback says something changed: the status is always asked of the provider, never taken from the callback) and asks the plugin instead of reading its tables: `access` who may see the requests and the signed PDF, `endToEnd` whether the signed PDF must stay off the server (then the browser fetches it through `signed-pdf` and keeps it itself), and `onSigned` once it is signed.\
+An end-to-end encrypted record gets a `title` that says nothing of it.\
+The web part uses the contract's `EsignDialog` (`endToEnd` asks the person to confirm the plain-text way to the provider; `onSignedPdf` adds a button that hands the signed PDF to the plugin).\
+The cases plugin is the example (`api/case-esign.ts`).
+
 ## Billables
 
 A plugin offers what may be billed to a customer (`billables: BillableSource[]` in its API plugin; `apps/api/src/billables.service.ts`):

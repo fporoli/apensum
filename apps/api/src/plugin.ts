@@ -24,6 +24,7 @@ import type { PlannedMinutesSource } from './work-time-model.service';
 import type { TriggerSource } from './triggers';
 import type { BillableSource } from './billables.service';
 import type { VaultObjectSource } from './vault.service';
+import type { EsignSource } from './esign-sources';
 import type { ProjectBillingSource } from './project-billing.service';
 
 /** Core services a plugin's declared functions get as their last argument. */
@@ -121,6 +122,12 @@ export interface ApiPlugin {
    * and asks `access` who may see or edit one (docs/VAULT.md).
    */
   vaultObjects?: VaultObjectSource[];
+  /**
+   * Its records that can be sent for an electronic signature (e.g. `cases.assessments`): the plugin starts a request
+   * itself (EsignService.initiateSigning), the core asks `access` who may see it, `endToEnd` whether the signed PDF must
+   * stay off the server, and calls `onSigned` (docs/PLUGINS.md "E-signature").
+   */
+  esignSources?: EsignSource[];
 }
 
 export function defineApiPlugin(plugin: ApiPlugin): ApiPlugin {
@@ -218,6 +225,7 @@ export {
 } from './ai-budget.service';
 // Swiss E-Signature BYOK (Skribble / DeepSign)
 export { EsignService, type EsignRequestRow, type EsignPublicConfig } from './esign.service';
+export type { EsignSource } from './esign-sources';
 export {
   ESIGN_PROVIDERS, ESIGN_QUALITIES, ESIGN_STATUSES,
   type EsignProvider, type EsignQuality, type EsignStatus, type EsignSourceTable,

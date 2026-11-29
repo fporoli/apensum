@@ -581,6 +581,7 @@ export default {
     "Vertrauliche Fälle: Inhalte, Dateien und Audio sind verschlüsselt. Nur wer den Schlüssel hält, kann sie lesen, auch kein Administrator und nicht wir.",
     "Sichtbar bleiben Geschäftsnummer, Fachbereich, Status und Federführung, damit Listen und Rechte funktionieren.",
     "Transkription, KI-Entwurf und PDF laufen nur auf Ihren Klick: Der Browser sendet die Inhalte für diese eine Anfrage an Azure in der Schweiz, unser Server behält nichts davon.",
+    "Elektronische Signatur mit Ihrem eigenen Skribble- oder DeepSign-Konto: Zum Signieren geht das Gutachten im Klartext an den Anbieter, unser Server reicht es nur weiter. Das signierte PDF legt Ihr Browser verschlüsselt im Fall ab.",
     "Die Passphrase lässt sich nicht wiederherstellen. Teilen Sie wichtige Fälle deshalb mit einer zweiten Person.",
     "Stufe Standard: ebenfalls verschlüsselt, aber der Server hält den Schlüssel. Ohne Passphrase, für weniger heikle Fälle.",
   ],

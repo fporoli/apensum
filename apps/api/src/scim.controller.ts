@@ -68,8 +68,9 @@ export class ScimController {
     const name = typeof body?.name === 'string' ? body.name.trim().slice(0, 100) : '';
     if (!name) return { ok: false, error: 'scim-token-name-required' };
     const { token, hash, prefix } = generateScimToken();
-    const row = (await db.execute(sql`INSERT INTO scim_tokens (organization_id, name, token_hash, token_prefix, created_by_user_id)
-      VALUES (${orgId}::uuid, ${name}, ${hash}, ${prefix}, ${callerId}::uuid) RETURNING id, created_at::text AS created_at`)).rows[0] as { id: string; created_at: string };
+    const row = (await db.execute(sql`INSERT INTO scim_tokens (organization_id, name, token_hash, token_prefix, created_by_user_id, created_at)
+      VALUES (${orgId}::uuid, ${name}, ${hash}, ${prefix}, ${callerId}::uuid, now()) -- real time: a token's life
+      RETURNING id, created_at::text AS created_at`)).rows[0] as { id: string; created_at: string };
     void this.audit.record(orgId, callerId, 'scim.token.create', 'scim_tokens', row.id, { name }).catch(() => {});
     return {
       ok: true,
@@ -85,7 +86,7 @@ export class ScimController {
     if (!UUID.test(orgId) || !UUID.test(tokenId)) return { ok: false, error: 'not-found' };
     const callerId = req.user ? await callerUserId(db, req.user) : null;
     if (!callerId || !(await can(db, orgId, callerId, 'nav.orgSettings', 'edit'))) return { ok: false, error: 'forbidden' };
-    const res = await db.execute(sql`UPDATE scim_tokens SET revoked_at = ${sqlNow()}
+    const res = await db.execute(sql`UPDATE scim_tokens SET revoked_at = now() -- real time: a token's life
       WHERE id = ${tokenId}::uuid AND organization_id = ${orgId}::uuid AND revoked_at IS NULL RETURNING id`);
     if (!res.rows.length) return { ok: false, error: 'not-found' };
     void this.audit.record(orgId, callerId, 'scim.token.revoke', 'scim_tokens', tokenId).catch(() => {});
@@ -115,7 +116,7 @@ export class ScimController {
       res.status(401).set('Content-Type', SCIM_CONTENT_TYPE).json(scimError(401, 'Invalid or revoked SCIM token'));
       return null;
     }
-    void db.execute(sql`UPDATE scim_tokens SET last_used_at = ${sqlNow()} WHERE id = ${match.id}::uuid`).catch(() => {});
+    void db.execute(sql`UPDATE scim_tokens SET last_used_at = now() WHERE id = ${match.id}::uuid`).catch(() => {}); // real time: a token's use
     return { db, tokenId: match.id };
   }
 

@@ -8,6 +8,7 @@ Moved from CLAUDE.md as it was; CLAUDE.md keeps the rules that apply everywhere 
   A case's level (Confidential or Standard, `vault_level`, changeset 012) is chosen when it is created and never changes; the organization's default is under Organization settings -> End-to-end encryption (`CaseVaultSettingsPanel`).\
   Rows carry an `enc` envelope and blanked plaintext columns; the API refuses plaintext writes to an encrypted case (`case-encrypted`) and its server-side AI/PDF/transcription paths.\
   Those jobs run as stateless `compute/*` calls with the decrypted content in the request and store nothing.\
+  An assessment is signed through the core's e-signature (`api/case-esign.ts`, `esignSources`): the plugin renders the PDF (an encrypted case's from the content sent with the request) and starts the request; an encrypted case's request is titled only "Beurteilung", the person confirms the plain-text way to the provider, and the signed PDF is kept sealed in the case, never on the server (docs/CASES_ENCRYPTION.md).\
   Never store a document id from a request body: a row links only the file uploaded with it, and downloads check the file's `source_table` and id.\
   Never read, log or index an encrypted row's fields on the server, never add a server feature that needs them without a `compute` path, and never store a passphrase or key.\
   A lost passphrase is unrecoverable by design.
