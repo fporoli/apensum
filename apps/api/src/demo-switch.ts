@@ -27,39 +27,44 @@ export function demoPassword(email: string): string {
 }
 
 const CACHE_MS = 10 * 60 * 1000;
-let cache: { key: string; at: number; people: DemoPerson[] } | null = null;
+const cache = new Map<string, { at: number; people: DemoPerson[] }>();
 
 /**
  * The people of the organization of `autoLogin`'s account whose password is the demo one, the auto-login account
- * among them (first), or [] when it is unset, unknown or not a demo account. Cached for ten minutes (bcrypt is slow
- * on purpose); a demo reset keeps the same accounts.
+ * among them (first), or [] when it is unset, unknown or not a demo account. Cached for ten minutes (bcrypt is slow).
  */
 export async function demoPeople(db: Db, autoLogin: string | undefined, now = Date.now()): Promise<DemoPerson[]> { // real time: cache
   const email = (autoLogin ?? '').trim().toLowerCase();
   if (!email) return [];
-  if (cache && cache.key === email && now - cache.at < CACHE_MS) return cache.people;
+  const org = (await db.execute(sql`SELECT m.organization_id FROM organization_memberships m JOIN users u ON u.id = m.user_id
+    WHERE lower(u.email) = ${email} AND m.status = 'active' ORDER BY m.organization_id LIMIT 1`)).rows[0] as { organization_id: string } | undefined;
+  if (!org) return [];
+  const people = await demoPeopleOf(db, org.organization_id, now);
+  return people.some((p) => p.user.toLowerCase() === email)
+    ? [...people.filter((p) => p.user.toLowerCase() === email), ...people.filter((p) => p.user.toLowerCase() !== email)]
+    : [];
+}
+
+/** The people of an organization whose password is the demo one (a demo company's, `demo-company.ts`), by name. */
+export async function demoPeopleOf(db: Db, organizationId: string, now = Date.now()): Promise<DemoPerson[]> { // real time: cache
+  const hit = cache.get(organizationId);
+  if (hit && now - hit.at < CACHE_MS) return hit.people;
   const result = await db.execute(sql`
-    WITH org AS (
-      SELECT m.organization_id FROM organization_memberships m JOIN users u ON u.id = m.user_id
-      WHERE lower(u.email) = ${email} AND m.status = 'active'
-      ORDER BY m.organization_id LIMIT 1
-    )
     SELECT u.email, coalesce(nullif(u.display_name, ''), u.email) AS name, i.password_hash, d.name AS department,
            coalesce(nullif(mu.display_name, ''), mu.email) AS manager,
            coalesce((SELECT array_agg(r.name ORDER BY r.name) FROM membership_roles mr JOIN roles r ON r.id = mr.role_id
                      WHERE mr.membership_id = m.id), '{}') AS roles
-    FROM org
-    JOIN organization_memberships m ON m.organization_id = org.organization_id
+    FROM organization_memberships m
     JOIN users u ON u.id = m.user_id
     JOIN user_identities i ON i.user_id = u.id AND i.provider = 'password'
     LEFT JOIN (
-      SELECT DISTINCT ON (a.user_id) a.user_id, a.department_id, a.manager_user_id FROM employee_assignments a, org
-      WHERE a.organization_id = org.organization_id AND a.valid_from <= ${sqlToday()}
+      SELECT DISTINCT ON (a.user_id) a.user_id, a.department_id, a.manager_user_id FROM employee_assignments a
+      WHERE a.organization_id = ${organizationId}::uuid AND a.valid_from <= ${sqlToday()}
       ORDER BY a.user_id, a.valid_from DESC
     ) a ON a.user_id = u.id
     LEFT JOIN departments d ON d.id = a.department_id
     LEFT JOIN users mu ON mu.id = a.manager_user_id
-    WHERE m.status = 'active' AND u.is_active AND u.status = 'active' AND (m.exit_at IS NULL OR m.exit_at > ${sqlNow()})
+    WHERE m.organization_id = ${organizationId}::uuid AND m.status = 'active' AND u.is_active AND u.status = 'active' AND (m.exit_at IS NULL OR m.exit_at > ${sqlNow()})
     ORDER BY lower(coalesce(nullif(u.display_name, ''), u.email))`);
   const people: DemoPerson[] = [];
   for (const r of result.rows as Record<string, unknown>[]) {
@@ -69,10 +74,8 @@ export async function demoPeople(db: Db, autoLogin: string | undefined, now = Da
     if (!password || !hash || !(await bcrypt.compare(password, hash))) continue;
     people.push({ name: String(r.name), user, password, roles: (r.roles as string[]) ?? [], department: (r.department as string | null) ?? null, manager: (r.manager as string | null) ?? null });
   }
-  const sorted = people.some((p) => p.user.toLowerCase() === email)
-    ? [...people.filter((p) => p.user.toLowerCase() === email), ...people.filter((p) => p.user.toLowerCase() !== email)]
-    : [];
   // An empty answer (a demo reset in progress, the database still empty) is not kept: the next call asks again.
-  cache = sorted.length ? { key: email, at: now, people: sorted } : null;
-  return sorted;
+  if (people.length) cache.set(organizationId, { at: now, people });
+  if (cache.size > 500) cache.clear();
+  return people;
 }

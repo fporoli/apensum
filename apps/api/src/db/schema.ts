@@ -1463,6 +1463,27 @@ export const flow_trigger_runs = pgTable("flow_trigger_runs", {
 		}).onDelete("cascade"),
 ]);
 
+export const demo_companies = pgTable("demo_companies", {
+	id: uuid().default(sql`uuid_generate_v4()`).primaryKey().notNull(),
+	name: text().notNull(),
+	organization_id: uuid(),
+	status: text().notNull(),
+	created_at: timestamp({ withTimezone: true, mode: 'string' }).notNull(),
+	claimed_at: timestamp({ withTimezone: true, mode: 'string' }),
+	last_used_at: timestamp({ withTimezone: true, mode: 'string' }),
+}, (table) => [
+	index("idx_demo_companies_status").using("btree", table.status.asc().nullsLast(), table.created_at.asc().nullsLast()),
+	foreignKey({
+			columns: [table.organization_id],
+			foreignColumns: [organizations.id],
+			name: "demo_companies_organization_id_fkey"
+		}).onDelete("cascade"),
+	unique("demo_companies_name_key").on(table.name),
+	unique("demo_companies_organization_id_key").on(table.organization_id),
+	check("demo_companies_name_check", sql`name ~ '^[A-Za-z]+[0-9]$'::text`),
+	check("demo_companies_status_check", sql`status = ANY (ARRAY['building'::text, 'free'::text, 'claimed'::text])`),
+]);
+
 export const role_permissions = pgTable("role_permissions", {
 	role_id: uuid().notNull(),
 	permission_id: varchar({ length: 64 }).notNull(),

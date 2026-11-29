@@ -148,6 +148,7 @@
     <include file="130-vault.sql" relativeToChangelogFile="true"/>
     <include file="131-vault-escrow.sql" relativeToChangelogFile="true"/>
     <include file="132-email-verified.sql" relativeToChangelogFile="true"/>
+    <include file="133-demo-companies.sql" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>
 

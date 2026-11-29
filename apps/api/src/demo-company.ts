@@ -42,6 +42,10 @@ import { TimesheetsController } from './timesheets.controller';
 import { ProjectTimesheetsController } from './project-timesheets.controller';
 import { BalancesController } from './balances.controller';
 import { FlowsController } from './flows.controller';
+import { WorkflowConfigsController } from './workflow-configs.controller';
+import { FlowTriggersController } from './flow-triggers.controller';
+import { VaultController } from './vault.controller';
+import { createCaseKey, createUserKeys, encryptJson, wrapCaseKey } from '@worktime3/shared/vault';
 
 /** The names a copy gets: an attribute, an animal and a digit (BlueBird9); 4000 of them. */
 export const DEMO_ATTRIBUTES = ['Blue', 'Red', 'Yellow', 'Green', 'Silver', 'Golden', 'Swift', 'Brave', 'Quiet', 'Bright', 'Wild', 'Happy', 'Lucky', 'Clever', 'Gentle', 'Mighty', 'Sunny', 'Misty', 'Rapid', 'Noble'];
@@ -226,6 +230,7 @@ class DemoCompany {
   openFlows = new Map<string, { id: string; to: string; asker: Person; last: string; handler: Person | null }>();
   holidayCache = new Map<number, Set<string>>();
   billingReady = false;
+  reviewIds = new Map<string, string>();
   log: (line: string) => void;
 
   constructor(readonly app: INestApplicationContext, readonly options: DemoCompanyOptions) {
@@ -373,7 +378,7 @@ class DemoCompany {
 
     const orgs = this.c(OrgsController) as any;
     await this.must('org.update', () => orgs.update(this.org, { name: this.options.name, defaultCurrency: 'CHF' }, as(founder.userId)));
-    await this.call('org.setModules', () => orgs.setModules(this.org, { billing: true, expenses: true, hr: true, hrplus: true, roster: true, whistle: true, notes: true, cases: true }, as(founder.userId)));
+    await this.call('org.setModules', () => orgs.setModules(this.org, { flows: true, billing: true, expenses: true, hr: true, hrplus: true, roster: true, whistle: true, notes: true, cases: true }, as(founder.userId)));
     const employment = this.c(EmploymentController) as any;
 
     const finance = await this.must('roles.create', () => (this.c(OrgRolesController) as any).create(this.org, {
@@ -397,6 +402,8 @@ class DemoCompany {
     for (const [key, body] of Object.entries({
       fifa: { name: 'Fussballverband Muster', street: 'Stadionweg', houseNumber: '12', zip: '8044', city: 'Zürich', country: 'CH', email: 'buchhaltung@fussballverband.example', language: 'de',
         contacts: [{ name: 'Frau Petra Beispiel', role: 'Buchhaltung', email: 'buchhaltung@fussballverband.example', phone: '044 555 20 10' }, { name: 'Herr Marco Vorlage', role: 'Projektleitung Relaunch', email: 'projekte@fussballverband.example', phone: '044 555 20 22' }] },
+      kesb: { name: 'KESB Bern', street: 'Effingerstrasse', houseNumber: '34', zip: '3008', city: 'Bern', country: 'CH', email: 'kesb@bern.example', language: 'de',
+        contacts: [{ name: 'Frau Anna Meier', role: 'Sachbearbeiterin', email: 'anna.meier@kesb.example' }] },
       bank: { name: 'Banque Exemple SA', street: 'Rue du Modèle', houseNumber: '5', zip: '1204', city: 'Genève', country: 'CH', email: 'achats@banque-exemple.example', language: 'fr',
         contacts: [{ name: 'Monsieur Jean Modèle', role: 'Achats IT', email: 'jean.modele@banque-exemple.example', phone: '022 555 41 00' }] },
     })) {
@@ -411,6 +418,8 @@ class DemoCompany {
     await this.must('employment.startDate', () => employment.setStartDate(this.org, founder.userId, { startDate: this.founded }, as(this.hrFor(founder))));
     await this.assign(founder, this.founded);
     await this.personalData(founder);
+    await this.hardwareFlowType();
+    this.planStory();
     this.log(`founded ${this.options.name} (${this.org}) on ${this.founded}`);
   }
 
@@ -474,6 +483,7 @@ class DemoCompany {
     if (p.key === 'ulla') await this.call('org.revokeRole', () => orgs.revokeRole(this.org, alice.membershipId, this.roles.hr, as(alice.userId)));
     if (p.key === 'fido') await this.setupBilling(p);
     await this.structure(p);
+    if (this.hired('ulla') && !['alice', 'super', 'admin', 'ulla'].includes(p.key)) await this.onboarding(p);
     this.log(`  ${iso}: ${p.display} starts`);
   }
 
@@ -597,6 +607,7 @@ class DemoCompany {
         const lastDay = monthEnd(tm === 12 ? ty + 1 : ty, tm === 12 ? 1 : tm + 1);
         await this.call('employment.exitDate', () => (this.c(EmploymentController) as any).setExitDate(this.org, fido.userId, { lastDay }, as(this.hrFor(fido))));
         fido.exit = lastDay;
+        await this.offboarding(fido);
       }, 'org');
     }
     this.schedule(this.workdayFrom(addDays(first, 11)), () => this.payRun(), 'org');
@@ -618,6 +629,7 @@ class DemoCompany {
     }
     for (const p of this.working(first).filter((x) => x.key !== 'alice')) {
       if (this.chance(0.04)) this.schedule(addDays(first, this.between(0, 27)), () => this.askDataChange(p));
+      if (p.key !== 'super' && this.chance(0.08)) this.schedule(this.workdayFrom(addDays(first, this.between(0, 25))), () => this.orderHardware(p));
       const ahead = addDays(first, this.between(14, 60));
       const summer = ['07', '08'].includes(ahead.slice(5, 7));
       if (this.chance(summer ? 0.55 : ahead.slice(5, 7) === '12' ? 0.4 : 0.17)) this.schedule(addDays(first, this.between(0, 25)), () => this.askVacation(p, ahead, summer));
@@ -686,6 +698,10 @@ class DemoCompany {
         project: fifa, subprojectId: fifa.subprojects[design ? 'Design phase' : 'Implementation phase'] ?? null,
         texts: design ? ['Wireframes Startseite', 'Workshop mit dem Kunden', 'Designentwurf Spielplan', 'Abstimmung Corporate Design'] : ['Frontend-Umsetzung', 'Anbindung Ticketing', 'Tests und Bugfixing', 'Deployment Testumgebung'],
       };
+    }
+    const kesb = this.projects.find((x) => x.customer === 'kesb');
+    if (kesb?.subprojects['KESB-2026-0142'] && p.key === 'marta' && this.chance(0.35)) {
+      return { project: kesb, subprojectId: kesb.subprojects['KESB-2026-0142'], texts: ['Aktenstudium', 'Gespräch mit der Kindsmutter', 'Schulbesuch', 'Bericht verfassen'] };
     }
     if (bank && p.key === 'marta' && this.chance(0.6)) {
       return { project: bank, subprojectId: bank.subprojects['365 Status Assessment'] ?? null, texts: ['Interviews mit den Fachbereichen', 'Analyse der Lizenzen', 'Bericht Status Assessment', 'Präsentation beim Kunden'] };
@@ -832,6 +848,209 @@ class DemoCompany {
       patch: { street: `${this.pick(['Dorfstrasse', 'Seeweg', 'Lindenweg', 'Hauptgasse'])} ${this.between(1, 80)}`, postalCode: String(this.between(8000, 8099)), city: 'Zürich' },
     }, as(p.userId)));
     if (r.ok) this.schedule(this.workdayFrom(addDays(this.current, this.between(1, 3))), () => this.decide('basicdata', p.userId, 0.05));
+  }
+
+
+  // ---------------------------------------------------------------- Flow-Designer, Auslöser, HR-Prozesse, more
+
+  /** The company's own flow type "Hardware bestellen": the manager approves, then IT (Administration) orders it. */
+  async hardwareFlowType() {
+    const alice = this.person('alice').userId;
+    const designer = this.c(WorkflowConfigsController) as any;
+    await this.call('flowTypes.save', () => designer.saveType(this.org, 'hardware', { names: { de: 'Hardware bestellen', en: 'Order hardware', fr: 'Commander du matériel', it: 'Ordinare hardware' }, confidential: false }, as(alice)));
+    await this.call('workflowConfigs.save', () => designer.save(this.org, 'flows.flow', { config: { version: 1, steps: [
+      { key: 'approve', do: ['review'], assignTo: 'manager', reject: 'back', label: { de: 'Bewilligen', en: 'Approve', fr: 'Approuver', it: 'Approvare' } },
+      { key: 'order', do: ['task'], assignTo: 'department:administration', label: { de: 'Bestellen', en: 'Order', fr: 'Commander', it: 'Ordinare' } },
+    ] } }, as(alice), 'hardware'));
+  }
+
+  /** Someone orders hardware; the manager and then IT decide in the next days (the last ones still wait). */
+  async orderHardware(p: Person) {
+    const what = this.pick(['Zweiter Bildschirm', 'Headset', 'Docking-Station', 'Ergonomische Maus', 'Neuer Laptop']);
+    const r = await this.call('flows.hardware', () => (this.c(FlowsController) as any).create(this.org, { subject: what, message: `Ich brauche bitte: ${what}.`, type: 'hardware' }, [], as(p.userId)));
+    if (!r.ok) return;
+    const id = r.id ?? r.flow?.id;
+    const decideAt = this.workdayFrom(addDays(this.current, this.between(1, 4)));
+    if (decideAt >= addDays(this.today, -6)) return;
+    this.schedule(decideAt, () => this.decideFlow(id));
+  }
+
+  /** Each open step of a flow with set steps, decided by whoever it waits for (a department's step taken first). */
+  async decideFlow(flowId: string) {
+    const workflows = this.c(WorkflowsController) as any;
+    for (let guard = 0; guard < 6; guard++) {
+      const [w] = await this.q(`SELECT workflow_id, assigned_to_user_id FROM workflows WHERE source_table_uuid = $1 AND step_status = 'pending' ORDER BY workflow_started DESC LIMIT 1`, [flowId]);
+      if (!w?.assigned_to_user_id?.length) return;
+      const decider = w.assigned_to_user_id[0];
+      let r = await this.call('flow.approve', () => workflows.approve(w.workflow_id, {}, as(decider)));
+      if (r?.error === 'take-first') {
+        await this.call('flow.take', () => workflows.take(w.workflow_id, {}, as(decider)));
+        r = await this.call('flow.approve', () => workflows.approve(w.workflow_id, {}, as(decider)));
+      }
+      if (r?.ok === false) return;
+    }
+  }
+
+  /** HR's onboarding checklist for a newcomer: ticked off in the first weeks (the newest's last items still open). */
+  async onboarding(p: Person) {
+    const hrplus = this.p('HrplusController');
+    const ulla = this.hired('ulla');
+    if (!hrplus || !ulla) return;
+    const r = await this.call('hrplus.onboarding', () => hrplus.startChecklist(this.org, as(this.hrFor(p)), { userId: p.userId, kind: 'onboarding' }));
+    if (!r.ok) return;
+    const list = await this.call('hrplus.checklists', () => hrplus.checklists(this.org, as(this.hrFor(p))));
+    const items: { key: string }[] = (list.checklists ?? []).find((c: { id: string }) => c.id === r.id)?.items ?? [];
+    for (const [i, item] of items.entries()) {
+      const d = this.workdayFrom(addDays(this.current, 2 + i * 4));
+      if (p.key === 'ueli' && i >= items.length - 2) continue;
+      this.schedule(d, () => this.call('hrplus.tick', () => hrplus.tick(this.org, r.id, item.key, as(this.hrFor(p)), { done: true })));
+    }
+  }
+
+  /** Fido's offboarding checklist, started when HR records his last day (still open). */
+  async offboarding(p: Person) {
+    const hrplus = this.p('HrplusController');
+    if (hrplus) await this.call('hrplus.offboarding', () => hrplus.startChecklist(this.org, as(this.hrFor(p)), { userId: p.userId, kind: 'offboarding' }));
+  }
+
+  /**
+   * What happens in the last weeks, by days before today: performance reviews at different steps, a report to the
+   * reporting office, notes, the shift plan, the encrypted KESB case with its time, and Marco's permit (the Auslöser).
+   */
+  planStory() {
+    const at = (daysAgo: number, fn: () => Promise<unknown>) => this.schedule(this.workdayFrom(addDays(this.today, -daysAgo)), fn, 'org');
+    at(70, () => this.note('alice', 'Ziele 2026', 'Umsatz mit den zwei Kunden halten, ein drittes Mandat gewinnen, Onboarding vereinfachen.'));
+    at(60, () => this.kesbCase());
+    at(55, () => this.reviewStart('uma', 'adam'));
+    at(52, () => this.reviewStep('uma', 'self'));
+    at(45, () => this.reviewStep('uma', 'manager'));
+    at(43, () => this.reviewStep('uma', 'employee'));
+    at(40, () => this.reviewStep('uma', 'hr'));
+    at(40, () => this.whistleReport());
+    at(30, () => this.reviewStart('marco', 'adam'));
+    at(27, () => this.reviewStep('marco', 'self'));
+    at(20, () => this.note('marta', 'Ideen Kundenanlass', 'Apéro im Frühling mit KESB und Banque Exemple; Einladung im Januar verschicken.'));
+    at(16, () => this.reviewStart('ueli', 'marco'));
+    at(12, () => this.note('ulla', 'Feedback Onboarding Ueli', 'Badge kam spät, sonst alles gut. Checkliste anpassen.'));
+    at(5, () => this.roster());
+    at(2, () => this.permitTrigger());
+  }
+
+  async note(key: string, title: string, text: string) {
+    const notes = this.p('NotesController');
+    const p = this.hired(key);
+    if (notes && p) await this.call('notes.create', () => notes.create(this.org, { text: `${title}\n\n${text}` }, as(p.userId)));
+  }
+
+  /** The yearly review of `who`, started by their manager. */
+  async reviewStart(who: string, by: string) {
+    const reviews = this.p('ReviewsController');
+    const p = this.hired(who);
+    const m = this.hired(by);
+    if (!reviews || !p || !m) return;
+    const r = await this.call('reviews.start', () => reviews.start(this.org, as(m.userId), { userId: p.userId, year: Number(this.current.slice(0, 4)) }));
+    const id = r.id ?? r.review?.id;
+    if (id) this.reviewIds.set(who, id);
+  }
+
+  /** The review's next step: the person's own view, the manager's (with goals and the meeting), the person's comment, HR. */
+  async reviewStep(who: string, step: 'self' | 'manager' | 'employee' | 'hr') {
+    const reviews = this.p('ReviewsController');
+    const p = this.hired(who);
+    if (!reviews || !p) return;
+    const r = { id: this.reviewIds.get(who) };
+    if (!r.id) return;
+    const ratings = { quality: 3, reliability: 4, cooperation: 3, initiative: 3, expertise: 3, communication: 4 };
+    const manager = this.people.find((x) => x.key === p.manager && x.hired) ?? this.person('alice');
+    const actor = step === 'self' || step === 'employee' ? p : step === 'manager' ? manager : this.person('ulla');
+    const body = step === 'self'
+      ? { self: { ratings, strengths: 'Zuverlässig, arbeitet sauber.', development: 'Mehr Präsentationen beim Kunden.', summary: 'Ein gutes erstes Jahr.' } }
+      : step === 'manager'
+        ? { manager: { ratings: { ...ratings, initiative: 4 }, strengths: 'Sehr gute technische Arbeit.', development: 'Mehr Verantwortung im Projekt übernehmen.', summary: 'Klar über den Erwartungen.' },
+            goals: [{ text: 'Eine Kundenpräsentation halten', measure: 'Präsentation beim Kunden', due: `${this.current.slice(0, 4)}-12-31` }], previousGoals: [], meetingDate: this.current }
+        : step === 'employee' ? { employeeComment: 'Danke für das Gespräch, ich bin einverstanden.' } : null;
+    if (body) await this.call(`reviews.save.${step}`, () => reviews.save(this.org, r.id, as(actor.userId), body));
+    await this.call(`reviews.submit.${step}`, () => reviews.submit(this.org, r.id, as(actor.userId)));
+  }
+
+  /** A report to the reporting office (anonymous), answered by its handler. */
+  async whistleReport() {
+    const whistle = this.p('WhistleController');
+    const ueli = this.hired('ueli');
+    if (!whistle || !ueli) return;
+    const r = await this.call('whistle.report', () => whistle.report(this.org, as(ueli.userId), { anonymous: true, category: 'safety', subject: 'Notausgang im Lager verstellt', text: 'Im Lager im 2. Stock steht seit Wochen eine Palette vor dem Notausgang.' }));
+    if (!r.ok) return;
+    const ulla = this.hired('ulla');
+    const overview = ulla ? await this.call('whistle.overview', () => whistle.overview(this.org, as(ulla.userId))) : null;
+    const report = overview?.reports?.[0];
+    if (report && ulla) await this.call('whistle.message', () => whistle.message(this.org, report.id, as(ulla.userId), { text: 'Danke für die Meldung, wir klären das mit dem Hausdienst.' }));
+  }
+
+  /** The shift plan: early and late shifts for R&D for the next two weeks. */
+  async roster() {
+    const roster = this.p('RosterController');
+    // Whoever plans everyone's shifts: HR (Ulla), else Super A.
+    const alice = this.hired('ulla') ?? this.person('super');
+    if (!roster) return;
+    const early = await this.call('roster.type', () => roster.createShiftType(this.org, { code: 'F', name: 'Frühdienst', start: '07:00', end: '15:30', breakMinutes: 30, color: '#60a5fa' }, as(alice.userId)));
+    const late = await this.call('roster.type', () => roster.createShiftType(this.org, { code: 'S', name: 'Spätdienst', start: '10:30', end: '19:00', breakMinutes: 30, color: '#f59e0b' }, as(alice.userId)));
+    if (!early.ok || !late.ok) return;
+    const people = this.working(this.current).filter((p) => p.dept === 'research-development');
+    for (const p of people) await this.call('roster.profile', () => roster.setProfile(this.org, p.userId, { planned: true }, as(alice.userId)));
+    const cells: { userId: string; date: string; shiftTypeId: string }[] = [];
+    for (let d = this.current, i = 0; i < 14; d = addDays(d, 1), i++) {
+      if (!this.isWorkday(d)) continue;
+      for (const [k, p] of people.entries()) cells.push({ userId: p.userId, date: d, shiftTypeId: (k + i) % 2 ? late.id : early.id });
+    }
+    await this.call('roster.cells', () => roster.setCells(this.org, { cells }, as(alice.userId)));
+  }
+
+  /** The Auslöser for permits (HR's template "Bewilligung erneuern"): Marco's permit ends soon, so a flow opens for HR. */
+  async permitTrigger() {
+    const ulla = this.hired('ulla');
+    if (ulla) await this.call('triggers.template', () => (this.c(FlowTriggersController) as any).template(this.org, { event: 'permitExpires' }, as(ulla.userId)));
+  }
+
+  /**
+   * The encrypted KESB case led by Marta (Cases): Marta, Ulla, Marco and Admin set up their keys (passphrase
+   * `<name>-cases-demo`, as the demo seed's), Marta creates the case (sealed as the browser does it), shares its key with
+   * Ulla (HR), books its time on a subproject of the customer KESB Bern, and works on it some days.
+   */
+  async kesbCase() {
+    const cases = this.p('CasesController');
+    const marta = this.hired('marta');
+    if (!cases || !marta) return;
+    const vault = this.c(VaultController) as any;
+    const keys = new Map<string, string>();
+    for (const key of ['marta', 'ulla', 'marco', 'admin']) {
+      const p = this.hired(key);
+      if (!p) continue;
+      const record = await createUserKeys(`${key}-cases-demo`);
+      const r = await this.call('vault.createMyKeys', () => vault.createMyKeys(this.org, as(p.userId), record));
+      if (r.ok !== false) keys.set(key, record.publicKey);
+    }
+    const caseKey = await createCaseKey();
+    const id = (await this.q(`SELECT uuid_generate_v4() AS id`))[0].id as string;
+    // As the cases plugin's browser part seals a row (its caseVault.ts): the secrets, bound to the case's id.
+    const enc = await encryptJson(caseKey, {
+      title: 'Gefährdungsmeldung Schule: Abklärung Kindeswohl', subject_name: 'Lena Beispiel', subject_dob: '2016-04-12', metadata: {}, custom: {},
+    }, `cases:case:${id}`);
+    const wrappedKey = await wrapCaseKey(caseKey, keys.get('marta')!);
+    const created = await this.call('cases.create', () => cases.createCase(this.org, as(marta.userId), {
+      id, reference_number: 'KESB-2026-0142', domain: 'kesb', confidentiality: 'confidential', vault_level: 'confidential', enc, wrappedKey,
+    }));
+    if (created.ok === false) return;
+    const ulla = this.hired('ulla');
+    if (ulla && keys.has('ulla')) {
+      const wrappedKey = await wrapCaseKey(caseKey, keys.get('ulla')!);
+      await this.call('vault.grant', () => vault.grantKey(this.org, 'cases.case', id, ulla.userId, as(marta.userId), { wrappedKey }));
+    }
+    await this.newProject('KESB Bern', 'marta', this.current, { customer: 'kesb', reference: 'KESB-2026', contact: 0, rate: 160, subprojects: [] });
+    const project = this.projects.find((x) => x.name === 'KESB Bern');
+    if (!project) return;
+    const linked = await this.call('cases.time', () => cases.setUpCaseTime(this.org, id, as(marta.userId), { customerId: this.customers.kesb.id, projectId: project.id, contactId: this.customers.kesb.contacts[0], reference: 'KESB-2026-0142' }));
+    const subprojectId = linked?.linked?.subprojectId;
+    if (subprojectId) project.subprojects['KESB-2026-0142'] = subprojectId;
   }
 
   // ---------------------------------------------------------------- Free Flows

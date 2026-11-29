@@ -51,6 +51,8 @@ import { FlowsService } from './flows.service';
 import { ProjectsService } from './projects.service';
 import { BillablesService } from './billables.service';
 import { ProjectBillingService } from './project-billing.service';
+import { DemoPoolService } from './demo-pool.service';
+import { DemoController } from './demo.controller';
 import { PeopleService } from './people.service';
 import { OrganizationsService } from './organizations.service';
 import { StructureService } from './structure.service';
@@ -106,6 +108,7 @@ const plugins = loadApiPlugins();
 @Module({
   controllers: [
     ScreenShareController,
+    DemoController,
     HealthController,
     AboutController,
     AuthController,
@@ -173,6 +176,7 @@ const plugins = loadApiPlugins();
     ProjectsService,
     BillablesService,
     ProjectBillingService,
+    DemoPoolService,
     PeopleService,
     OrganizationsService,
     StructureService,

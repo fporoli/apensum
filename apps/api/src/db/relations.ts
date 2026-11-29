@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { organizations, organization_ai_keys, users, user_identities, customers, organization_domains, customer_contacts, roles, projects, subprojects, organization_invitations, audit_logs, organization_memberships, teams, timesheet_periods, project_times, versions, workflow_definitions, static_data, workflows, notifications, work_times, documents, absences, field_config, locations, org_holidays, balance_adjustments, vacation_entitlements, work_schedules, project_time_periods, work_time_months, departments, employee_assignments, vault_user_keys, timesheet_documents, flow_messages, flows, saved_reports, report_schedules, report_runs, personnel_documents, ai_usage, exchange_rates, news_posts, assistant_prompts, balance_years, user_two_factor, flow_triggers, flow_trigger_runs, permissions, role_permissions, project_teams, team_members, newsletter_deliveries, newsletter_subscribers, organization_licenses, membership_roles, news_post_reads, vault_object_escrow, vault_object_keys } from "./schema";
+import { organizations, organization_ai_keys, users, user_identities, customers, organization_domains, customer_contacts, roles, projects, subprojects, organization_invitations, audit_logs, organization_memberships, teams, timesheet_periods, project_times, versions, workflow_definitions, static_data, workflows, notifications, work_times, documents, absences, field_config, locations, org_holidays, balance_adjustments, vacation_entitlements, work_schedules, project_time_periods, work_time_months, departments, employee_assignments, vault_user_keys, timesheet_documents, flow_messages, flows, saved_reports, report_schedules, report_runs, personnel_documents, ai_usage, exchange_rates, news_posts, assistant_prompts, balance_years, user_two_factor, flow_triggers, flow_trigger_runs, demo_companies, permissions, role_permissions, project_teams, team_members, newsletter_deliveries, newsletter_subscribers, organization_licenses, membership_roles, news_post_reads, vault_object_escrow, vault_object_keys } from "./schema";
 
 export const organization_ai_keysRelations = relations(organization_ai_keys, ({one}) => ({
 	organization: one(organizations, {
@@ -64,6 +64,7 @@ export const organizationsRelations = relations(organizations, ({one, many}) => 
 	locations: many(locations),
 	flow_triggers: many(flow_triggers),
 	flow_trigger_runs: many(flow_trigger_runs),
+	demo_companies: many(demo_companies),
 	organization_licenses: many(organization_licenses),
 	vault_object_escrows: many(vault_object_escrow),
 	vault_object_keys: many(vault_object_keys),
@@ -825,6 +826,13 @@ export const flow_trigger_runsRelations = relations(flow_trigger_runs, ({one}) =
 	}),
 	organization: one(organizations, {
 		fields: [flow_trigger_runs.organization_id],
+		references: [organizations.id]
+	}),
+}));
+
+export const demo_companiesRelations = relations(demo_companies, ({one}) => ({
+	organization: one(organizations, {
+		fields: [demo_companies.organization_id],
 		references: [organizations.id]
 	}),
 }));
