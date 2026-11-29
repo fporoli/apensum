@@ -5,6 +5,7 @@ import App from './App';
 import DemoResetNotice from './DemoResetNotice';
 import UpdateNotice from './UpdateNotice';
 import ConnectionNotice from './ConnectionNotice';
+import { ErrorBoundary } from './ErrorBoundary';
 import { I18nProvider } from './i18n';
 import { BrandingContext, createAppTheme, DEFAULT_BRANDING_COLORS, ThemeModeContext, type ThemeMode } from './theme';
 import type { OrgBranding } from '@worktime3/shared/branding';
@@ -63,6 +64,7 @@ function Root() {
           <CssBaseline />
           <I18nProvider>
             <DatePickerLocalization>
+              <ErrorBoundary whole>
               {publicRoute ? (
                 <Suspense fallback={null}>{publicRoute.route.render(publicRoute.match)}</Suspense>
               ) : emailVerify ? (
@@ -81,6 +83,7 @@ function Root() {
                   <ConnectionNotice />
                 </>
               )}
+              </ErrorBoundary>
             </DatePickerLocalization>
           </I18nProvider>
         </ThemeProvider>

@@ -46,6 +46,7 @@ import { SecurityDialog } from './SecurityDialog';
 import DemoMailbox from './DemoMailbox';
 import { demoLink } from './demoCompanies';
 import { loadKeyring } from './vaultKeyring';
+import { errorText } from './errorText';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
@@ -131,7 +132,7 @@ export default function UserMenu({ session, authHeaders, currentOrgId, canDesign
       });
       const data = await res.json();
       if (!data.ok) {
-        setError(t('usermenu.saveFailed', { error: data.error ?? t('common.unknownError') }));
+        setError(t('usermenu.saveFailed', { error: errorText(t, data) }));
         return;
       }
       onLocaleChange(selectedLocale);

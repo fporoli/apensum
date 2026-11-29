@@ -3,6 +3,7 @@ import { Alert, Autocomplete, Avatar, Box, Chip, Dialog, DialogActions, DialogCo
 import { Button } from './Button';
 import { useT } from './i18n';
 import { MailIcon } from './icons';
+import { errorText } from './errorText';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 const MAX_RECIPIENTS = 20;
@@ -95,7 +96,7 @@ export default function ForwardMailDialog({
       if (!data?.ok) {
         const key = `mail.error.${data?.error}`;
         const text = t(key);
-        setError(text === key ? t('mail.error.generic', { error: data?.error ?? t('common.unknownError') }) : text);
+        setError(text === key ? t('mail.error.generic', { error: errorText(t, data) }) : text);
         return;
       }
       onSent?.(data.sent ?? to.length);

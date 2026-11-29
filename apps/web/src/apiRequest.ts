@@ -6,7 +6,8 @@
 
 import { isGatewayError, reportUnreachable } from './connection.ts';
 
-export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: string };
+/** `ref`: the reference of a server error (`server-error`, server-error.filter.ts), to quote to support. */
+export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: string; ref?: string };
 
 /** The codes this file adds to the API's own (shown with `common.cannotReachApi` / the page's "failed" text). */
 export const CANNOT_REACH_API = 'cannot-reach-api';
@@ -47,8 +48,8 @@ export async function apiRequest<T>(url: string, init: ApiRequestInit = {}): Pro
     return { ok: false, error: res.ok ? BAD_RESPONSE : `http-${res.status}` };
   }
   if (data && typeof data === 'object' && !Array.isArray(data) && (data as { ok?: unknown }).ok === false) {
-    const error = (data as { error?: unknown }).error;
-    return { ok: false, error: typeof error === 'string' && error ? error : 'unknown' };
+    const { error, ref } = data as { error?: unknown; ref?: unknown };
+    return { ok: false, error: typeof error === 'string' && error ? error : 'unknown', ...(typeof ref === 'string' && ref ? { ref } : {}) };
   }
   if (!res.ok) return { ok: false, error: `http-${res.status}` };
   return { ok: true, data: data as T };

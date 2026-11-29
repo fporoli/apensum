@@ -20,6 +20,7 @@ import { formatDurationMinutes, formatLocaleDate, formatSignedMinutes, swissLoca
 import { ClockTimeField } from './TimeFields';
 import BalanceOverview from './BalanceOverview';
 import { ExpandLessIcon, ExpandMoreIcon } from './icons';
+import { errorText } from './errorText';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
@@ -127,7 +128,7 @@ export default function WeekReport({
         if (cancelled) return;
         if (data.ok === false) {
           setReport(null);
-          setError(t('weekReport.loadFailed', { error: data.error ?? t('common.unknownError') }));
+          setError(t('weekReport.loadFailed', { error: errorText(t, data) }));
         } else if (data.days) {
           setReport(data);
           // Keep the chosen day when it is in this week; else today when it is, else Monday.

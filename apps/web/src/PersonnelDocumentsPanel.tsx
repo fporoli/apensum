@@ -31,6 +31,7 @@ import { DropZone, useAttachmentDraft } from './attachments';
 import { formatFileSize, formatLocaleDate } from './localeFormat';
 import { DateInput } from './ConfigField';
 import { TableSearch, useTableView } from './TableView';
+import { errorText } from './errorText';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
@@ -131,7 +132,7 @@ export default function PersonnelDocumentsPanel({ orgId, userId, authHeaders, on
       const data = await res.json();
       if (!data?.ok) {
         setDocs([]);
-        setError(t('personnelDocs.error.generic', { error: data?.error ?? t('common.unknownError') }));
+        setError(t('personnelDocs.error.generic', { error: errorText(t, data) }));
         return;
       }
       setDocs(data.documents ?? []);

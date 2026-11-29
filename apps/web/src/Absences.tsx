@@ -50,6 +50,7 @@ import {
   VisibilityIcon,
 } from './icons';
 import { SortHeader, TableSearch, useTableView, type TableColumn } from './TableView';
+import { errorText } from './errorText';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
@@ -176,7 +177,7 @@ export default function Absences({ orgId, userId, authHeaders }: AbsencesProps) 
           setFeedAllowedScopes(data.allowedScopes);
         }
       } else {
-        setFeedError(data.error ?? t('common.unknownError'));
+        setFeedError(errorText(t, data));
       }
     } catch {
       setFeedError(t('common.cannotReachApi'));
@@ -207,7 +208,7 @@ export default function Absences({ orgId, userId, authHeaders }: AbsencesProps) 
           setFeedSuccess(t('absences.calendarFeed.copied'));
         }
       } else {
-        setFeedError(data.error ?? t('common.unknownError'));
+        setFeedError(errorText(t, data));
       }
     } catch {
       setFeedError(t('common.cannotReachApi'));
@@ -330,7 +331,7 @@ export default function Absences({ orgId, userId, authHeaders }: AbsencesProps) 
           'invalid-absence-type': t('absences.invalidAbsenceType'),
           'period-locked': t('absences.periodLocked'),
         };
-        setError(messages[data.error] ?? t('absences.submitFailed', { error: data.error ?? 'unknown error' }));
+        setError(messages[data.error] ?? t('absences.submitFailed', { error: errorText(t, data) }));
         return;
       }
       if (file) {
@@ -343,7 +344,7 @@ export default function Absences({ orgId, userId, authHeaders }: AbsencesProps) 
             body: form,
           });
           const uploadData = await uploadRes.json();
-          if (!uploadData.ok) setError(t('absences.uploadFailed', { error: uploadData.error ?? 'unknown error' }));
+          if (!uploadData.ok) setError(t('absences.uploadFailed', { error: errorText(t, uploadData) }));
         } catch {
           setError(t('absences.uploadFailed', { error: 'offline' }));
         }
@@ -368,7 +369,7 @@ export default function Absences({ orgId, userId, authHeaders }: AbsencesProps) 
       const res = await fetch(`${API}/absences/${id}`, { method: 'DELETE', headers: await authHeaders() });
       const data = await res.json();
       if (!data.ok) {
-        setError(t('absences.cancelFailed', { error: data.error ?? 'unknown error' }));
+        setError(t('absences.cancelFailed', { error: errorText(t, data) }));
         return;
       }
       await reload();
@@ -418,7 +419,7 @@ export default function Absences({ orgId, userId, authHeaders }: AbsencesProps) 
       const res = await fetch(`${API}/absences/${absenceId}/document`, { method: 'DELETE', headers: await authHeaders() });
       const data = await res.json();
       if (!data.ok) {
-        setError(t('absences.deleteDocumentFailed', { error: data.error ?? t('common.unknownError') }));
+        setError(t('absences.deleteDocumentFailed', { error: errorText(t, data) }));
         return;
       }
       closeDocumentDialog();

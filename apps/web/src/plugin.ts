@@ -338,6 +338,9 @@ export { useApi, type UseApi, type UseApiOptions } from './useApi';
 // Live reloads: an open list loads again when a push about its records arrives (liveEvents.ts).
 export { useLive, type LiveEvent } from './liveEvents';
 export { apiRequest, CANNOT_REACH_API, BAD_RESPONSE, type ApiResult, type ApiRequestInit } from './apiRequest';
+/** An API error as people read it (`errors.<code>`, a server error's reference) and as an Alert with "Try again" and "Copy details". */
+export { errorText, errorRef, type ErrorSource } from './errorText';
+export { ApiErrorAlert, type ApiErrorAlertProps } from './ApiErrorAlert';
 export { AttachmentView, DropZone, MAX_ATTACHMENT_BYTES, useAttachmentDraft, type Attachment } from './attachments';
 export { currencyOptions, type CurrencyOption } from './currencyOptions';
 export { SectionPaper } from './SettingsSection';

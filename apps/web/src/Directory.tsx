@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
-import { Alert, Avatar, Badge, Box, Card, CardContent, Chip, CircularProgress, InputAdornment, Link, MenuItem, Stack, TextField, Tooltip, Typography } from '@mui/material';
+import { Avatar, Badge, Box, Card, CardContent, Chip, CircularProgress, InputAdornment, Link, MenuItem, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import { useI18n } from './i18n';
 import { EmptyState, PageHeader } from './components';
 import { ContactsIcon, MailIcon, PhoneIcon, PlaceIcon, SearchIcon } from './icons';
 import { formatLocaleDate, swissLocale } from './localeFormat';
 import { useApi } from './useApi';
 import { CANNOT_REACH_API } from './apiRequest';
+import { ApiErrorAlert } from './ApiErrorAlert';
+import { errorText } from './errorText';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
@@ -66,7 +68,7 @@ export default function Directory({ orgId, authHeaders }: { orgId: string; authH
   const directory = useApi<{ people?: Person[] }>(`${API}/organizations/${orgId}/directory`, authHeaders, { refreshMs: 60_000 });
   const people = directory.data ? (Array.isArray(directory.data.people) ? directory.data.people : []) : directory.error ? [] : null;
   const error = directory.error
-    ? directory.error === CANNOT_REACH_API ? t('common.cannotReachApi') : t('directory.loadFailed', { error: directory.error })
+    ? directory.error === CANNOT_REACH_API ? t('common.cannotReachApi') : t('directory.loadFailed', { error: errorText(t, { error: directory.error, ref: directory.errorRef }) })
     : null;
   const [query, setQuery] = useState('');
   const [department, setDepartment] = useState('all');
@@ -126,11 +128,7 @@ export default function Directory({ orgId, authHeaders }: { orgId: string; authH
   return (
     <Box sx={{ display: 'grid', gap: 2 }}>
       <PageHeader title={t('directory.title')} subtitle={t('directory.subtitle')} />
-      {error && (
-        <Alert severity="error" onClose={directory.clearError}>
-          {error}
-        </Alert>
-      )}
+      <ApiErrorAlert error={directory.error} errorRef={directory.errorRef} message={error ?? undefined} onRetry={() => void directory.reload()} onClose={directory.clearError} />
 
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: { sm: 'center' } }}>
         <TextField

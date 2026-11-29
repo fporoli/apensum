@@ -22,6 +22,7 @@ import { useI18n } from './i18n';
 import { swissLocale } from './localeFormat';
 import { VISIBLE_SCROLLBAR } from './scrollbars';
 import { InfoOutlinedIcon, ExtensionIcon, CopyrightIcon, MemoryIcon } from './icons';
+import { errorText } from './errorText';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
@@ -90,7 +91,7 @@ export default function AboutDialog({ open, onClose, session, authHeaders, curre
         const data = await res.json();
         if (cancelled) return;
         if (data.ok) setInfo(data);
-        else setError(t('about.loadError', { error: data.error ?? data.message ?? res.status }));
+        else setError(t('about.loadError', { error: errorText(t, data.error ? data : `http-${res.status}`) }));
       } catch {
         if (!cancelled) setError(t('about.unreachable'));
       }

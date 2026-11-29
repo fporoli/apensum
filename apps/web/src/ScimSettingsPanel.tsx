@@ -9,6 +9,7 @@ import { ContentCopyIcon, DeleteIcon, KeyIcon } from './icons';
 import { useI18n } from './i18n';
 import { formatLocaleDateTime } from './localeFormat';
 import { useApi } from './useApi';
+import { ApiErrorAlert } from './ApiErrorAlert';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
@@ -27,7 +28,7 @@ interface ScimTokenRow {
  */
 export function ScimSettingsPanel({ orgId, authHeaders }: { orgId: string; authHeaders: () => Promise<Record<string, string>> }) {
   const { t, locale } = useI18n();
-  const { data, error: loadError, reload } = useApi<{ baseUrl: string; editable: boolean; tokens: ScimTokenRow[] }>(
+  const { data, error: loadError, errorRef: loadErrorRef, reload } = useApi<{ baseUrl: string; editable: boolean; tokens: ScimTokenRow[] }>(
     `${API}/organizations/${orgId}/scim/tokens`, authHeaders,
   );
   const [name, setName] = useState('');
@@ -76,7 +77,7 @@ export function ScimSettingsPanel({ orgId, authHeaders }: { orgId: string; authH
 
   return (
     <Stack spacing={2}>
-      {loadError && <Alert severity="error">{t('scim.error.load')}</Alert>}
+      <ApiErrorAlert error={loadError} errorRef={loadErrorRef} message={t('scim.error.load')} onRetry={() => void reload()} />
       {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
 
       <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>

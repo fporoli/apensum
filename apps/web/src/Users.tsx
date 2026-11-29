@@ -36,6 +36,7 @@ import { assignableRoles, roleLabel, type OrgRole } from './roleLabel';
 import { ConfirmDialog, PageHeader, TableEmptyRow } from './components';
 import { AccountBalanceWalletIcon, BusinessIcon, CloseIcon, DescriptionIcon, MailIcon, PeopleIcon, PersonIcon, ScheduleIcon, VisibilityIcon } from './icons';
 import { SortHeader, TableSearch, useTableView, type TableColumn } from './TableView';
+import { errorText } from './errorText';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
@@ -161,7 +162,7 @@ export default function Users({ orgId, isAdmin, canAccessBasicData, canSeeWorkSc
       });
       const data = await res.json();
       if (!data.ok) {
-        setError(data.error === 'owner-required' ? t('users.ownerRequired') : t('users.addRoleFailed', { error: data.error ?? t('common.unknownError') }));
+        setError(data.error === 'owner-required' ? t('users.ownerRequired') : t('users.addRoleFailed', { error: errorText(t, data) }));
         return;
       }
       setAddRoleFor((p) => ({ ...p, [membershipId]: '' }));
@@ -182,7 +183,7 @@ export default function Users({ orgId, isAdmin, canAccessBasicData, canSeeWorkSc
       });
       const data = await res.json();
       if (data.ok) setNotice(t('screenShare.asked', { name: m.display_name }));
-      else setError(data.error === 'asked-already' ? t('screenShare.askedAlready') : t('screenShare.failed', { error: data.error ?? t('common.unknownError') }));
+      else setError(data.error === 'asked-already' ? t('screenShare.askedAlready') : t('screenShare.failed', { error: errorText(t, data) }));
     } catch {
       setError(t('common.cannotReachApi'));
     }
@@ -204,7 +205,7 @@ export default function Users({ orgId, isAdmin, canAccessBasicData, canSeeWorkSc
       const data = await res.json();
       if (!data.ok) {
         const known: Record<string, string> = { 'last-role': 'users.lastRole', 'last-owner': 'users.lastOwner', 'owner-required': 'users.ownerRequired' };
-        setError(known[data.error] ? t(known[data.error]) : t('users.removeRoleFailed', { error: data.error ?? t('common.unknownError') }));
+        setError(known[data.error] ? t(known[data.error]) : t('users.removeRoleFailed', { error: errorText(t, data) }));
         return;
       }
       await reloadMembers();

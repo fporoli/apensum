@@ -39,6 +39,7 @@ import { formatDurationMinutes } from './localeFormat';
 import { PLUGIN_NAV_GROUPS, PLUGIN_NOTIFICATION_SECTIONS, PLUGIN_PAGES, PLUGIN_WORKFLOW_KINDS } from './plugins';
 import { ApensumMark } from './ApensumMark';
 import InstanceInfo from './InstanceInfo';
+import { ErrorBoundary } from './ErrorBoundary';
 import { VaultIndicator } from './VaultIndicator';
 import { lockKeyring } from './vaultKeyring';
 import { loadCustomerTerm, termKeyOf, useCustomerTerm } from './customerTerm';
@@ -965,9 +966,12 @@ export default function App() {
           <Container maxWidth="xl" sx={{ py: 3, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2 }}>
             {demoWelcome && <DemoWelcome name={demoWelcome} onClose={() => setDemoWelcome(null)} />}
             <DesignModeNotice />
-            <Suspense fallback={<LinearProgress sx={{ my: 2 }} />}>
-              {currentPage && pageContext && currentPage.render(pageContext)}
-            </Suspense>
+            {/* A page that crashes shows what happened instead of a white screen; the navigation stays. */}
+            <ErrorBoundary resetKey={`${section}:${orgId ?? ''}`}>
+              <Suspense fallback={<LinearProgress sx={{ my: 2 }} />}>
+                {currentPage && pageContext && currentPage.render(pageContext)}
+              </Suspense>
+            </ErrorBoundary>
           </Container>
         </Box>
 

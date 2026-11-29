@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Alert, Box, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, List, ListItemButton, ListItemText, Typography } from '@mui/material';
+import { Box, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, List, ListItemButton, ListItemText, Typography } from '@mui/material';
 import { Button } from './Button';
 import { formatLocaleDateTime } from './localeFormat';
 import { useI18n } from './i18n';
 import { useApi } from './useApi';
+import { ApiErrorAlert } from './ApiErrorAlert';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
@@ -26,7 +27,7 @@ export default function DemoMailbox({ orgId, authHeaders, onClose }: { orgId: st
     <Dialog open onClose={onClose} fullWidth maxWidth="md">
       <DialogTitle>{mail ? mail.subject : t('demo.mailbox.title')}</DialogTitle>
       <DialogContent dividers sx={{ minHeight: 360 }}>
-        {(list.error || one.error) && <Alert severity="error">{t('demo.mailbox.error')}</Alert>}
+        <ApiErrorAlert error={list.error ?? one.error} errorRef={list.errorRef ?? one.errorRef} message={t('demo.mailbox.error')} onRetry={() => { void list.reload(); void one.reload(); }} />
         {!openId && (
           <>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{t('demo.mailbox.hint')}</Typography>

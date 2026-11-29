@@ -4,6 +4,7 @@ import { Button } from './Button';
 import { useI18n } from './i18n';
 import { apiRequest } from './apiRequest';
 import { useApi } from './useApi';
+import { ApiErrorAlert } from './ApiErrorAlert';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
@@ -13,7 +14,7 @@ const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
  */
 export function VaultSettingsPanel({ orgId, authHeaders }: { orgId: string; authHeaders: () => Promise<Record<string, string>> }) {
   const { t } = useI18n();
-  const { data, error: loadError } = useApi<{ idleMinutes: number; editable: boolean }>(`${API}/organizations/${orgId}/vault/settings`, authHeaders);
+  const { data, error: loadError, errorRef: loadErrorRef, reload } = useApi<{ idleMinutes: number; editable: boolean }>(`${API}/organizations/${orgId}/vault/settings`, authHeaders);
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +39,7 @@ export function VaultSettingsPanel({ orgId, authHeaders }: { orgId: string; auth
 
   return (
     <Stack spacing={1.5} sx={{ maxWidth: 520 }}>
-      {loadError && <Alert severity="error">{t('vault.settings.loadFailed')}</Alert>}
+      <ApiErrorAlert error={loadError} errorRef={loadErrorRef} message={t('vault.settings.loadFailed')} onRetry={() => void reload()} />
       {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
       {saved && <Alert severity="success" onClose={() => setSaved(false)}>{t('vault.settings.saved')}</Alert>}
       <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>

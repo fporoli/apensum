@@ -12,6 +12,8 @@ import { formatLocaleDateTime } from './localeFormat';
 import { AddIcon, ArrowDropDownIcon, DeleteIcon, EditIcon } from './icons';
 import { templateNeedsDepartment, type TriggerTemplate } from '@worktime3/shared/triggerTemplates';
 import { PERMISSION_OBJECTS } from '@worktime3/shared/permissions';
+import { errorText as apiErrorText } from './errorText';
+import { ApiErrorAlert } from './ApiErrorAlert';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
@@ -78,7 +80,7 @@ export default function FlowTriggers({ orgId, authHeaders, onTypesChanged }: {
 }) {
   const t = useT();
   const { locale } = useI18n();
-  const { data, error, loading, reload, clearError } = useApi<TriggerList>(`${API}/organizations/${orgId}/flow-triggers`, authHeaders);
+  const { data, error, errorRef, loading, reload, clearError } = useApi<TriggerList>(`${API}/organizations/${orgId}/flow-triggers`, authHeaders);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [deleting, setDeleting] = useState<Trigger | null>(null);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
@@ -95,7 +97,7 @@ export default function FlowTriggers({ orgId, authHeaders, onTypesChanged }: {
   };
   const errorText = (code: string) => {
     const k = `flowTriggers.error.${code}`;
-    return t(k) === k ? t('flowTriggers.saveFailed', { error: code }) : t(k);
+    return t(k) === k ? t('flowTriggers.saveFailed', { error: apiErrorText(t, code) }) : t(k);
   };
   const headers = async () => ({ ...(await authHeaders()) });
 
@@ -144,7 +146,7 @@ export default function FlowTriggers({ orgId, authHeaders, onTypesChanged }: {
   return (
     <Box sx={{ display: 'grid', gap: 2 }}>
       <Typography variant="body2" color="text.secondary">{t('flowTriggers.subtitle')}</Typography>
-      {error && <Alert severity="error" onClose={clearError}>{errorText(error)}</Alert>}
+      <ApiErrorAlert error={error} errorRef={errorRef} message={error ? errorText(error) : undefined} onRetry={() => void reload()} onClose={clearError} />
       {message && <Alert severity={message.severity} onClose={() => setMessage(null)}>{message.text}</Alert>}
       {/* Every event so far is about people's data (HR's): the Flow-Designer alone sees none of them. */}
       {data && events.length === 0 && <Alert severity="info">{t('flowTriggers.onlySensitive')}</Alert>}

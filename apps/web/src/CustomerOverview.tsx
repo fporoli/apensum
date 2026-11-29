@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { Alert, Box, Chip, CircularProgress, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Box, Chip, CircularProgress, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Button } from './Button';
 import { PageHeader } from './components';
 import { CustomerCards } from './CustomerCards';
@@ -8,6 +8,7 @@ import { useTermT } from './customerTerm';
 import { formatDurationMinutes } from './localeFormat';
 import { SectionPaper } from './SettingsSection';
 import { useApi } from './useApi';
+import { ApiErrorAlert } from './ApiErrorAlert';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
@@ -29,7 +30,7 @@ export default function CustomerOverview({ orgId, authHeaders, customerId, onBac
 }) {
   const t = useTermT();
   const [editing, setEditing] = useState(false);
-  const { data, error, loading, reload, clearError } = useApi<Overview>(`${API}/organizations/${orgId}/customers/${customerId}/overview`, authHeaders);
+  const { data, error, errorRef, loading, reload, clearError } = useApi<Overview>(`${API}/organizations/${orgId}/customers/${customerId}/overview`, authHeaders);
   const hours = (m: number) => (m ? formatDurationMinutes(m) : '—');
   const c = data?.customer;
 
@@ -42,7 +43,7 @@ export default function CustomerOverview({ orgId, authHeaders, customerId, onBac
             {data?.editable && c && <Button variant="contained" onClick={() => setEditing(true)}>{t('customers.overview.edit')}</Button>}
           </Stack>
         } />
-      {error && <Alert severity="error" sx={{ mb: 2 }} onClose={clearError}>{customerErrorText(t, error)}</Alert>}
+      <ApiErrorAlert error={error} errorRef={errorRef} message={error ? customerErrorText(t, error) : undefined} onRetry={() => void reload()} onClose={clearError} sx={{ mb: 2 }} />
       {loading && !data && <CircularProgress size={24} />}
       {c && data && (
         <Box sx={{ display: 'grid', gap: 2 }}>

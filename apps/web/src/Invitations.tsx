@@ -22,6 +22,7 @@ import { ConfirmDialog, PageHeader, TableEmptyRow } from './components';
 import { MailIcon, PeopleIcon } from './icons';
 import { swissLocale } from './localeFormat';
 import { SortHeader, TableSearch, useTableView, type TableColumn } from './TableView';
+import { errorText } from './errorText';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
@@ -114,7 +115,7 @@ export default function Invitations({ orgId, authHeaders }: InvitationsProps) {
               ? t('users.ownerRequired')
               : data.error === 'invitation-mail-failed'
                 ? t('invitations.mailFailed')
-                : t('invitations.sendFailed', { error: data.error ?? t('common.unknownError') }),
+                : t('invitations.sendFailed', { error: errorText(t, data) }),
         );
         return;
       }

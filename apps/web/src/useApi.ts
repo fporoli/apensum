@@ -17,6 +17,8 @@ export interface UseApi<T> {
   data: T | null;
   /** The error code of the last load (the API's `error`, or `cannot-reach-api` / `bad-response` / `http-<status>`). */
   error: string | null;
+  /** The reference of a server error (`server-error`), to quote to support; else null. */
+  errorRef: string | null;
   /** True until the first answer, and while `reload` runs. */
   loading: boolean;
   reload: () => Promise<ApiResult<T> | null>;
@@ -32,6 +34,7 @@ export interface UseApi<T> {
 export function useApi<T>(url: string | null, authHeaders: () => Promise<Record<string, string>>, options: UseApiOptions = {}): UseApi<T> {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorRef, setErrorRef] = useState<string | null>(null);
   const [loading, setLoading] = useState(url !== null);
   const latest = useRef(0);
   // The headers function may be a new one on every render; the latest is used, without reloading for it.
@@ -47,8 +50,10 @@ export function useApi<T>(url: string | null, authHeaders: () => Promise<Record<
     if (result.ok) {
       setData(result.data);
       setError(null);
+      setErrorRef(null);
     } else {
       setError(result.error);
+      setErrorRef(result.ref ?? null);
     }
     setLoading(false);
     return result;
@@ -65,6 +70,6 @@ export function useApi<T>(url: string | null, authHeaders: () => Promise<Record<
   }, [reload, options.refreshMs]);
 
   useLive(() => void reload(), options.live ?? null);
-  const clearError = useCallback(() => setError(null), []);
-  return { data, error, loading, reload, clearError };
+  const clearError = useCallback(() => { setError(null); setErrorRef(null); }, []);
+  return { data, error, errorRef, loading, reload, clearError };
 }

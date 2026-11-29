@@ -35,6 +35,7 @@ import { getAbsenceTitle } from './Absences';
 import { PageHeader, TableEmptyRow } from './components';
 import { CheckCircleIcon, DownloadIcon, MailIcon, SearchIcon } from './icons';
 import ForwardMailDialog from './ForwardMailDialog';
+import { errorText } from './errorText';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
@@ -408,7 +409,7 @@ export default function Approvals({ orgId, role, canDecide, authHeaders, onChang
       const data = await res.json();
       if (!data.ok) {
         const field = fields?.find((f) => f.key === data.field);
-        setError(data.error?.startsWith('step-field-') ? stepFieldError(data.error, field) : t('approvals.approveFailedWith', { error: data.error ?? t('common.unknownError') }));
+        setError(data.error?.startsWith('step-field-') ? stepFieldError(data.error, field) : t('approvals.approveFailedWith', { error: errorText(t, data) }));
         return;
       }
       setFillingId(null);
@@ -433,7 +434,7 @@ export default function Approvals({ orgId, role, canDecide, authHeaders, onChang
       const data = await res.json();
       if (!data?.ok) {
         const key = `flow.error.${data?.error}`;
-        setError(t(key) === key ? t('flow.error.failed', { error: data?.error ?? t('common.unknownError') }) : t(key));
+        setError(t(key) === key ? t('flow.error.failed', { error: errorText(t, data) }) : t(key));
         return;
       }
       await reload();
@@ -452,7 +453,7 @@ export default function Approvals({ orgId, role, canDecide, authHeaders, onChang
         body: JSON.stringify({ note }),
       });
       const data = await res.json();
-      if (!data.ok) { setError(t('approvals.declineFailedWith', { error: data.error ?? t('common.unknownError') })); return; }
+      if (!data.ok) { setError(t('approvals.declineFailedWith', { error: errorText(t, data) })); return; }
       setSuccess(t('approvals.declined'));
       setRejectingId(null);
       setNote('');

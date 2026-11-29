@@ -43,6 +43,7 @@ import { FlowCustomFields, checkFlowCustomAll, hasCustomValues } from './FlowCus
 import ForwardMailDialog, { type Recipient } from './ForwardMailDialog';
 import { formatLocaleDate, formatLocaleDateTime, formatRelativeTime } from './localeFormat';
 import { AttachmentView, DropZone, useAttachmentDraft, type Attachment } from './attachments';
+import { errorText as apiErrorText } from './errorText';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
@@ -296,7 +297,7 @@ export default function FlowDetail({ orgId, userId, authHeaders, focusId, refres
     (code: string | undefined) => {
       const key = `flow.error.${code}`;
       const text = t(key);
-      return text === key ? t('flow.error.failed', { error: code ?? t('common.unknownError') }) : text;
+      return text === key ? t('flow.error.failed', { error: apiErrorText(t, code) }) : text;
     },
     [t],
   );

@@ -89,7 +89,8 @@ That looks like success but does nothing.
      Don't add checks on role names; `isOrgDeveloper` (form design) is the one left.
   4. Work-time and absence writes check `isPeriodLocked` (working-time timesheet month submitted/approved); project-time writes check `isProjectPeriodLocked` (that project's month in the project timesheet).
 - Errors are returned, not thrown: `{ ok: false, error: 'kebab-code' }` (e.g. `forbidden`, `period-locked`, `unknown-user`); success is `{ ok: true, ... }`.\
-  Read endpoints return empty shapes on denial.
+  Read endpoints return empty shapes on denial.\
+  What a handler throws anyway is answered `{ ok: false, error: 'server-error', ref }` (`server-error.filter.ts`), the same reference in the log with method, path and stack (never body or query).
 - Degrade gracefully: no `DATABASE_URL` means offline/empty responses; mail (`mailer.ts`, nodemailer) is best-effort and never fails a request (failures are logged; the startup `verifySmtp` and each send set `smtp` in the public `GET health`); the assistant returns `{ ok: false, error: 'assistant-not-configured' }` without Azure OpenAI (key, budget and prices).
 
 ## Web conventions (`apps/web/src`)
@@ -119,7 +120,9 @@ That looks like success but does nothing.
 - Every tab has an icon (`<Tab icon={<ScheduleIcon />} …>`, from `./icons` or the plugin contract; the theme puts it before the label), so it reads as a tab.
 - Buttons are the app's `Button` (`./Button`; plugins `@worktime3/web/plugin`), not MUI's: it adds the organization's colorful look (`docs/dev/FEATURES.md`).\
   A button's text comes from a key that names its action (`.save`, `.cancel`, `.delete`, `.send`, ... in `colorful.ts`), so it gets the right icon.
-- Show API errors to the user.\
+- Show API errors to the user, as people read them: `errorText(t, answer)` (`errorText.ts`: the code's `errors.<code>` text, a server error's reference, else the code) or `ApiErrorAlert` (with `onRetry` = useApi's `reload`, and "Copy details" for a server error); both are in the plugin contract.\
+  A common code gets its `errors.<code>` text in all four dictionaries; a page's own texts for its codes fall back to `errorText`.\
+  A crash shows `ErrorBoundary` (around the current page in `App.tsx`, the whole app in `main.tsx`), never a white screen.\
   Don't apply changes optimistically and then revert them silently.
 - Re-resolve the user's role when they switch organizations.\
   Never cache one global role.

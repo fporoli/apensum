@@ -3,6 +3,7 @@ import { Alert, Box, Chip, FormControlLabel, Switch, Tooltip, Typography } from 
 import { useI18n } from './i18n';
 import { swissLocale } from './localeFormat';
 import { SectionPaper } from './SettingsSection';
+import { errorText } from './errorText';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
@@ -60,7 +61,7 @@ export default function ModuleSettings({
       });
       const data = await res.json();
       if (!data?.ok) {
-        setError(t('modules.error', { error: data?.error ?? t('common.unknownError') }));
+        setError(t('modules.error', { error: errorText(t, data) }));
         return;
       }
       setModules(data.modules ?? {});

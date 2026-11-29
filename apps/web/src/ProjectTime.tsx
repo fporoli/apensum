@@ -35,6 +35,7 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import dayjs, { type Dayjs } from 'dayjs';
 import { ClockTimeField, DurationField } from './TimeFields';
 import WeekReport from './WeekReport';
+import { errorText } from './errorText';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 const DEFAULT_PROJECT_TIME_START = '08:00';
@@ -294,7 +295,7 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
         attendance: formatDurationMinutes(data.attendanceMinutes ?? 0),
       });
     }
-    return PROJECT_TIME_ERRORS.has(data.error ?? '') ? t(`time.error.${data.error}`) : t(fallbackKey, { error: data.error ?? t('common.unknownError') });
+    return PROJECT_TIME_ERRORS.has(data.error ?? '') ? t(`time.error.${data.error}`) : t(fallbackKey, { error: errorText(t, data) });
   }
 
   async function saveDraft(acknowledgeOverlap = false, acknowledgeAttendance = false) {
@@ -353,7 +354,7 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
       const res = await fetch(`${API}/project-time/${id}`, { method: 'DELETE', headers: await authHeaders() });
       const data = await res.json();
       if (data.ok === false) {
-        setError(PROJECT_TIME_ERRORS.has(data.error) ? t(`time.error.${data.error}`) : t('time.removeFailed', { error: data.error ?? t('common.unknownError') }));
+        setError(PROJECT_TIME_ERRORS.has(data.error) ? t(`time.error.${data.error}`) : t('time.removeFailed', { error: errorText(t, data) }));
         return;
       }
       setSuccess(t('time.removed'));

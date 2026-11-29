@@ -1,5 +1,4 @@
 import {
-  Alert,
   Box,
   InputAdornment,
   LinearProgress,
@@ -19,6 +18,7 @@ import { PageHeader, TableEmptyRow } from './components';
 import { HistoryIcon, RefreshIcon, SearchIcon } from './icons';
 import { SortHeader, TableSearch, useTableView, type TableColumn } from './TableView';
 import { swissLocale } from './localeFormat';
+import { ApiErrorAlert } from './ApiErrorAlert';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
@@ -74,7 +74,7 @@ export default function AuditLog({ orgId, authHeaders }: AuditLogProps) {
         }
       />
 
-      {error && <Alert severity="error" onClose={audit.clearError}>{error}</Alert>}
+      <ApiErrorAlert error={audit.error} errorRef={audit.errorRef} message={error ?? undefined} onRetry={() => void audit.reload()} onClose={audit.clearError} />
 
       <Paper sx={{ p: 2 }}>
         <Box sx={{ mb: 2 }}>

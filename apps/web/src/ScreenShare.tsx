@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Box, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, TextField, Typography } from '@mui/material';
 import { Button } from './Button';
 import { useT } from './i18n';
+import { errorText } from './errorText';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 const FRAME_EVERY_MS = 1000;
@@ -95,7 +96,7 @@ export function ScreenSharer({ request, userId, authHeaders, onClose }: { reques
       const data = await res.json();
       if (!data?.ok || !data.id) {
         release();
-        setError(t('screenShare.failed', { error: data?.error ?? t('common.unknownError') }));
+        setError(t('screenShare.failed', { error: errorText(t, data) }));
         return;
       }
       setWatching(false);

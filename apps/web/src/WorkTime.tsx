@@ -38,6 +38,7 @@ import dayjs, { type Dayjs } from 'dayjs';
 import { ClockTimeField, DurationField } from './TimeFields';
 import { sessionFromParts } from './timeInput';
 import { holidayName, type Holiday } from '@worktime3/shared/worktime';
+import { errorText } from './errorText';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
@@ -336,7 +337,7 @@ export default function WorkTime({ orgId, userId, authHeaders, onWorkTimeChanged
         return;
       }
       if (!data.ok) {
-        setError(t('workTime.checkOutFailed', { error: data.error ?? 'unknown error' }));
+        setError(t('workTime.checkOutFailed', { error: errorText(t, data) }));
         return;
       }
       await reloadAll();

@@ -23,6 +23,7 @@ import { Button } from './Button';
 import { useI18n } from './i18n';
 import { formatDurationMinutes, formatMoney, formatSignedMinutes, swissLocale } from './localeFormat';
 import { PageHeader } from './components';
+import { errorText } from './errorText';
 import {
   DownloadIcon,
   UploadIcon,
@@ -156,7 +157,7 @@ export default function ImportExport({ orgId, authHeaders }: ImportExportProps) 
         setPayrollRows(data.rows ?? []);
         setPayrollItems(Array.isArray(data.items) ? data.items : []);
       } else {
-        setPayrollError(data.error ?? 'Failed to load payroll data');
+        setPayrollError(errorText(t, data));
       }
     } catch {
       setPayrollError('Network error loading payroll');
@@ -366,7 +367,7 @@ export default function ImportExport({ orgId, authHeaders }: ImportExportProps) 
         setPreviewSummary(data.summary);
         setPreviewResults(data.results ?? []);
       } else {
-        setImportError(data.error ?? 'Validation failed');
+        setImportError(errorText(t, data));
       }
     } catch (e: any) {
       setImportError(e?.message ?? 'Failed to parse file');
@@ -410,7 +411,7 @@ export default function ImportExport({ orgId, authHeaders }: ImportExportProps) 
         setPreviewSummary(null);
         setPreviewResults([]);
       } else {
-        setImportError(data.error ?? 'Import commit failed');
+        setImportError(errorText(t, data));
       }
     } catch (e: any) {
       setImportError(e?.message ?? 'Network error committing import');

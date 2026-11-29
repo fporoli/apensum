@@ -33,6 +33,7 @@ import { useI18n } from './i18n';
 import { ConfigFieldGroup, useGroupTitle } from './ConfigField';
 import { formatLocaleDate, swissLocale } from './localeFormat';
 import { AddIcon, CloseIcon, DeleteIcon, EditIcon, HistoryIcon, PersonIcon, GroupIcon } from './icons';
+import { errorText } from './errorText';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
@@ -832,7 +833,7 @@ export function ReviewQueue({ orgId, authHeaders, onResolved }: { orgId: string;
       });
       const body = await res.json();
       if (body.ok === false) {
-        setError(t('home.reviewError', { error: body.error ?? t('common.unknownError') }));
+        setError(t('home.reviewError', { error: errorText(t, body) }));
         return;
       }
       await reload();

@@ -26,6 +26,7 @@ import { ConfirmDialog, PageHeader, TableEmptyRow } from './components';
 import SetupChecklist from './SetupChecklist';
 import NewsHomeCard from './NewsHomeCard';
 import { ReviewQueue } from './BasicDataPanel';
+import { errorText } from './errorText';
 import {
   AccountBalanceWalletIcon,
   BeachAccessIcon,
@@ -203,7 +204,7 @@ export default function Home({
         return;
       }
       if (!data.ok) {
-        setError(t(checkedIn ? 'workTime.checkOutFailed' : 'workTime.checkInFailed', { error: data.error ?? t('common.unknownError') }));
+        setError(t(checkedIn ? 'workTime.checkOutFailed' : 'workTime.checkInFailed', { error: errorText(t, data) }));
         return;
       }
       await loadDashboard();

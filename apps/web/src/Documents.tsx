@@ -32,6 +32,7 @@ import { formatFileSize, formatLocaleDate, formatLocaleDateTime, swissLocale } f
 import { SortHeader, useTableView } from './TableView';
 
 import { PLUGIN_DOCUMENT_CATEGORIES } from './plugins';
+import { errorText } from './errorText';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
@@ -97,7 +98,7 @@ export default function Documents({ orgId, authHeaders }: { orgId: string; authH
       const res = await fetch(`${API}/organizations/${orgId}/documents`, { headers: await authHeaders() });
       const data = await res.json();
       if (!data?.ok) {
-        setError(t('documents.loadFailed', { error: data?.error ?? t('common.unknownError') }));
+        setError(t('documents.loadFailed', { error: errorText(t, data) }));
         setDocs([]);
         return;
       }
@@ -138,7 +139,7 @@ export default function Documents({ orgId, authHeaders }: { orgId: string; authH
     try {
       const res = await fetch(`${API}/organizations/${orgId}/people/${me}/personnel-documents/${d.sourceId}/acknowledge`, { method: 'POST', headers: await authHeaders() });
       const data = await res.json();
-      if (!data?.ok) setError(t('documents.loadFailed', { error: data?.error ?? t('common.unknownError') }));
+      if (!data?.ok) setError(t('documents.loadFailed', { error: errorText(t, data) }));
       await load();
     } catch {
       setError(t('common.cannotReachApi'));

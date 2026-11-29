@@ -3,6 +3,7 @@ import { Alert, Box, CircularProgress, Paper, Stack, TextField, Typography } fro
 import { Button } from './Button';
 import { LOCALES, useI18n } from './i18n';
 import { CheckCircleIcon } from './icons';
+import { errorText } from './errorText';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
@@ -42,7 +43,7 @@ export default function ResetPassword({ token, lang }: { token: string; lang: st
       if (data.ok) setDone(true);
       else if (data.error === 'reset-link-invalid') setInvalid(true);
       else if (data.error === 'password-too-short') setError(t('login.error.password-too-short'));
-      else setError(t('reset.failed', { error: data.error ?? res.status }));
+      else setError(t('reset.failed', { error: errorText(t, data.error ? data : `http-${res.status}`) }));
     } catch {
       setError(t('reset.failed', { error: 'offline' }));
     } finally {

@@ -23,6 +23,7 @@ import { holidayName, type Holiday } from '@worktime3/shared/worktime';
 import { formatDays, monthName, type MonthBalance } from './BalancesPanel';
 import { PageHeader, PersonPicker } from './components';
 import { ChevronLeftIcon, ChevronRightIcon } from './icons';
+import { errorText } from './errorText';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
@@ -219,7 +220,7 @@ export default function Timesheet({ orgId, userId, authHeaders, initialPersonId,
       });
       const data = await res.json();
       if (!data.ok) {
-        setError(REOPEN_ERROR_MESSAGES[data.error]?.(t) ?? t('timesheet.reopenRequestFailed', { error: data.error ?? 'unknown error' }));
+        setError(REOPEN_ERROR_MESSAGES[data.error]?.(t) ?? t('timesheet.reopenRequestFailed', { error: errorText(t, data) }));
         return;
       }
       setSuccess(t('timesheet.reopenRequestSent'));
@@ -241,7 +242,7 @@ export default function Timesheet({ orgId, userId, authHeaders, initialPersonId,
       const res = await fetch(`${API}/timesheet-periods/${current.id}/reopen`, { method: 'POST', headers: await authHeaders() });
       const data = await res.json();
       if (!data.ok) {
-        setError(data.error === 'forbidden' ? t('approvals.reopenForbidden') : data.error === 'year-closed' ? t('timesheet.yearClosed') : t('approvals.reopenFailedWith', { error: data.error ?? t('common.unknownError') }));
+        setError(data.error === 'forbidden' ? t('approvals.reopenForbidden') : data.error === 'year-closed' ? t('timesheet.yearClosed') : t('approvals.reopenFailedWith', { error: errorText(t, data) }));
         return;
       }
       setSuccess(t('approvals.reopened'));
@@ -264,7 +265,7 @@ export default function Timesheet({ orgId, userId, authHeaders, initialPersonId,
       });
       const data = await res.json();
       if (!data.ok) {
-        setError(data.error === 'already-submitted' ? t('timesheet.alreadySubmitted') : t('timesheet.submitFailed', { error: data.error ?? 'unknown error' }));
+        setError(data.error === 'already-submitted' ? t('timesheet.alreadySubmitted') : t('timesheet.submitFailed', { error: errorText(t, data) }));
         return;
       }
       setSuccess(data.autoApproved ? t('timesheet.autoApproved') : t('timesheet.submitted'));
