@@ -29,7 +29,7 @@ test('the conversation from the browser: user and assistant turns, trimmed, endi
 
 test('it knows the website\'s pages about Apensum, not its menus, forms or legal pages', () => {
   const k = siteKnowledge(de as Record<string, unknown>);
-  assert.match(k, /pricing\.lead: Apensum befindet sich im Aufbau/);
+  assert.match(k, /pricing\.lead: Bis 2 Personen nutzen Sie Apensum kostenlos/);
   assert.match(k, /opensource\.title: Open-Source-Zeiterfassung/);
   assert.doesNotMatch(k, /^(nav|slug|impressum|privacy|contact)\./m);
   assert.doesNotMatch(k, /<[a-z]/);
