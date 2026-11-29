@@ -106,6 +106,9 @@ services:
     # No host port here — the shared edge Caddy (see infra/caddy/edge/) is the single
     # entrypoint, proxying API_HOST to this container over the edge network.
     container_name: ${CONTAINER_PREFIX:?required}-api
+    # A small init as PID 1 hands docker stop's SIGTERM on to Node, which then ends cleanly (main.ts enableShutdownHooks)
+    # instead of being killed after 10 s: part of a deploy's gap.
+    init: true
     # Back by itself after a restart of Docker or the server (an `apt upgrade` of docker-ce restarts it).
     restart: unless-stopped
     networks: [default, edge]

@@ -54,6 +54,8 @@ services:
   api:
     build: { context: .., dockerfile: apps/api/Dockerfile }
     # No host port here — caddy is the single entrypoint, proxying :8002 to this container.
+    # SIGTERM on to Node, which ends cleanly (main.ts enableShutdownHooks), as on the VPS.
+    init: true
     environment:
       DATABASE_URL: postgresql://worktime:${POSTGRES_PASSWORD:-worktime_dev_only}@pg:5432/worktime
       API_PORT: 8000

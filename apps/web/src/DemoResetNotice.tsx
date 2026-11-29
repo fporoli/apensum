@@ -3,6 +3,7 @@ import { Alert, Box, CircularProgress, Paper, Typography } from '@mui/material';
 import { useI18n } from './i18n';
 import { swissLocale } from './localeFormat';
 import { demoResetWarning, inDemoResetWindow } from './demoReset';
+import { setResetOverlay } from './connection';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
@@ -55,6 +56,12 @@ export default function DemoResetNotice() {
     }, 5000);
     return () => window.clearInterval(timer);
   }, [watching, downSince]);
+
+  // The waiting page covers the screen: ConnectionNotice's bar keeps out of its way meanwhile.
+  useEffect(() => {
+    setResetOverlay(downSince !== null);
+    return () => setResetOverlay(false);
+  }, [downSince]);
 
   if (!everyHours) return null;
 

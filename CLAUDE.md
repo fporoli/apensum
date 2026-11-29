@@ -62,7 +62,8 @@ That looks like success but does nothing.
 ## Database: Liquibase owns schema, Drizzle owns queries
 
 - Schema changes go in a **new** file in `infra/liquibase/changelog/` (`NNN-description.sql`, formatted SQL with `--changeset author:id` headers), added to `db.changelog-master.xml`.\
-  Never edit an existing changeset; Liquibase checksums them.
+  Never edit an existing changeset; Liquibase checksums them.\
+  A deploy migrates while the old API still runs, so a changeset must suit the running code: drop or rename a column over two deploys (`docs/dev/ENVIRONMENTS.md`).
 - Then run `npm run dev:migrate` and `npm run dev:introspect` (drizzle-kit 0.31, matching drizzle-orm 0.45), and commit the generated files (also a plugin's `api/db/schema.ts` for the tables its manifest lists in `apensum.tables`, or of the Postgres schema it owns, `apensum.dbSchema`; `scripts/plugin-schemas.mjs`).\
   `db:checkschema` (`apps/api/scripts/check-schema.mjs`) introspects into a scratch folder and compares, ignoring table/line order (which follows the database's history); `resetdb` runs it after migrating and CI fails on a mismatch.
 - `apps/api/src/db/schema.ts` and `relations.ts` are **generated**.\

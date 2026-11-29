@@ -1,7 +1,10 @@
 // One way to call the API and read its answer (useApi.ts builds the loading on it). The API answers with
 // `{ ok: false, error: 'kebab-code' }` on refusal and with a JSON body (an object or a list) on success; a network
 // failure, a body that is not JSON or an HTTP error without one become codes too, so a page has one shape to handle.
+// A failure to reach it is also reported to connection.ts (the bar while the API is away).
 // Pure (no React), tested in apiRequest.test.mjs.
+
+import { isGatewayError, reportUnreachable } from './connection.ts';
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -32,12 +35,15 @@ export async function apiRequest<T>(url: string, init: ApiRequestInit = {}): Pro
     });
   } catch (err) {
     if ((err as { name?: string })?.name === 'AbortError') throw err;
+    reportUnreachable();
     return { ok: false, error: CANNOT_REACH_API };
   }
   let data: unknown;
   try {
     data = await res.json();
   } catch {
+    // The edge answers for the API while it restarts (a deploy).
+    if (isGatewayError(res.status)) reportUnreachable();
     return { ok: false, error: res.ok ? BAD_RESPONSE : `http-${res.status}` };
   }
   if (data && typeof data === 'object' && !Array.isArray(data) && (data as { ok?: unknown }).ok === false) {

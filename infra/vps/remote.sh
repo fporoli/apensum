@@ -236,7 +236,16 @@ deploy() {
   # pull, `up` reuses whatever is cached under the same tag and runs stale code.
   "${COMPOSE[@]}" pull api web
   carry_documents_out
-  "${COMPOSE[@]}" up -d --build --remove-orphans
+  # The migrations first, while the running API still serves: a plain `up` stops the old API, then runs
+  # migrate, then starts the new one, so people waited through Liquibase too. A failed migration now stops the
+  # deploy with the old version still up. A changeset the running version can't live with for those seconds (a
+  # dropped or renamed column) goes over two deploys (docs/dev/ENVIRONMENTS.md).
+  "${COMPOSE[@]}" up --build --no-deps --exit-code-from migrate migrate
+  # Then everything else, without migrate: `up` would start its container once more and hold the new API back.
+  local services
+  services="$("${COMPOSE[@]}" config --services | grep -vx migrate | tr '\n' ' ')"
+  # shellcheck disable=SC2086 # one word per service
+  "${COMPOSE[@]}" up -d --remove-orphans --no-deps $services
   sso_prune
   carry_documents_in
   caddy_reload

@@ -3,6 +3,7 @@ import { Alert, Snackbar } from '@mui/material';
 import { Button } from './Button';
 import { useT } from './i18n';
 import { isNewVersion } from './appVersion';
+import { subscribeConnection } from './connection';
 
 /** How often an open tab looks for a new version (also whenever it becomes visible again). */
 const CHECK_EVERY_MS = 5 * 60 * 1000;
@@ -34,10 +35,16 @@ export default function UpdateNotice() {
     };
     const timer = setInterval(() => void check(), CHECK_EVERY_MS);
     document.addEventListener('visibilitychange', check);
+    // At once when the API is back after being away (most likely a deploy, ConnectionNotice), and when a part of
+    // the app could not be loaded (Vite's preloadError: its file belongs to the version before a deploy).
+    const off = subscribeConnection((event) => { if (event === 'back') void check(); });
+    window.addEventListener('vite:preloadError', check);
     return () => {
       stopped = true;
       clearInterval(timer);
       document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('vite:preloadError', check);
+      off();
     };
   }, []);
 

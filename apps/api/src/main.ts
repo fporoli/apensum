@@ -6,7 +6,13 @@ import { verifySmtp } from './mailer';
 import { corsOrigins } from './cors';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  // forceCloseConnections: on a stop, open keep-alive connections (the edge Caddy holds some) and WebSockets are
+  // closed at once, so app.close() does not wait for them.
+  const app = await NestFactory.create(AppModule, { forceCloseConnections: true });
+  // A stop (docker stop at a deploy: SIGTERM; Ctrl-C: SIGINT) ends the API cleanly in well under a second: the
+  // services stop their timers (onModuleDestroy), then the process exits. Without it Docker waited its full 10 s
+  // and killed it. In a container this needs `init: true` (compose), as Node as PID 1 ignores SIGTERM.
+  app.enableShutdownHooks();
   // Only the web app and the website (cors.ts); without APP_BASE_URL every origin, as before.
   app.enableCors({ origin: corsOrigins() });
   app.setGlobalPrefix('api/v1');

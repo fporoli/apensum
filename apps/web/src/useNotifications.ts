@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Session } from './Login';
 import { publishLive } from './liveEvents';
+import { reportUnreachable } from './connection';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
@@ -120,6 +121,8 @@ export function useNotifications(session: Session | null, authHeaders: () => Pro
         if (wsRef.current === ws) wsRef.current = null;
         // A dropped connection may have meant a missed push — resync from the persisted list.
         void refresh();
+        // Perhaps the API is away (a deploy): ConnectionNotice asks and says so.
+        if (!closedByUs.current) reportUnreachable();
         scheduleReconnect();
       };
       ws.onerror = () => ws.close();
