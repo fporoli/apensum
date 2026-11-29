@@ -6,7 +6,7 @@ import type { AuthenticatedRequest } from './jwt.guard';
 import { VersionsService } from './versions.service';
 import { MAX_HOLIDAY_EVE_MINUTES, WorkTimeModelService, isHolidayEveId, localDate } from './work-time-model.service';
 import { locations, org_holidays, organizations, work_schedules } from './db/schema';
-import { addDays, isCanton, isIsoDate, validateSchedule } from '@worktime3/shared/worktime';
+import { addDays, forfeitedAttendance, isCanton, isIsoDate, validateSchedule } from '@worktime3/shared/worktime';
 import { clock } from './clock';
 
 /** Whether a submitted or approved timesheet of this person ends after `date` (its target is settled). */
@@ -139,7 +139,12 @@ export class WorkSchedulesController {
     return {
       ok: true,
       today: localDate(clock.now(), timeZone),
-      days: targets.map((d) => ({ ...d, holidayInfo: holidays.get(d.date) ?? null, attended: d.notRecorded ? 0 : attendance.get(d.date) ?? 0 })),
+      days: targets.map((d) => {
+        const attended = d.notRecorded ? 0 : attendance.get(d.date) ?? 0;
+        // Worked beyond the target on a day that earns no overtime (sickness): not credited (creditedAttendance).
+        const forfeited = forfeitedAttendance(d, attended);
+        return { ...d, holidayInfo: holidays.get(d.date) ?? null, attended, ...(forfeited > 0 ? { forfeited } : {}) };
+      }),
     };
   }
 

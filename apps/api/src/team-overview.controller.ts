@@ -5,7 +5,7 @@ import { callerUserId, isOrgMember, listableUserIds } from './access';
 import type { AuthenticatedRequest } from './jwt.guard';
 import { WorkTimeModelService, localDate } from './work-time-model.service';
 import { organization_memberships, timesheet_periods, users } from './db/schema';
-import { addDays, type Holiday } from '@worktime3/shared/worktime';
+import { addDays, creditedAttendance, type Holiday } from '@worktime3/shared/worktime';
 import { clock } from './clock';
 
 /** Which permission object decides whose records each of the core's team tables lists. */
@@ -158,7 +158,8 @@ export class TeamOverviewController {
           attended += minutes;
           absence += d.absence;
           // Only days already over count, so the current month doesn't look short.
-          if (d.date < today) difference += minutes - d.target;
+          // A day that earns no overtime (sickness) credits at most its target (creditedAttendance).
+          if (d.date < today) difference += creditedAttendance(d, minutes) - d.target;
         }
         const period = periodOf.get(userId);
         return {

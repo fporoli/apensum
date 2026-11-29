@@ -44,3 +44,10 @@ test('compensation covers the day without a gap; the plan marker is the schedule
   assert.deepEqual([comp.missing, half.missing, comp.planned, off.planned], [0, 4, 8, 0]);
   assert.deepEqual([comp, short, over].map(planDifference), [0, -75, 80]);
 });
+
+test('a sick day earns no overtime: what is worked beyond its target shows apart and is not in the difference', () => {
+  // 8 h planned, half a day sick (4 h), 6:30 worked: 4 h credited, 2:30 forfeited, the day is even.
+  const [bar] = workDayBars([day('2026-11-18', { absence: 240, target: 240, attended: 390, forfeited: 150, absenceType: 'sickness' })], '2026-11-25');
+  assert.deepEqual([bar.attended, bar.forfeited, bar.absence, bar.planned, bar.missing], [4, 2.5, 4, 8, 0]);
+  assert.equal(planDifference(bar), 0);
+});

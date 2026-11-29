@@ -335,6 +335,8 @@ export interface AbsenceSpan {
   type?: string;
   /** Its type is taken from the overtime balance (`fromOvertime`, e.g. compensation): the day's target stays. */
   fromOvertime?: boolean;
+  /** Its type earns no overtime (`noOvertime`, e.g. sickness): what is worked beyond the day's target is forfeited. */
+  noOvertime?: boolean;
 }
 
 export interface DayTarget {
@@ -351,6 +353,11 @@ export interface DayTarget {
   absenceType?: string;
   /** The absence is taken from the overtime balance (compensation): `absence` is shown, but not credited. */
   fromOvertime?: true;
+  /**
+   * The absence earns no overtime (sickness, accident: `noOvertime`): attendance counts up to `target` only, the rest
+   * is forfeited (creditedAttendance). A half day sick at 8 h with 6:30 worked counts 4 h: 8 h in all, 2:30 forfeited.
+   */
+  noOvertime?: true;
   /**
    * Minutes the person is expected to work: scheduled − holiday − absence, except an absence taken from overtime,
    * which leaves the target as it is (0 when not recorded).
@@ -380,6 +387,7 @@ export function dayTarget(date: string, schedule: WorkSchedule, holiday: Pick<Ho
   let absence = 0;
   let absenceType: string | undefined;
   let fromOvertime = false;
+  let noOvertime = false;
   for (const a of absences) {
     if (a.dateStart <= date && date <= a.dateEnd) {
       const minutes = a.halfDay ? Math.min(remaining, Math.round(scheduled / 2)) : remaining;
@@ -388,12 +396,15 @@ export function dayTarget(date: string, schedule: WorkSchedule, holiday: Pick<Ho
         absenceType = a.type;
         fromOvertime = a.fromOvertime === true;
       }
+      // Any absence of the day that earns no overtime caps it (a half day sick next to a half day of vacation too).
+      if (minutes > 0 && a.noOvertime === true) noOvertime = true;
     }
   }
   // An absence taken from overtime (compensation) is not credited: the day off uses up the overtime balance.
   const day: DayTarget = { date, scheduled, holiday: holidayMinutes, absence, target: fromOvertime ? remaining : remaining - absence };
   if (absenceType !== undefined && absence > 0) day.absenceType = absenceType;
   if (fromOvertime && absence > 0) day.fromOvertime = true;
+  if (noOvertime && !fromOvertime && absence > 0) day.noOvertime = true;
   if (eve > 0) day.holidayEve = eve;
   if (schedule.timeRecording === 'none') {
     day.target = 0;
@@ -542,6 +553,17 @@ export function roundDays(days: number): number {
   return Math.round(days * 100) / 100;
 }
 
+/** The attendance a day credits: all of it, or on a day that earns no overtime (sickness) at most its target. */
+export function creditedAttendance(day: Pick<DayTarget, 'target' | 'noOvertime' | 'notRecorded'>, minutes: number): number {
+  if (day.notRecorded) return 0;
+  return day.noOvertime ? Math.min(minutes, Math.max(0, day.target)) : minutes;
+}
+
+/** What a day that earns no overtime does not credit: the minutes worked beyond its target (0 on any other day). */
+export function forfeitedAttendance(day: Pick<DayTarget, 'target' | 'noOvertime' | 'notRecorded'>, minutes: number): number {
+  return day.notRecorded ? 0 : minutes - creditedAttendance(day, minutes);
+}
+
 export interface MonthSummary {
   /** Minutes the schedule asks for, before holidays and absences. */
   scheduled: number;
@@ -549,8 +571,11 @@ export interface MonthSummary {
   /** Minutes credited per absence type. */
   absenceByType: Record<string, number>;
   target: number;
+  /** Minutes worked (recorded attendance). */
   actual: number;
-  /** actual − target. */
+  /** Of `actual`, the minutes worked beyond the target on days that earn no overtime (forfeitedAttendance). */
+  forfeited: number;
+  /** actual − forfeited − target. */
   delta: number;
   /** Vacation taken, in full-time days. */
   vacationDays: number;
@@ -558,20 +583,24 @@ export interface MonthSummary {
 
 /** Totals for a run of days, with attendance per day; vacation converted to full-time days. */
 export function summarizeDays(days: readonly DayTarget[], attendance: ReadonlyMap<string, number>, fullTimeWeeklyMinutes: number): MonthSummary {
-  const summary: MonthSummary = { scheduled: 0, holiday: 0, absenceByType: {}, target: 0, actual: 0, delta: 0, vacationDays: 0 };
+  const summary: MonthSummary = { scheduled: 0, holiday: 0, absenceByType: {}, target: 0, actual: 0, forfeited: 0, delta: 0, vacationDays: 0 };
   let vacationMinutes = 0;
   for (const d of days) {
     summary.scheduled += d.scheduled;
     summary.holiday += d.holiday;
     summary.target += d.target;
-    if (!d.notRecorded) summary.actual += attendance.get(d.date) ?? 0;
+    if (!d.notRecorded) {
+      const minutes = attendance.get(d.date) ?? 0;
+      summary.actual += minutes;
+      summary.forfeited += forfeitedAttendance(d, minutes);
+    }
     if (d.absence > 0) {
       const type = d.absenceType ?? 'other';
       summary.absenceByType[type] = (summary.absenceByType[type] ?? 0) + d.absence;
       if (type === VACATION_ABSENCE_TYPE) vacationMinutes += d.absence;
     }
   }
-  summary.delta = summary.actual - summary.target;
+  summary.delta = summary.actual - summary.forfeited - summary.target;
   summary.vacationDays = roundDays(vacationMinutes / fullTimeDayMinutes(fullTimeWeeklyMinutes));
   return summary;
 }

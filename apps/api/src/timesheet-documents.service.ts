@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import PDFDocument from 'pdfkit';
-import { holidayName } from '@worktime3/shared/worktime';
+import { forfeitedAttendance, holidayName } from '@worktime3/shared/worktime';
 import type { Db } from './db.service';
 import type { Executor } from './access';
 import { DocumentsService } from './documents.service';
@@ -37,6 +37,7 @@ const LABELS: Record<Lang, Record<string, string>> = {
     target: 'Target',
     attendance: 'Attendance',
     difference: 'Difference',
+    forfeited: '{h} not counted (no overtime on this day)',
     note: 'Note',
     holiday: 'Holiday',
     total: 'Total',
@@ -76,6 +77,7 @@ const LABELS: Record<Lang, Record<string, string>> = {
     target: 'Soll',
     attendance: 'Ist',
     difference: 'Differenz',
+    forfeited: '{h} verfallen (an diesem Tag keine Überstunden)',
     note: 'Bemerkung',
     holiday: 'Feiertag',
     total: 'Total',
@@ -115,6 +117,7 @@ const LABELS: Record<Lang, Record<string, string>> = {
     target: 'Objectif',
     attendance: 'Présence',
     difference: 'Différence',
+    forfeited: '{h} non comptées (pas d’heures supplémentaires ce jour-là)',
     note: 'Remarque',
     holiday: 'Jour férié',
     total: 'Total',
@@ -154,6 +157,7 @@ const LABELS: Record<Lang, Record<string, string>> = {
     target: 'Obiettivo',
     attendance: 'Presenza',
     difference: 'Differenza',
+    forfeited: '{h} non conteggiate (nessuna ora supplementare in questo giorno)',
     note: 'Nota',
     holiday: 'Festivo',
     total: 'Totale',
@@ -220,7 +224,8 @@ export interface TimesheetPdfData {
   submittedAt: string | null;
   autoApproved: boolean;
   timeZone: string;
-  days: { date: string; target: number; actual: number; holiday?: string; absence?: string }[];
+  /** `forfeited`: worked beyond the target on a day that earns no overtime (sickness), not in the difference. */
+  days: { date: string; target: number; actual: number; forfeited?: number; holiday?: string; absence?: string }[];
   totals: { scheduled: number; holiday: number; absenceByType: Record<string, number>; target: number; actual: number; delta: number; vacationDays: number };
 }
 
@@ -379,8 +384,8 @@ export async function renderTimesheetPdf(d: TimesheetPdfData, lang: Lang, issued
         formatDate(day.date, lang, { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }),
         day.target ? hm(day.target) : '',
         day.actual ? hm(day.actual) : '',
-        day.target || day.actual ? hm(day.actual - day.target) : '',
-        [day.holiday, day.absence].filter(Boolean).join(' · '),
+        day.target || day.actual ? hm(day.actual - (day.forfeited ?? 0) - day.target) : '',
+        [day.holiday, day.absence, day.forfeited ? L.forfeited.replace('{h}', hm(day.forfeited)) : undefined].filter(Boolean).join(' · '),
       ],
       shade: weekend(day.date),
     })),
@@ -603,6 +608,8 @@ export class TimesheetDocumentsService {
     const m = closed.rows[0] as Record<string, unknown> | undefined;
     const sum = (f: (d: (typeof targets)[number]) => number) => targets.reduce((s, d) => s + f(d), 0);
     const actual = targets.reduce((s, d) => s + (d.notRecorded ? 0 : attended.get(d.date) ?? 0), 0);
+    // Worked beyond the target on days that earn no overtime (sickness): in `actual`, not in the difference.
+    const forfeited = targets.reduce((s, d) => s + forfeitedAttendance(d, attended.get(d.date) ?? 0), 0);
     const absenceByType: Record<string, number> = {};
     for (const d of targets) if (d.absence && d.absenceType) absenceByType[d.absenceType] = (absenceByType[d.absenceType] ?? 0) + d.absence;
     const totals = m
@@ -615,7 +622,7 @@ export class TimesheetDocumentsService {
           delta: Number(m.delta_minutes),
           vacationDays: Number(m.vacation_days),
         }
-      : { scheduled: sum((d) => d.scheduled), holiday: sum((d) => d.holiday), absenceByType, target: sum((d) => d.target), actual, delta: actual - sum((d) => d.target), vacationDays: 0 };
+      : { scheduled: sum((d) => d.scheduled), holiday: sum((d) => d.holiday), absenceByType, target: sum((d) => d.target), actual, delta: actual - forfeited - sum((d) => d.target), vacationDays: 0 };
     const buffer = await renderTimesheetPdf(
       {
         organization: owner.org_name,
@@ -632,6 +639,7 @@ export class TimesheetDocumentsService {
             date: d.date,
             target: d.target,
             actual: d.notRecorded ? 0 : Math.round(attended.get(d.date) ?? 0),
+            forfeited: Math.round(forfeitedAttendance(d, attended.get(d.date) ?? 0)) || undefined,
             holiday: h && d.holiday ? holidayName(h, lang) : undefined,
             absence: d.absence && d.absenceType ? humanize(d.absenceType) : undefined,
           };

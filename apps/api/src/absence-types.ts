@@ -15,6 +15,8 @@ export interface AbsenceTypeAttributes {
   unpaid?: boolean;
   /** true: taken from the overtime balance (compensation): the day's target stays, so the day off uses up overtime. */
   fromOvertime?: boolean;
+  /** true: the day earns no overtime (sickness, accident): what is worked beyond the day's target is forfeited. */
+  noOvertime?: boolean;
 }
 
 /**
@@ -52,6 +54,15 @@ export function overtimeAbsenceTypes(values: Record<string, unknown>): Set<strin
   return new Set(
     Object.entries(values)
       .filter(([, a]) => a !== null && typeof a === 'object' && !Array.isArray(a) && (a as AbsenceTypeAttributes).fromOvertime === true)
+      .map(([key]) => key),
+  );
+}
+
+/** The keys of the types on whose days no overtime is earned (`noOvertime`, e.g. sickness), given the row's `values`. */
+export function noOvertimeAbsenceTypes(values: Record<string, unknown>): Set<string> {
+  return new Set(
+    Object.entries(values)
+      .filter(([, a]) => a !== null && typeof a === 'object' && !Array.isArray(a) && (a as AbsenceTypeAttributes).noOvertime === true)
       .map(([key]) => key),
   );
 }

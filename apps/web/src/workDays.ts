@@ -13,12 +13,17 @@ export interface WorkDay {
   notRecorded?: boolean;
   /** The absence is taken from overtime (compensation): it covers the day, but the target stays. */
   fromOvertime?: boolean;
+  /** Worked beyond the target on a day that earns no overtime (sickness: `noOvertime`), not credited. */
+  forfeited?: number;
 }
 
 /** One bar, in hours: attended, then an approved absence and a holiday, and what is missing. */
 export interface WorkDayBar {
   date: string;
+  /** The attendance the day credits. */
   attended: number;
+  /** Worked on top that the day does not credit (no overtime on a sick day): its own part of the bar, above the plan. */
+  forfeited: number;
   absence: number;
   holiday: number;
   /**
@@ -40,7 +45,8 @@ const hours = (minutes: number) => Math.round((Math.max(0, minutes) / 60) * 100)
 export function workDayBars(days: readonly WorkDay[], today: string): WorkDayBar[] {
   return days.map((d) => ({
     date: d.date,
-    attended: hours(d.attended),
+    attended: hours(d.attended - (d.forfeited ?? 0)),
+    forfeited: hours(d.forfeited ?? 0),
     absence: hours(d.absence),
     holiday: hours(d.holiday),
     missing: d.date < today && !d.notRecorded && d.attended === 0 ? hours(d.target - (d.fromOvertime ? d.absence : 0)) : 0,
@@ -49,7 +55,7 @@ export function workDayBars(days: readonly WorkDay[], today: string): WorkDayBar
   }));
 }
 
-/** The day's difference to its plan in minutes (attendance, absence and holiday against the scheduled hours). */
+/** The day's difference to its plan in minutes (credited attendance, absence and holiday against the scheduled hours). */
 export function planDifference(bar: WorkDayBar): number {
   return Math.round((bar.attended + bar.absence + bar.holiday - bar.planned) * 60);
 }

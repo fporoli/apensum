@@ -28,7 +28,7 @@ import {
   type WorkTimeModel,
 } from '@worktime3/shared/worktime';
 import { sqlNow } from './clock';
-import { overtimeAbsenceTypes, resolveAbsenceTypes } from './absence-types';
+import { noOvertimeAbsenceTypes, overtimeAbsenceTypes, resolveAbsenceTypes } from './absence-types';
 
 export interface WorkTimeSettings {
   /** Minutes of a 100% week, the base for workload percentages and the default schedule. */
@@ -245,10 +245,13 @@ export class WorkTimeModelService {
 
   /**
    * Approved absences of any type overlapping the range: they all count against the target, except the types taken
-   * from the overtime balance (`fromOvertime`, the organization's absence types), which leave it as it is.
+   * from the overtime balance (`fromOvertime`, the organization's absence types), which leave it as it is; the types
+   * that earn no overtime (`noOvertime`, sickness) cap the day's attendance at its target.
    */
   async approvedAbsences(db: Db, orgId: string, userId: string, from: string, toExclusive: string): Promise<AbsenceSpan[]> {
-    const fromOvertime = overtimeAbsenceTypes(await resolveAbsenceTypes(db, orgId));
+    const types = await resolveAbsenceTypes(db, orgId);
+    const fromOvertime = overtimeAbsenceTypes(types);
+    const noOvertime = noOvertimeAbsenceTypes(types);
     const rows = await db
       .select({ date_start: absences.date_start, date_end: absences.date_end, half_day: absences.half_day, absence_type: absences.absence_type })
       .from(absences)
@@ -264,6 +267,7 @@ export class WorkTimeModelService {
     return rows.map((r) => ({
       dateStart: r.date_start, dateEnd: r.date_end, halfDay: r.half_day, type: r.absence_type,
       ...(fromOvertime.has(r.absence_type) ? { fromOvertime: true } : {}),
+      ...(noOvertime.has(r.absence_type) ? { noOvertime: true } : {}),
     }));
   }
 

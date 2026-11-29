@@ -48,7 +48,8 @@ export function HoursByDayChart({ rows, weekdays, onPickDay }: {
  * The work time page's hours by day: every day of the range, stacked as attendance, approved absence and holiday,
  * in red what a past working day without any attendance is missing (workDays.ts), so gaps stand out, and a dashed
  * line at the day's plan: a full day reaches it, a shorter one stays below (flexitime, overtime used up), overtime
- * goes above; the tooltip says the difference. A click on a day picks it.
+ * goes above; the tooltip says the difference. What a sick day does not credit (noOvertime) shows grey on top as
+ * forfeited. A click on a day picks it.
  */
 export function WorkDaysChart({ bars, weekdays, onPickDay }: {
   bars: WorkDayBar[];
@@ -61,7 +62,7 @@ export function WorkDaysChart({ bars, weekdays, onPickDay }: {
   const data = bars.map((b) => {
     const [y, m, d] = b.date.split('-').map(Number);
     return {
-      attended: b.attended, absence: b.absence, holiday: b.holiday, missing: b.missing, planned: b.planned,
+      attended: b.attended, absence: b.absence, holiday: b.holiday, missing: b.missing, forfeited: b.forfeited, planned: b.planned,
       day: new Date(y, m - 1, d).toLocaleDateString(swissLocale(locale), weekdays ? { weekday: 'short', day: 'numeric' } : { day: 'numeric', month: 'numeric' }),
     };
   });
@@ -82,6 +83,10 @@ export function WorkDaysChart({ bars, weekdays, onPickDay }: {
         { type: 'bar', dataKey: 'absence', label: t('workDays.absence'), stack: 'day', color: theme.palette.warning.main, valueFormatter: fmt },
         { type: 'bar', dataKey: 'holiday', label: t('workDays.holiday'), stack: 'day', color: theme.palette.grey[500], valueFormatter: fmt },
         { type: 'bar', dataKey: 'missing', label: t('workDays.missing'), stack: 'day', color: theme.palette.error.main, valueFormatter: fmt },
+        // Worked beyond the target on a sick day (noOvertime): shown, but not credited; in the legend only when there is some.
+        ...(bars.some((b) => b.forfeited > 0)
+          ? [{ type: 'bar' as const, dataKey: 'forfeited', label: t('workDays.forfeited'), stack: 'day', color: theme.palette.grey[400], valueFormatter: fmt }]
+          : []),
         { type: 'line', dataKey: 'planned', label: t('workDays.planned'), color: theme.palette.text.secondary, valueFormatter: planFmt },
       ]}
       margin={{ top: 40, right: 16, bottom: 28, left: 40 }}

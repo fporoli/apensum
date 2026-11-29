@@ -229,7 +229,7 @@ export function employedFrom(day: string) {
 
 type BalanceContext = { settings: WorkTimeSettings; unpaidTypes: ReadonlySet<string> };
 
-const EMPTY_SUMMARY: MonthSummary = { scheduled: 0, holiday: 0, absenceByType: {}, target: 0, actual: 0, delta: 0, vacationDays: 0 };
+const EMPTY_SUMMARY: MonthSummary = { scheduled: 0, holiday: 0, absenceByType: {}, target: 0, actual: 0, forfeited: 0, delta: 0, vacationDays: 0 };
 
 function mergeAbsences(a: Record<string, number>, b: Record<string, number>): Record<string, number> {
   const out = { ...a };
@@ -505,6 +505,8 @@ function closedFromRow(r: typeof work_time_months.$inferSelect): ClosedMonth {
       absenceByType: (r.absence_minutes ?? {}) as Record<string, number>,
       target: r.target_minutes,
       actual: r.actual_minutes,
+      // Not stored: what the difference left out of the attendance (days that earn no overtime).
+      forfeited: Math.max(0, r.actual_minutes - r.target_minutes - r.delta_minutes),
       delta: r.delta_minutes,
       vacationDays: Number(r.vacation_days),
     },

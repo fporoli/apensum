@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   addDays,
+  creditedAttendance,
+  forfeitedAttendance,
   datesBetween,
   CANTONS,
   defaultLegalOvertimeYearLimit,
@@ -317,4 +319,22 @@ test('the eve of a holiday: minutes off on the last working day before it, by wo
   assert.deepEqual([thursday.holiday, thursday.holidayEve, thursday.target], [60, 60, 444]);
   // None given: nothing changes.
   assert.equal(dayTargets('2026-04-02', '2026-04-03', { ...model(full), holidayEves: undefined })[0].target, 504);
+});
+
+test('a sick day earns no overtime: attendance counts up to the target, the rest is forfeited', () => {
+  const s = { validFrom: '2026-01-01', workloadPercent: 100, dayMinutes: [480, 480, 480, 480, 480, 0, 0] };
+  const sick = { dateStart: '2026-11-18', dateEnd: '2026-11-18', halfDay: true, type: 'sickness', noOvertime: true };
+  const day = dayTarget('2026-11-18', s, undefined, [sick]);
+  assert.deepEqual(day, { date: '2026-11-18', scheduled: 480, holiday: 0, absence: 240, absenceType: 'sickness', noOvertime: true, target: 240 });
+  // 8 h planned, 4 h sick, 6:30 worked: 4 h credited, 2:30 forfeited; less than the target is short as ever.
+  assert.deepEqual([creditedAttendance(day, 390), forfeitedAttendance(day, 390)], [240, 150]);
+  assert.deepEqual([creditedAttendance(day, 180), forfeitedAttendance(day, 180)], [180, 0]);
+  const summary = summarizeDays([day], new Map([['2026-11-18', 390]]), 2400);
+  assert.deepEqual([summary.actual, summary.forfeited, summary.delta], [390, 150, 0]);
+  // A full day sick: nothing worked counts; without the attribute it all does.
+  const full = dayTarget('2026-11-18', s, undefined, [{ ...sick, halfDay: false }]);
+  assert.deepEqual([full.target, creditedAttendance(full, 120), forfeitedAttendance(full, 120)], [0, 0, 120]);
+  const plain = dayTarget('2026-11-18', s, undefined, [{ ...sick, noOvertime: undefined }]);
+  assert.equal(plain.noOvertime, undefined);
+  assert.equal(summarizeDays([plain], new Map([['2026-11-18', 390]]), 2400).delta, 150);
 });
