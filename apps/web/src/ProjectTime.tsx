@@ -32,7 +32,7 @@ import { useI18n } from './i18n';
 import { formatDurationMinutes, formatLocaleDate, formatWeekdayDate, swissLocale } from './localeFormat';
 import { CollapsibleCard, ConfirmDialog, PageHeader, PersonPicker, TableEmptyRow } from './components';
 import BalanceOverview from './BalanceOverview';
-import { ChevronLeftIcon, ChevronRightIcon, ContentCopyIcon, DeleteIcon, EditIcon, ScheduleIcon } from './icons';
+import { AddIcon, ChevronLeftIcon, ChevronRightIcon, ContentCopyIcon, DeleteIcon, EditIcon, ScheduleIcon } from './icons';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import dayjs, { type Dayjs } from 'dayjs';
 import { ClockTimeField, DurationField } from './TimeFields';
@@ -325,11 +325,22 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
       description: draft.description,
     };
     try {
-      const res = await fetch(`${API}/project-time/${draft.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
-        body: JSON.stringify({ ...patch, acknowledgeOverlap: acknowledgeOverlap || undefined, acknowledgeAttendance: acknowledgeAttendance || undefined }),
-      });
+      // A new entry (the dialog's "Eintrag hinzufügen", no id) is created as the form above creates one.
+      const acks = { acknowledgeOverlap: acknowledgeOverlap || undefined, acknowledgeAttendance: acknowledgeAttendance || undefined };
+      const res = draft.id
+        ? await fetch(`${API}/project-time/${draft.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
+          body: JSON.stringify({ ...patch, ...acks }),
+        })
+        : await fetch(`${API}/organizations/${orgId}/project-time`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
+          body: JSON.stringify({
+            ...patch, projectId: patch.projectId ?? undefined, subprojectId: patch.subprojectId ?? undefined, ...acks,
+            userId: isSelf ? undefined : personId,
+          }),
+        });
       const data = await res.json();
       if (data.ok === false) {
         if (data.error === 'overlapping-entry-confirm') {
@@ -341,17 +352,34 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
           setAttendanceConfirm({ kind: 'draft', message: saveError(data, 'time.saveFailed'), overlapAck: acknowledgeOverlap });
           return;
         }
-        setError(saveError(data, 'time.saveFailed'));
+        setError(saveError(data, draft.id ? 'time.saveFailed' : 'time.addFailed'));
         return;
       }
       setOverlapConfirm(null);
       setAttendanceConfirm(null);
+      // The next new entry starts with the project just used.
+      if (!draft.id) { setProjectId(draft.projectId); setSubprojectId(draft.subprojectId); }
       setDraft(null);
-      setSuccess(t('time.saved'));
+      setSuccess(t(draft.id ? 'time.saved' : 'time.added'));
       await reloadEntries();
     } catch {
       setError(t('common.cannotReachApi'));
     }
+  }
+
+  /**
+   * "Eintrag hinzufügen" without scrolling up to the form: the dialog, on the day given (else the picked day, else
+   * today), starting where that day's last entry ends, with the project used last.
+   */
+  function newDraft(day?: string) {
+    const date = day ?? selectedDay ?? todayDate();
+    const ends = entries.filter((e) => splitLocal(e.start_time).date === date).map((e) => splitLocal(e.end_time).time).sort();
+    setOverlapConfirm((prev) => (prev?.kind === 'draft' ? null : prev));
+    if (projectId) void loadSubprojects(projectId);
+    setDraft({
+      id: '', date, startTime: ends.length ? ends[ends.length - 1] : DEFAULT_PROJECT_TIME_START, durationMinutes: 60,
+      projectId, subprojectId, comment: '', description: '',
+    });
   }
 
   function closeDraft() {
@@ -629,6 +657,11 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
           {periodAnchor !== todayDate() && (
             <Button size="small" onClick={() => setPeriodAnchor(todayDate())}>{t('time.today')}</Button>
           )}
+          {canEdit && (
+            <Button size="small" variant="contained" startIcon={<AddIcon fontSize="small" />} sx={{ ml: 'auto' }} onClick={() => newDraft()}>
+              {t('workTime.addEntry')}
+            </Button>
+          )}
         </Box>
 
         {loading && periodType !== 'week' && <LinearProgress sx={{ mt: 1.5 }} />}
@@ -749,7 +782,14 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
                     <TableRow sx={{ bgcolor: 'action.hover' }}>
                       <TableCell colSpan={2} sx={{ fontWeight: 600 }}>{formatWeekdayDate(g.day, locale)}</TableCell>
                       <TableCell align="right" sx={{ fontWeight: 600 }}>{formatDurationMinutes(g.minutes)}</TableCell>
-                      <TableCell colSpan={5} />
+                      <TableCell colSpan={4} />
+                      <TableCell align="right" sx={{ py: 0 }}>
+                        {canEdit && (
+                          <Tooltip title={t('workTime.addEntry')}>
+                            <IconButton size="small" aria-label={t('workTime.addEntry')} onClick={() => newDraft(g.day)}><AddIcon fontSize="small" /></IconButton>
+                          </Tooltip>
+                        )}
+                      </TableCell>
                     </TableRow>
                     {g.entries.map((e) => entryRow(e, false))}
                   </Fragment>
@@ -771,7 +811,7 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
             if (!draftDurationInvalid && !draftTextMissing) void saveDraft();
           }}
         >
-          <DialogTitle>{t('time.editEntry')}</DialogTitle>
+          <DialogTitle>{draft?.id ? t('time.editEntry') : t('workTime.addEntry')}</DialogTitle>
           {draft && (
             <DialogContent sx={{ display: 'grid', gap: 2, pt: 1 }}>
               {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
