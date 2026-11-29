@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addressee, cleanContacts, cleanCustomer, cleanReference, parseCustomerTerm, termKey } from './customers.ts';
+import { addressee, cleanContacts, cleanCustomer, cleanCustomerNote, cleanReference, cleanWebsite, parseCustomerTerm, termKey } from './customers.ts';
 
 test('the term and its text variants', () => {
   assert.equal(parseCustomerTerm('client'), 'client');
@@ -13,11 +13,31 @@ test('the term and its text variants', () => {
 
 test('a customer from a request: a name, a country, a valid e-mail', () => {
   const ok = cleanCustomer({ name: ' KESB Bern ', city: 'Bern', country: 'ch', email: 'kesb@be.ch', language: 'fr', phone: ' 031 ' });
-  assert.deepEqual(ok, { ok: true, value: { name: 'KESB Bern', street: null, houseNumber: null, zip: null, city: 'Bern', country: 'CH', email: 'kesb@be.ch', phone: '031', language: 'fr', active: true } });
+  assert.deepEqual(ok, { ok: true, value: { name: 'KESB Bern', street: null, houseNumber: null, zip: null, city: 'Bern', country: 'CH', email: 'kesb@be.ch', phone: '031', language: 'fr', active: true,
+    category: 'customer', website: null, vatNumber: null, registerNumber: null, ownerUserId: null, notes: null } });
   assert.deepEqual(cleanCustomer({ name: '' }), { ok: false, error: 'customer-name-missing' });
   assert.deepEqual(cleanCustomer({ name: 'x', country: 'Schweiz' }), { ok: false, error: 'invalid-country' });
   assert.deepEqual(cleanCustomer({ name: 'x', email: 'nope' }), { ok: false, error: 'invalid-email' });
   assert.equal(cleanCustomer({ name: 'x', language: 'rm' }).value.language, 'de');
+});
+
+test('a customer\'s details (143): category, website, the person it deals with', () => {
+  const v = cleanCustomer({ name: 'x', category: 'supplier', website: 'druckerei.example', vatNumber: ' CHE-1 ', ownerUserId: '22222222-2222-2222-2222-222222222225' }).value;
+  assert.deepEqual([v.category, v.website, v.vatNumber, v.ownerUserId], ['supplier', 'https://druckerei.example', 'CHE-1', '22222222-2222-2222-2222-222222222225']);
+  assert.deepEqual(cleanCustomer({ name: 'x', category: 'friend' }), { ok: false, error: 'invalid-category' });
+  assert.deepEqual(cleanCustomer({ name: 'x', website: 'javascript:alert(1)' }), { ok: false, error: 'invalid-website' });
+  assert.deepEqual(cleanCustomer({ name: 'x', ownerUserId: 'me' }), { ok: false, error: 'unknown-user' });
+  assert.equal(cleanWebsite('http://a.example/x?y=1'), 'http://a.example/x?y=1');
+  assert.equal(cleanWebsite('nope'), false);
+  assert.equal(cleanWebsite(' '), null);
+});
+
+test('a history entry: a subject, a kind, the day (today unless given), optionally a project', () => {
+  assert.deepEqual(cleanCustomerNote({ subject: ' Anruf ', kind: 'call' }, '2026-11-29'), { ok: true, value: { kind: 'call', happenedOn: '2026-11-29', subject: 'Anruf', body: null, projectId: null } });
+  assert.deepEqual(cleanCustomerNote({ subject: '' }, '2026-11-29'), { ok: false, error: 'note-subject-missing' });
+  assert.deepEqual(cleanCustomerNote({ subject: 'x', kind: 'fax' }, '2026-11-29'), { ok: false, error: 'invalid-note-kind' });
+  assert.deepEqual(cleanCustomerNote({ subject: 'x', happenedOn: '29.11.2026' }, '2026-11-29'), { ok: false, error: 'invalid-date' });
+  assert.deepEqual(cleanCustomerNote({ subject: 'x', projectId: 'p' }, '2026-11-29'), { ok: false, error: 'unknown-project' });
 });
 
 test('contacts: names required, ids once, at most 30', () => {

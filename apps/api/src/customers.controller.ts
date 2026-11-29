@@ -1,18 +1,30 @@
 import { Body, Controller, Delete, Get, Param, Post, Put, Req } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
-import { cleanContacts, cleanCustomer, parseCustomerTerm, CUSTOMER_TERMS, type CustomerContact, type CustomerInput } from '@worktime3/shared/customers';
+import { cleanContacts, cleanCustomer, cleanCustomerNote, CUSTOMER_TERMS, type CustomerContact, type CustomerInput } from '@worktime3/shared/customers';
 import { callerUserId, can, isOrgMember } from './access';
 import { DbService, type Db } from './db.service';
 import type { AuthenticatedRequest } from './jwt.guard';
 import { VersionsService } from './versions.service';
 import { customerTerm } from './customers.service';
-import { sqlToday } from './clock';
+import { sqlToday, todayIn } from './clock';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface CustomerRow {
   id: string; name: string; street: string | null; house_number: string | null; zip: string | null; city: string | null;
   country: string; email: string | null; phone: string | null; language: string; active: boolean;
+  number: number | null; category: string; website: string | null; vat_number: string | null; register_number: string | null;
+  owner_user_id: string | null; owner_name: string | null; notes: string | null;
+}
+
+/** A customer's columns as `CustomerRow` reads them (`c` the customers table, its owner's name joined). */
+const CUSTOMER_COLUMNS = sql`c.id, c.name, c.street, c.house_number, c.zip, c.city, c.country, c.email, c.phone, c.language, c.active,
+  c.number, c.category, c.website, c.vat_number, c.register_number, c.owner_user_id, COALESCE(o.display_name, o.email::text) AS owner_name, c.notes`;
+const CUSTOMER_FROM = sql`customers c LEFT JOIN users o ON o.id = c.owner_user_id`;
+
+interface NoteRow {
+  id: string; customer_id: string; project_id: string | null; project_name: string | null; kind: string; happened_on: string;
+  subject: string; body: string | null; author_user_id: string | null; author_name: string | null;
 }
 
 interface ContactRow { id: string; customer_id: string; name: string; role: string | null; email: string | null; phone: string | null }
@@ -24,6 +36,8 @@ export function customerJson(c: CustomerRow, contacts: ContactRow[] = []) {
   return {
     id: c.id, name: c.name, street: c.street, houseNumber: c.house_number, zip: c.zip, city: c.city, country: c.country,
     email: c.email, phone: c.phone, language: c.language, active: c.active,
+    number: c.number, category: c.category, website: c.website, vatNumber: c.vat_number, registerNumber: c.register_number,
+    ownerUserId: c.owner_user_id, ownerName: c.owner_name, notes: c.notes,
     contacts: contacts.filter((k) => k.customer_id === c.id).map((k) => ({ id: k.id, name: k.name, role: k.role, email: k.email, phone: k.phone })),
   };
 }
@@ -83,13 +97,15 @@ export class CustomersController {
     const a = await this.access(orgId, req, 'see');
     if (!a) return { ok: true, customers: [], term: 'customer', editable: false };
     const [rows, contacts, term] = await Promise.all([
-      a.db.execute(sql`SELECT id, name, street, house_number, zip, city, country, email, phone, language, active
-        FROM customers WHERE organization_id = ${orgId}::uuid ORDER BY active DESC, lower(name)`),
+      a.db.execute(sql`SELECT ${CUSTOMER_COLUMNS} FROM ${CUSTOMER_FROM} WHERE c.organization_id = ${orgId}::uuid ORDER BY c.active DESC, lower(c.name)`),
       this.contactsOf(a.db, orgId),
       customerTerm(a.db, orgId),
     ]);
+    const editable = await can(a.db, orgId, a.userId, 'nav.customers', 'edit');
     return {
-      ok: true, term, editable: await can(a.db, orgId, a.userId, 'nav.customers', 'edit'),
+      ok: true, term, editable,
+      // Whom of the organization a customer may deal with (its active members), for whoever edits customers.
+      people: editable ? await this.people(a.db, orgId) : [],
       // Whether a customer's overview opens (not for whoever only picks customers for projects).
       overview: await can(a.db, orgId, a.userId, 'nav.customers', 'see'),
       customers: (rows.rows as unknown as CustomerRow[]).map((c) => customerJson(c, contacts)),
@@ -105,15 +121,22 @@ export class CustomersController {
     const contacts = cleanContacts((body as { contacts?: unknown } | null)?.contacts);
     if (!contacts.ok) return contacts;
     const v: CustomerInput = c.value;
-    const row = await a.db.transaction(async (tx) => {
+    if (v.ownerUserId && !(await isOrgMember(a.db, orgId, v.ownerUserId))) return { ok: false, error: 'unknown-user' };
+    const id = await a.db.transaction(async (tx) => {
+      // The next free number of the organization (one at a time).
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`customer-number:${orgId}`}))`);
       const rows = await tx.execute(sql`
-        INSERT INTO customers (organization_id, name, street, house_number, zip, city, country, email, phone, language, active)
-        VALUES (${orgId}::uuid, ${v.name}, ${v.street}, ${v.houseNumber}, ${v.zip}, ${v.city}, ${v.country}, ${v.email}, ${v.phone}, ${v.language}, ${v.active})
-        RETURNING id, name, street, house_number, zip, city, country, email, phone, language, active`);
-      const created = rows.rows[0] as unknown as CustomerRow;
-      await this.saveContacts(tx as unknown as Db, orgId, created.id, contacts.value.map((k) => ({ ...k, id: null })));
+        INSERT INTO customers (organization_id, name, street, house_number, zip, city, country, email, phone, language, active,
+          number, category, website, vat_number, register_number, owner_user_id, notes)
+        VALUES (${orgId}::uuid, ${v.name}, ${v.street}, ${v.houseNumber}, ${v.zip}, ${v.city}, ${v.country}, ${v.email}, ${v.phone}, ${v.language}, ${v.active},
+          (SELECT COALESCE(max(number), 0) + 1 FROM customers WHERE organization_id = ${orgId}::uuid),
+          ${v.category}, ${v.website}, ${v.vatNumber}, ${v.registerNumber}, ${v.ownerUserId}, ${v.notes})
+        RETURNING id`);
+      const created = (rows.rows[0] as { id: string }).id;
+      await this.saveContacts(tx as unknown as Db, orgId, created, contacts.value.map((k) => ({ ...k, id: null })));
       return created;
     });
+    const row = (await this.customerRow(a.db, orgId, id))!;
     void this.versions.record('customers', row.id, 'insert', a.userId, { ...row, contacts: contacts.value.length }).catch(() => {});
     return { ok: true, customer: customerJson(row, await this.contactsOf(a.db, orgId, row.id)) };
   }
@@ -130,19 +153,21 @@ export class CustomersController {
     const contacts = raw === undefined ? null : cleanContacts(raw);
     if (contacts && !contacts.ok) return contacts;
     const v = c.value;
+    if (v.ownerUserId && !(await isOrgMember(a.db, orgId, v.ownerUserId))) return { ok: false, error: 'unknown-user' };
     const result = await a.db.transaction(async (tx) => {
       const rows = await tx.execute(sql`
         UPDATE customers SET name = ${v.name}, street = ${v.street}, house_number = ${v.houseNumber}, zip = ${v.zip}, city = ${v.city},
-          country = ${v.country}, email = ${v.email}, phone = ${v.phone}, language = ${v.language}, active = ${v.active}
+          country = ${v.country}, email = ${v.email}, phone = ${v.phone}, language = ${v.language}, active = ${v.active},
+          category = ${v.category}, website = ${v.website}, vat_number = ${v.vatNumber}, register_number = ${v.registerNumber},
+          owner_user_id = ${v.ownerUserId}, notes = ${v.notes}
         WHERE id = ${id}::uuid AND organization_id = ${orgId}::uuid
-        RETURNING id, name, street, house_number, zip, city, country, email, phone, language, active`);
-      const row = rows.rows[0] as unknown as CustomerRow | undefined;
-      if (!row) return { error: 'not-found' };
+        RETURNING id`);
+      if (!rows.rows.length) return { error: 'not-found' };
       if (contacts?.ok) {
         const bad = await this.saveContacts(tx as unknown as Db, orgId, id, contacts.value);
         if (bad) throw new ContactError(bad);
       }
-      return { row };
+      return { row: (await this.customerRow(tx as unknown as Db, orgId, id))! };
     }).catch((e) => { if (e instanceof ContactError) return { error: e.message }; throw e; });
     if ('error' in result) return { ok: false, error: result.error };
     void this.versions.record('customers', id, 'update', a.userId, { ...result.row, ...(contacts?.ok ? { contacts: contacts.value.length } : {}) }).catch(() => {});
@@ -182,8 +207,7 @@ export class CustomersController {
     const userId = req.user ? await callerUserId(db, req.user) : null;
     if (!userId || !(await can(db, orgId, userId, 'nav.customers', 'see'))) return { ok: false, error: 'forbidden' };
     if (!UUID.test(id)) return { ok: false, error: 'not-found' };
-    const [row] = (await db.execute(sql`SELECT id, name, street, house_number, zip, city, country, email, phone, language, active
-      FROM customers WHERE id = ${id}::uuid AND organization_id = ${orgId}::uuid`)).rows as unknown as CustomerRow[];
+    const row = await this.customerRow(db, orgId, id);
     if (!row) return { ok: false, error: 'not-found' };
     const [contacts, projectRows, term] = await Promise.all([
       this.contactsOf(db, orgId, id),
@@ -218,8 +242,9 @@ export class CustomersController {
       total: Math.round(rows.reduce((s, r) => s + Number(r.total), 0)),
     });
     const subs = subRows.rows as { id: string; project_id: string; name: string; reference: string | null; contact_name: string | null }[];
+    const editable = await can(db, orgId, userId, 'nav.customers', 'edit');
     return {
-      ok: true, term, editable: await can(db, orgId, userId, 'nav.customers', 'edit'),
+      ok: true, term, editable, people: editable ? await this.people(db, orgId) : [],
       customer: customerJson(row, contacts),
       projects: projects.map((p) => ({
         id: p.id, name: p.name, type: p.type, reference: p.reference, contactName: p.contact_name, ownerName: p.owner_name,
@@ -231,6 +256,109 @@ export class CustomersController {
       })),
       minutes: minutesOf(time),
     };
+  }
+
+  private async customerRow(db: Db, orgId: string, id: string): Promise<CustomerRow | null> {
+    if (!UUID.test(id)) return null;
+    const rows = await db.execute(sql`SELECT ${CUSTOMER_COLUMNS} FROM ${CUSTOMER_FROM} WHERE c.id = ${id}::uuid AND c.organization_id = ${orgId}::uuid`);
+    return (rows.rows[0] as unknown as CustomerRow | undefined) ?? null;
+  }
+
+  /** The organization's active members by name: whom a customer may deal with. */
+  private async people(db: Db, orgId: string): Promise<{ id: string; name: string }[]> {
+    const rows = await db.execute(sql`SELECT u.id, COALESCE(u.display_name, u.email::text) AS name FROM organization_memberships m JOIN users u ON u.id = m.user_id
+      WHERE m.organization_id = ${orgId}::uuid AND m.status = 'active' AND u.status = 'active' ORDER BY lower(COALESCE(u.display_name, u.email::text))`);
+    return rows.rows as { id: string; name: string }[];
+  }
+
+  // ------------------------------------------------------------------ a customer's history (143)
+
+  /**
+   * A customer's history, newest first: notes, calls, meetings and mails, each on a day, optionally about one of its
+   * projects, with who wrote it. Whoever sees customers reads and adds; one's own entries, or with `nav.customers`
+   * edit any, are changed and removed.
+   */
+  @Get('customers/:id/notes')
+  async notes(@Param('orgId') orgId: string, @Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    const a = await this.noteAccess(orgId, req, id);
+    if (!a) return { ok: true, notes: [], editable: false };
+    const rows = (await a.db.execute(sql`SELECT n.id, n.customer_id, n.project_id, p.name AS project_name, n.kind, n.happened_on::text AS happened_on,
+        n.subject, n.body, n.author_user_id, COALESCE(u.display_name, u.email::text) AS author_name
+      FROM customer_notes n LEFT JOIN projects p ON p.id = n.project_id LEFT JOIN users u ON u.id = n.author_user_id
+      WHERE n.organization_id = ${orgId}::uuid AND n.customer_id = ${id}::uuid
+      ORDER BY n.happened_on DESC, n.subject LIMIT 500`)).rows as unknown as NoteRow[];
+    return {
+      ok: true, editsAll: a.editsAll, userId: a.userId,
+      notes: rows.map((n) => ({
+        id: n.id, projectId: n.project_id, projectName: n.project_name, kind: n.kind, happenedOn: n.happened_on, subject: n.subject, body: n.body,
+        authorName: n.author_name, mine: n.author_user_id === a.userId,
+      })),
+    };
+  }
+
+  @Post('customers/:id/notes')
+  async addNote(@Param('orgId') orgId: string, @Param('id') id: string, @Req() req: AuthenticatedRequest, @Body() body: unknown) {
+    const a = await this.noteAccess(orgId, req, id);
+    if (!a) return { ok: false, error: 'forbidden' };
+    const n = cleanCustomerNote(body, todayIn());
+    if (!n.ok) return n;
+    if (n.value.projectId && !(await this.projectOf(a.db, orgId, id, n.value.projectId))) return { ok: false, error: 'unknown-project' };
+    const v = n.value;
+    const [row] = (await a.db.execute(sql`INSERT INTO customer_notes (organization_id, customer_id, project_id, kind, happened_on, subject, body, author_user_id)
+      VALUES (${orgId}::uuid, ${id}::uuid, ${v.projectId}, ${v.kind}, ${v.happenedOn}::date, ${v.subject}, ${v.body}, ${a.userId}::uuid) RETURNING id`)).rows as { id: string }[];
+    void this.versions.record('customer_notes', row.id, 'insert', a.userId, { customer_id: id, ...v }).catch(() => {});
+    return { ok: true, id: row.id };
+  }
+
+  @Put('customers/:id/notes/:noteId')
+  async updateNote(@Param('orgId') orgId: string, @Param('id') id: string, @Param('noteId') noteId: string, @Req() req: AuthenticatedRequest, @Body() body: unknown) {
+    const a = await this.noteAccess(orgId, req, id);
+    if (!a) return { ok: false, error: 'forbidden' };
+    const own = await this.noteOf(a.db, orgId, id, noteId);
+    if (!own) return { ok: false, error: 'not-found' };
+    if (!a.editsAll && own.author_user_id !== a.userId) return { ok: false, error: 'forbidden' };
+    const n = cleanCustomerNote(body, todayIn());
+    if (!n.ok) return n;
+    if (n.value.projectId && !(await this.projectOf(a.db, orgId, id, n.value.projectId))) return { ok: false, error: 'unknown-project' };
+    const v = n.value;
+    await a.db.execute(sql`UPDATE customer_notes SET project_id = ${v.projectId}, kind = ${v.kind}, happened_on = ${v.happenedOn}::date, subject = ${v.subject}, body = ${v.body}
+      WHERE id = ${noteId}::uuid`);
+    void this.versions.record('customer_notes', noteId, 'update', a.userId, { customer_id: id, ...v }).catch(() => {});
+    return { ok: true };
+  }
+
+  @Delete('customers/:id/notes/:noteId')
+  async removeNote(@Param('orgId') orgId: string, @Param('id') id: string, @Param('noteId') noteId: string, @Req() req: AuthenticatedRequest) {
+    const a = await this.noteAccess(orgId, req, id);
+    if (!a) return { ok: false, error: 'forbidden' };
+    const own = await this.noteOf(a.db, orgId, id, noteId);
+    if (!own) return { ok: false, error: 'not-found' };
+    if (!a.editsAll && own.author_user_id !== a.userId) return { ok: false, error: 'forbidden' };
+    await a.db.execute(sql`DELETE FROM customer_notes WHERE id = ${noteId}::uuid`);
+    void this.versions.record('customer_notes', noteId, 'delete', a.userId, { customer_id: id }).catch(() => {});
+    return { ok: true };
+  }
+
+  /** Whoever sees customers (the overview's right), for a customer of the organization; whether they edit every entry. */
+  private async noteAccess(orgId: string, req: AuthenticatedRequest, customerId: string): Promise<{ db: Db; userId: string; editsAll: boolean } | null> {
+    const db = this.dbService.getDb();
+    if (!db || !UUID.test(orgId) || !UUID.test(customerId)) return null;
+    const userId = req.user ? await callerUserId(db, req.user) : null;
+    if (!userId || !(await can(db, orgId, userId, 'nav.customers', 'see'))) return null;
+    const exists = (await db.execute(sql`SELECT 1 FROM customers WHERE id = ${customerId}::uuid AND organization_id = ${orgId}::uuid`)).rows.length > 0;
+    if (!exists) return null;
+    return { db, userId, editsAll: await can(db, orgId, userId, 'nav.customers', 'edit') };
+  }
+
+  private async noteOf(db: Db, orgId: string, customerId: string, noteId: string): Promise<{ author_user_id: string | null } | null> {
+    if (!UUID.test(noteId)) return null;
+    const rows = await db.execute(sql`SELECT author_user_id FROM customer_notes WHERE id = ${noteId}::uuid AND organization_id = ${orgId}::uuid AND customer_id = ${customerId}::uuid`);
+    return (rows.rows[0] as { author_user_id: string | null } | undefined) ?? null;
+  }
+
+  /** Whether a project is one of the customer's. */
+  private async projectOf(db: Db, orgId: string, customerId: string, projectId: string): Promise<boolean> {
+    return (await db.execute(sql`SELECT 1 FROM projects WHERE id = ${projectId}::uuid AND organization_id = ${orgId}::uuid AND customer_id = ${customerId}::uuid`)).rows.length > 0;
   }
 
   /** What the organization calls its customers, for every member (the navbar and texts name them so). */

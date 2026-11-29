@@ -1,4 +1,4 @@
-import { pgTable, index, foreignKey, unique, uuid, varchar, timestamp, check, text, jsonb, char, boolean, integer, date, uniqueIndex, inet, numeric, bigint, primaryKey, pgView, pgEnum, customType } from "drizzle-orm/pg-core"
+import { pgTable, index, foreignKey, unique, uuid, varchar, timestamp, check, text, jsonb, boolean, integer, date, uniqueIndex, inet, numeric, char, bigint, primaryKey, pgView, pgEnum, customType } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 const citext = customType<{ data: string }>({
@@ -140,36 +140,6 @@ export const user_identities = pgTable("user_identities", {
 			name: "user_identities_user_id_fkey"
 		}).onDelete("cascade"),
 	unique("uq_provider_user_id").on(table.provider, table.provider_user_id),
-]);
-
-export const customers = pgTable("customers", {
-	id: uuid().default(sql`uuid_generate_v4()`).primaryKey().notNull(),
-	organization_id: uuid().notNull(),
-	name: text().notNull(),
-	street: text(),
-	house_number: text(),
-	zip: text(),
-	city: text(),
-	country: char({ length: 2 }).default('CH').notNull(),
-	email: text(),
-	phone: text(),
-	language: text().default('de').notNull(),
-	active: boolean().default(true).notNull(),
-}, (table) => [
-	index("idx_customers_org").using("btree", sql`organization_id`, sql`lower(name)`),
-	foreignKey({
-			columns: [table.organization_id],
-			foreignColumns: [organizations.id],
-			name: "customers_organization_id_fkey"
-		}).onDelete("cascade"),
-	check("customers_city_check", sql`(city IS NULL) OR (char_length(city) <= 35)`),
-	check("customers_email_check", sql`(email IS NULL) OR (char_length(email) <= 200)`),
-	check("customers_house_number_check", sql`(house_number IS NULL) OR (char_length(house_number) <= 16)`),
-	check("customers_language_check", sql`language = ANY (ARRAY['de'::text, 'fr'::text, 'it'::text, 'en'::text])`),
-	check("customers_name_check", sql`(char_length(name) >= 1) AND (char_length(name) <= 70)`),
-	check("customers_phone_check", sql`(phone IS NULL) OR (char_length(phone) <= 40)`),
-	check("customers_street_check", sql`(street IS NULL) OR (char_length(street) <= 70)`),
-	check("customers_zip_check", sql`(zip IS NULL) OR (char_length(zip) <= 16)`),
 ]);
 
 export const organization_domains = pgTable("organization_domains", {
@@ -1612,6 +1582,93 @@ export const flow_trigger_runs = pgTable("flow_trigger_runs", {
 			foreignColumns: [organizations.id],
 			name: "flow_trigger_runs_organization_id_fkey"
 		}).onDelete("cascade"),
+]);
+
+export const customers = pgTable("customers", {
+	id: uuid().default(sql`uuid_generate_v4()`).primaryKey().notNull(),
+	organization_id: uuid().notNull(),
+	name: text().notNull(),
+	street: text(),
+	house_number: text(),
+	zip: text(),
+	city: text(),
+	country: char({ length: 2 }).default('CH').notNull(),
+	email: text(),
+	phone: text(),
+	language: text().default('de').notNull(),
+	active: boolean().default(true).notNull(),
+	number: integer(),
+	category: text().default('customer').notNull(),
+	website: text(),
+	vat_number: text(),
+	register_number: text(),
+	owner_user_id: uuid(),
+	notes: text(),
+}, (table) => [
+	index("idx_customers_org").using("btree", sql`organization_id`, sql`lower(name)`),
+	uniqueIndex("uq_customers_org_number").using("btree", table.organization_id.asc().nullsLast(), table.number.asc().nullsLast()).where(sql`(number IS NOT NULL)`),
+	foreignKey({
+			columns: [table.organization_id],
+			foreignColumns: [organizations.id],
+			name: "customers_organization_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.owner_user_id],
+			foreignColumns: [users.id],
+			name: "customers_owner_user_id_fkey"
+		}).onDelete("set null"),
+	check("customers_category_check", sql`category = ANY (ARRAY['customer'::text, 'prospect'::text, 'supplier'::text, 'partner'::text])`),
+	check("customers_city_check", sql`(city IS NULL) OR (char_length(city) <= 35)`),
+	check("customers_email_check", sql`(email IS NULL) OR (char_length(email) <= 200)`),
+	check("customers_house_number_check", sql`(house_number IS NULL) OR (char_length(house_number) <= 16)`),
+	check("customers_language_check", sql`language = ANY (ARRAY['de'::text, 'fr'::text, 'it'::text, 'en'::text])`),
+	check("customers_name_check", sql`(char_length(name) >= 1) AND (char_length(name) <= 70)`),
+	check("customers_notes_check", sql`(notes IS NULL) OR (char_length(notes) <= 2000)`),
+	check("customers_number_check", sql`(number IS NULL) OR (number > 0)`),
+	check("customers_phone_check", sql`(phone IS NULL) OR (char_length(phone) <= 40)`),
+	check("customers_register_number_check", sql`(register_number IS NULL) OR (char_length(register_number) <= 40)`),
+	check("customers_street_check", sql`(street IS NULL) OR (char_length(street) <= 70)`),
+	check("customers_vat_number_check", sql`(vat_number IS NULL) OR (char_length(vat_number) <= 40)`),
+	check("customers_website_check", sql`(website IS NULL) OR (char_length(website) <= 200)`),
+	check("customers_zip_check", sql`(zip IS NULL) OR (char_length(zip) <= 16)`),
+]);
+
+export const customer_notes = pgTable("customer_notes", {
+	id: uuid().default(sql`uuid_generate_v4()`).primaryKey().notNull(),
+	organization_id: uuid().notNull(),
+	customer_id: uuid().notNull(),
+	project_id: uuid(),
+	kind: text().default('note').notNull(),
+	happened_on: date().notNull(),
+	subject: text().notNull(),
+	body: text(),
+	author_user_id: uuid(),
+}, (table) => [
+	index("idx_customer_notes_customer").using("btree", table.customer_id.asc().nullsLast(), table.happened_on.desc().nullsFirst()),
+	index("idx_customer_notes_org").using("btree", table.organization_id.asc().nullsLast()),
+	foreignKey({
+			columns: [table.author_user_id],
+			foreignColumns: [users.id],
+			name: "customer_notes_author_user_id_fkey"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.customer_id],
+			foreignColumns: [customers.id],
+			name: "customer_notes_customer_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.organization_id],
+			foreignColumns: [organizations.id],
+			name: "customer_notes_organization_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.project_id],
+			foreignColumns: [projects.id],
+			name: "customer_notes_project_id_fkey"
+		}).onDelete("set null"),
+	check("customer_notes_body_check", sql`(body IS NULL) OR (char_length(body) <= 5000)`),
+	check("customer_notes_kind_check", sql`kind = ANY (ARRAY['note'::text, 'call'::text, 'meeting'::text, 'mail'::text])`),
+	check("customer_notes_subject_check", sql`(char_length(subject) >= 1) AND (char_length(subject) <= 200)`),
 ]);
 
 export const demo_companies = pgTable("demo_companies", {

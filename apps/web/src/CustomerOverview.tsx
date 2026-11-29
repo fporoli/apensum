@@ -1,9 +1,11 @@
 import { Fragment, useState } from 'react';
-import { Box, Chip, CircularProgress, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Box, Chip, CircularProgress, Link, Stack, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, Typography } from '@mui/material';
 import { Button } from './Button';
 import { PageHeader } from './components';
 import { CustomerCards } from './CustomerCards';
-import { CustomerDialog, customerErrorText, type Customer } from './CustomerDialog';
+import { CustomerDialog, customerErrorText, type Customer, type CustomerPerson } from './CustomerDialog';
+import CustomerHistory from './CustomerHistory';
+import { AccountTreeIcon, BusinessIcon, HistoryIcon } from './icons';
 import { useTermT } from './customerTerm';
 import { formatDurationMinutes } from './localeFormat';
 import { SectionPaper } from './SettingsSection';
@@ -18,25 +20,30 @@ interface OverviewProject {
   id: string; name: string; type: string; reference: string | null; contactName: string | null; ownerName: string | null;
   minutes: Minutes; subprojects: OverviewSub[];
 }
-interface Overview { customer: Customer; editable: boolean; projects: OverviewProject[]; minutes: Minutes }
+interface Overview { customer: Customer; editable: boolean; projects: OverviewProject[]; minutes: Minutes; people?: CustomerPerson[] }
+
+type TabKey = 'overview' | 'history' | 'projects';
 
 /**
- * One customer's overview (the Customers page with `?id=`): address and contact people, its projects and subprojects
- * with the time booked on them (all people together), and the modules' cards (CustomerCards: Billing's invoices and
- * what is still to bill, the cases for it), each shown only to whoever may see its module's data.
+ * One customer's overview (the Customers page with `?id=`), in tabs: its details (number, category, address, website,
+ * VAT and register number, whom it deals with, remarks), contact people and the modules' cards (CustomerCards: Billing's
+ * invoices and what is still to bill, the cases for it, each shown only to whoever may see its module's data); its
+ * history (notes, calls, meetings, mails); its projects and subprojects with the time booked on them (all people together).
  */
 export default function CustomerOverview({ orgId, authHeaders, customerId, onBack }: {
   orgId: string; authHeaders: () => Promise<Record<string, string>>; customerId: string; onBack: () => void;
 }) {
   const t = useTermT();
   const [editing, setEditing] = useState(false);
+  const [tab, setTab] = useState<TabKey>(() => (sessionStorage.getItem('core.customer.tab') as TabKey | null) ?? 'overview');
+  const pickTab = (v: TabKey) => { setTab(v); sessionStorage.setItem('core.customer.tab', v); };
   const { data, error, errorRef, loading, reload, clearError } = useApi<Overview>(`${API}/organizations/${orgId}/customers/${customerId}/overview`, authHeaders);
   const hours = (m: number) => (m ? formatDurationMinutes(m) : '—');
   const c = data?.customer;
 
   return (
     <Box sx={{ p: { xs: 2, sm: 3 } }}>
-      <PageHeader title={c?.name ?? t('customers.overview.title')} subtitle={c ? [[c.street, c.houseNumber].filter(Boolean).join(' '), [c.zip, c.city].filter(Boolean).join(' ')].filter(Boolean).join(', ') : undefined}
+      <PageHeader title={c ? [c.number, c.name].filter((x) => x != null && x !== '').join(' · ') : t('customers.overview.title')} subtitle={c ? [[c.street, c.houseNumber].filter(Boolean).join(' '), [c.zip, c.city].filter(Boolean).join(' ')].filter(Boolean).join(', ') : undefined}
         end={
           <Stack direction="row" spacing={1}>
             <Button variant="outlined" onClick={onBack}>{t('customers.overview.back')}</Button>
@@ -47,12 +54,37 @@ export default function CustomerOverview({ orgId, authHeaders, customerId, onBac
       {loading && !data && <CircularProgress size={24} />}
       {c && data && (
         <Box sx={{ display: 'grid', gap: 2 }}>
-          <SectionPaper title={t('customers.overview.contact')}>
-            <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" sx={{ alignItems: 'center' }}>
-              {!c.active && <Chip size="small" label={t('customers.inactive')} />}
-              {c.email && <Typography variant="body2">{c.email}</Typography>}
-              {c.phone && <Typography variant="body2">{c.phone}</Typography>}
-            </Stack>
+          <Tabs value={tab} onChange={(_, v: TabKey) => pickTab(v)} variant="scrollable" allowScrollButtonsMobile>
+            <Tab value="overview" icon={<BusinessIcon />} iconPosition="start" label={t('customers.tab.overview')} />
+            <Tab value="history" icon={<HistoryIcon />} iconPosition="start" label={t('customers.tab.history')} />
+            <Tab value="projects" icon={<AccountTreeIcon />} iconPosition="start" label={t('customers.tab.projects', { count: String(data.projects.length) })} />
+          </Tabs>
+          {tab === 'overview' && (
+          <>
+          <SectionPaper title={t('customers.overview.details')}>
+            <Box component="dl" sx={{ m: 0, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'max-content 1fr' }, columnGap: 3, rowGap: 0.75 }}>
+              {([
+                ['customers.category', <Stack direction="row" spacing={1} key="c">
+                  <span>{t(`customers.category.${c.category ?? 'customer'}`)}</span>
+                  {!c.active && <Chip size="small" label={t('customers.inactive')} />}
+                </Stack>],
+                ['customers.email', c.email ? <Link href={`mailto:${c.email}`}>{c.email}</Link> : null],
+                ['customers.phone', c.phone ? <Link href={`tel:${c.phone.replace(/\s/g, '')}`}>{c.phone}</Link> : null],
+                ['customers.website', c.website ? <Link href={c.website} target="_blank" rel="noopener noreferrer">{c.website.replace(/^https?:\/\//, '')}</Link> : null],
+                ['customers.vatNumber', c.vatNumber],
+                ['customers.registerNumber', c.registerNumber],
+                ['customers.owner', c.ownerName],
+                ['customers.language', t(`customers.language.${c.language}`)],
+              ] as [string, React.ReactNode][]).filter(([, v]) => v != null && v !== '').map(([k, v]) => (
+                <Fragment key={k}>
+                  <Typography component="dt" variant="body2" color="text.secondary">{t(k)}</Typography>
+                  <Typography component="dd" variant="body2" sx={{ m: 0 }}>{v}</Typography>
+                </Fragment>
+              ))}
+            </Box>
+            {c.notes && <Typography variant="body2" sx={{ mt: 1.5, whiteSpace: 'pre-wrap' }}>{c.notes}</Typography>}
+          </SectionPaper>
+          <SectionPaper title={t('customers.contacts')}>
             {c.contacts.length === 0
               ? <Typography variant="body2" color="text.secondary">{t('customers.noContacts')}</Typography>
               : (
@@ -68,7 +100,15 @@ export default function CustomerOverview({ orgId, authHeaders, customerId, onBac
                 </Box>
               )}
           </SectionPaper>
+          <CustomerCards orgId={orgId} authHeaders={authHeaders} customerId={customerId} />
+          </>
+          )}
 
+          {tab === 'history' && (
+            <CustomerHistory orgId={orgId} authHeaders={authHeaders} customerId={customerId} projects={data.projects.map((p) => ({ id: p.id, name: p.name }))} />
+          )}
+
+          {tab === 'projects' && (
           <SectionPaper title={t('customers.overview.projects')} subtitle={t('customers.overview.projectsHint')}>
             {data.projects.length === 0
               ? <Typography variant="body2" color="text.secondary">{t('customers.overview.noProjects')}</Typography>
@@ -122,12 +162,11 @@ export default function CustomerOverview({ orgId, authHeaders, customerId, onBac
                 </TableContainer>
               )}
           </SectionPaper>
-
-          <CustomerCards orgId={orgId} authHeaders={authHeaders} customerId={customerId} />
+          )}
         </Box>
       )}
       {editing && c && (
-        <CustomerDialog orgId={orgId} authHeaders={authHeaders} initial={c} onClose={() => setEditing(false)}
+        <CustomerDialog orgId={orgId} authHeaders={authHeaders} initial={c} people={data?.people} onClose={() => setEditing(false)}
           onSaved={async () => { setEditing(false); await reload(); }} />
       )}
     </Box>

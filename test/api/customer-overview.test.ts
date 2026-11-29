@@ -32,8 +32,10 @@ function controller() {
       if (text.includes('JOIN role_permissions')) {
         return { rows: (ROLES[params[1]] ?? ROLES[params[0]] ?? []).map((permission_id) => ({ name: 'r', permission_id, modules: null, licenses: null })) };
       }
-      if (text.includes('FROM customers WHERE id =')) {
-        return { rows: params.includes(CUSTOMER) ? [{ id: CUSTOMER, name: 'KESB Bern', street: null, house_number: null, zip: '3000', city: 'Bern', country: 'CH', email: null, phone: null, language: 'de', active: true }] : [] };
+      // One customer (143: with its number, category and the person it deals with, joined by name).
+      if (text.includes('WHERE c.id =')) {
+        return { rows: params.includes(CUSTOMER) ? [{ id: CUSTOMER, name: 'KESB Bern', street: null, house_number: null, zip: '3000', city: 'Bern', country: 'CH', email: null, phone: null, language: 'de', active: true,
+          number: 7, category: 'customer', website: null, vat_number: null, register_number: null, owner_user_id: null, owner_name: null, notes: null }] : [] };
       }
       if (text.includes('FROM customer_contacts')) return { rows: [{ id: 'k1', customer_id: CUSTOMER, name: 'Anna Meier', role: null, email: null, phone: null }] };
       if (text.includes('FROM projects p')) return { rows: [{ id: P1, name: 'KESB Bern', type: 'customer', reference: null, contact_name: 'Anna Meier', owner_name: 'Ulla' }] };
@@ -66,6 +68,7 @@ test('customer overview: projects, subprojects and their hours summed (no one pe
   assert.equal(r.ok, true);
   if (!('projects' in r) || !r.projects) throw new Error('no projects');
   assert.equal(r.customer?.name, 'KESB Bern');
+  assert.equal(r.customer?.number, 7);
   assert.equal(r.customer?.contacts.length, 1);
   assert.equal(r.editable, true);
   assert.deepEqual(r.projects[0].minutes, { month: 90, year: 630, total: 780 });

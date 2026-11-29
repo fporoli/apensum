@@ -2,7 +2,7 @@ import { useState } from 'react';
 import {
   Alert, Box, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, MenuItem, TextField, Tooltip, Typography,
 } from '@mui/material';
-import { CUSTOMER_LANGUAGES, type CustomerContact } from '@worktime3/shared/customers';
+import { CUSTOMER_CATEGORIES, CUSTOMER_LANGUAGES, type CustomerContact } from '@worktime3/shared/customers';
 import { Button } from './Button';
 import { DeleteIcon } from './icons';
 import { apiRequest } from './apiRequest';
@@ -14,12 +14,19 @@ const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 export interface Customer {
   id: string; name: string; street: string | null; houseNumber: string | null; zip: string | null; city: string | null; country: string;
   email: string | null; phone: string | null; language: string; active: boolean; contacts: CustomerContact[];
+  /** 143: its number (given on creation), category, website, VAT and register number, whom it deals with, remarks. */
+  number?: number | null; category?: string; website?: string | null; vatNumber?: string | null; registerNumber?: string | null;
+  ownerUserId?: string | null; ownerName?: string | null; notes?: string | null;
 }
 
 export type CustomerDraft = Omit<Customer, 'id'> & { id?: string };
 
+/** A member of the organization a customer may deal with. */
+export interface CustomerPerson { id: string; name: string }
+
 export const EMPTY_CUSTOMER: CustomerDraft = {
   name: '', street: '', houseNumber: '', zip: '', city: '', country: 'CH', email: '', phone: '', language: 'de', active: true, contacts: [],
+  category: 'customer', website: '', vatNumber: '', registerNumber: '', ownerUserId: null, notes: '',
 };
 
 /** The text for a customers API error (`customers.error.<code>`), else the generic one. */
@@ -30,13 +37,16 @@ export function customerErrorText(t: (key: string) => string, code: string): str
 }
 
 /**
- * A customer (Kunde, Auftraggeber or Mandant, as the organization calls them): its address, e-mail, phone, the
- * language of what goes to it, and its contact people ("z. H."). The Customers page and the project dialog's "New…".
+ * A customer (Kunde, Auftraggeber or Mandant, as the organization calls them): its category, address, e-mail, phone,
+ * website, VAT and commercial register number, the language of what goes to it, whom of the organization it deals with
+ * (`people`, when given), remarks, and its contact people ("z. H."). The Customers page and the project dialog's "New…".
  */
-export function CustomerDialog({ orgId, authHeaders, initial, onClose, onSaved }: {
+export function CustomerDialog({ orgId, authHeaders, initial, people, onClose, onSaved }: {
   orgId: string;
   authHeaders: () => Promise<Record<string, string>>;
   initial: CustomerDraft;
+  /** Whom it may deal with (the organization's members); without them the field is not shown. */
+  people?: CustomerPerson[];
   onClose: () => void;
   onSaved: (customer: Customer) => void | Promise<void>;
 }) {
@@ -68,7 +78,13 @@ export function CustomerDialog({ orgId, authHeaders, initial, onClose, onSaved }
       <DialogTitle>{edit.id ? t('customers.edit') : t('customers.add')}</DialogTitle>
       <DialogContent sx={{ display: 'grid', gap: 2, pt: '8px !important' }}>
         {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
-        {field('name', t('customers.name'), { required: true, autoFocus: true, inputProps: { maxLength: 70 } })}
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '2fr 1fr' } }}>
+          {field('name', t('customers.name'), { required: true, autoFocus: true, inputProps: { maxLength: 70 } })}
+          <TextField select size="small" label={t('customers.category')} value={edit.category ?? 'customer'}
+            onChange={(e) => setEdit((p) => ({ ...p, category: e.target.value }))}>
+            {CUSTOMER_CATEGORIES.map((c) => <MenuItem key={c} value={c}>{t(`customers.category.${c}`)}</MenuItem>)}
+          </TextField>
+        </Box>
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: '3fr 1fr' }}>
           {field('street', t('customers.street'))}
           {field('houseNumber', t('customers.houseNumber'))}
@@ -82,10 +98,24 @@ export function CustomerDialog({ orgId, authHeaders, initial, onClose, onSaved }
           {field('email', t('customers.email'))}
           {field('phone', t('customers.phone'))}
         </Box>
-        <TextField select size="small" label={t('customers.language')} value={edit.language} sx={{ maxWidth: 260 }}
-          onChange={(e) => setEdit((p) => ({ ...p, language: e.target.value }))}>
-          {CUSTOMER_LANGUAGES.map((l) => <MenuItem key={l} value={l}>{t(`customers.language.${l}`)}</MenuItem>)}
-        </TextField>
+        {field('website', t('customers.website'), { inputProps: { maxLength: 200 }, placeholder: 'www.example.ch' })}
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: '1fr 1fr' }}>
+          {field('vatNumber', t('customers.vatNumber'), { inputProps: { maxLength: 40 }, placeholder: 'CHE-123.456.789 MWST' })}
+          {field('registerNumber', t('customers.registerNumber'), { inputProps: { maxLength: 40 }, placeholder: 'CHE-123.456.789' })}
+        </Box>
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: '1fr 1fr' }}>
+          <TextField select size="small" label={t('customers.language')} value={edit.language}
+            onChange={(e) => setEdit((p) => ({ ...p, language: e.target.value }))}>
+            {CUSTOMER_LANGUAGES.map((l) => <MenuItem key={l} value={l}>{t(`customers.language.${l}`)}</MenuItem>)}
+          </TextField>
+          {people && (
+            <TextField select size="small" label={t('customers.owner')} value={edit.ownerUserId ?? ''} helperText={t('customers.ownerHint')}
+              onChange={(e) => setEdit((p) => ({ ...p, ownerUserId: e.target.value || null }))}>
+              <MenuItem value="">{t('customers.ownerNone')}</MenuItem>
+              {people.map((m) => <MenuItem key={m.id} value={m.id}>{m.name}</MenuItem>)}
+            </TextField>
+          )}
+        </Box>
 
         <Box sx={{ display: 'grid', gap: 1 }}>
           <Typography variant="subtitle2">{t('customers.contacts')}</Typography>
@@ -110,6 +140,7 @@ export function CustomerDialog({ orgId, authHeaders, initial, onClose, onSaved }
           </Box>
         </Box>
 
+        {field('notes', t('customers.notes'), { multiline: true, minRows: 2, maxRows: 8, inputProps: { maxLength: 2000 } })}
         <FormControlLabel control={<Checkbox checked={edit.active} onChange={(e) => setEdit((p) => ({ ...p, active: e.target.checked }))} />} label={t('customers.active')} />
       </DialogContent>
       <DialogActions>
@@ -120,10 +151,10 @@ export function CustomerDialog({ orgId, authHeaders, initial, onClose, onSaved }
   );
 }
 
-/** The organization's customers (for whoever may see or pick them), and whether the caller may edit them. */
+/** The organization's customers (for whoever may see or pick them), whether the caller may edit them, and whom they may deal with. */
 export async function loadCustomers(orgId: string, authHeaders: () => Promise<Record<string, string>>):
-  Promise<{ ok: true; customers: Customer[]; editable: boolean; overview: boolean } | { ok: false; error: string }> {
-  const r = await apiRequest<{ customers?: Customer[]; editable?: boolean; overview?: boolean }>(`${API}/organizations/${orgId}/customers`, { headers: await authHeaders() });
-  return r.ok ? { ok: true, customers: r.data.customers ?? [], editable: r.data.editable === true, overview: r.data.overview === true } : r;
+  Promise<{ ok: true; customers: Customer[]; editable: boolean; overview: boolean; people: CustomerPerson[] } | { ok: false; error: string }> {
+  const r = await apiRequest<{ customers?: Customer[]; editable?: boolean; overview?: boolean; people?: CustomerPerson[] }>(`${API}/organizations/${orgId}/customers`, { headers: await authHeaders() });
+  return r.ok ? { ok: true, customers: r.data.customers ?? [], editable: r.data.editable === true, overview: r.data.overview === true, people: r.data.people ?? [] } : r;
 }
 

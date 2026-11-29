@@ -26,10 +26,17 @@ export type CustomerLanguage = (typeof CUSTOMER_LANGUAGES)[number];
 /** A customer's contact person: whom something goes to ("z. H."), with role, e-mail and phone. */
 export interface CustomerContact { id: string | null; name: string; role: string | null; email: string | null; phone: string | null }
 
+/** What a customer is to the organization (143): a customer, a prospect, a supplier or a partner. */
+export const CUSTOMER_CATEGORIES = ['customer', 'prospect', 'supplier', 'partner'] as const;
+export type CustomerCategory = (typeof CUSTOMER_CATEGORIES)[number];
+
 /** A customer as the API takes and gives it (contacts in order). */
 export interface CustomerInput {
   name: string; street: string | null; houseNumber: string | null; zip: string | null; city: string | null; country: string;
   email: string | null; phone: string | null; language: CustomerLanguage; active: boolean;
+  /** 143: its category, website, VAT number (UID), commercial register number, whom of the organization it deals with, remarks. */
+  category: CustomerCategory; website: string | null; vatNumber: string | null; registerNumber: string | null;
+  ownerUserId: string | null; notes: string | null;
 }
 
 export const MAX_CONTACTS = 30;
@@ -50,13 +57,50 @@ export function cleanCustomer(body: unknown): { ok: true; value: CustomerInput }
   const email = text(b.email, 200);
   if (email && !EMAIL.test(email)) return { ok: false, error: 'invalid-email' };
   const language = (CUSTOMER_LANGUAGES as readonly unknown[]).includes(b.language) ? (b.language as CustomerLanguage) : 'de';
+  const category = b.category === undefined || b.category === null || b.category === '' ? 'customer' : b.category;
+  if (!(CUSTOMER_CATEGORIES as readonly unknown[]).includes(category)) return { ok: false, error: 'invalid-category' };
+  const website = cleanWebsite(b.website);
+  if (website === false) return { ok: false, error: 'invalid-website' };
+  const owner = b.ownerUserId === undefined || b.ownerUserId === null || b.ownerUserId === '' ? null : b.ownerUserId;
+  if (owner !== null && (typeof owner !== 'string' || !ID.test(owner))) return { ok: false, error: 'unknown-user' };
   return {
     ok: true,
     value: {
       name, street: nullable(b.street, 70), houseNumber: nullable(b.houseNumber, 16), zip: nullable(b.zip, 16), city: nullable(b.city, 35),
       country, email: email || null, phone: nullable(b.phone, 40), language, active: b.active !== false,
+      category: category as CustomerCategory, website, vatNumber: nullable(b.vatNumber, 40), registerNumber: nullable(b.registerNumber, 40),
+      ownerUserId: owner as string | null, notes: nullable(b.notes, 2000),
     },
   };
+}
+
+/** A website as typed: `https://` added when missing; only http(s); empty = none, false = not a web address. */
+export function cleanWebsite(raw: unknown): string | null | false {
+  const t = text(raw, 200);
+  if (!t) return null;
+  const withScheme = /^https?:\/\//i.test(t) ? t : `https://${t}`;
+  return /^https?:\/\/[^\s/$.?#][^\s]*\.[^\s]{2,}$/i.test(withScheme) && !/[<>"']/.test(withScheme) ? withScheme : false;
+}
+
+/** What a history entry of a customer is (143). */
+export const CUSTOMER_NOTE_KINDS = ['note', 'call', 'meeting', 'mail'] as const;
+export type CustomerNoteKind = (typeof CUSTOMER_NOTE_KINDS)[number];
+
+export interface CustomerNoteInput { kind: CustomerNoteKind; happenedOn: string; subject: string; body: string | null; projectId: string | null }
+
+/** A history entry from a request (`today`: the day it defaults to), or what is wrong with it. */
+export function cleanCustomerNote(body: unknown, today: string): { ok: true; value: CustomerNoteInput } | { ok: false; error: string } {
+  const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
+  const kind = b.kind === undefined ? 'note' : b.kind;
+  if (!(CUSTOMER_NOTE_KINDS as readonly unknown[]).includes(kind)) return { ok: false, error: 'invalid-note-kind' };
+  const subject = text(b.subject, 200);
+  if (!subject) return { ok: false, error: 'note-subject-missing' };
+  const day = b.happenedOn === undefined || b.happenedOn === '' || b.happenedOn === null ? today : b.happenedOn;
+  if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(day))) return { ok: false, error: 'invalid-date' };
+  const project = b.projectId === undefined || b.projectId === null || b.projectId === '' ? null : b.projectId;
+  if (project !== null && (typeof project !== 'string' || !ID.test(project))) return { ok: false, error: 'unknown-project' };
+  const longText = typeof b.body === 'string' ? b.body.trim().slice(0, 5000) : '';
+  return { ok: true, value: { kind: kind as CustomerNoteKind, happenedOn: day, subject, body: longText || null, projectId: project as string | null } };
 }
 
 /** A customer's contacts from a request (the complete list, in order; an `id` keeps that contact), or what is wrong. */

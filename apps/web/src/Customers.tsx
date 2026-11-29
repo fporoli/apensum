@@ -1,12 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Alert, Box, Chip, IconButton, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Tooltip } from '@mui/material';
-import { CUSTOMER_TERMS, type CustomerTerm } from '@worktime3/shared/customers';
+import { CUSTOMER_CATEGORIES, CUSTOMER_TERMS, type CustomerTerm } from '@worktime3/shared/customers';
 import { Button } from './Button';
 import { PageHeader, TableEmptyRow } from './components';
 import { DeleteIcon, EditIcon } from './icons';
 import { SortHeader, TableSearch, useTableView, type TableColumn } from './TableView';
 import { apiRequest } from './apiRequest';
-import { CustomerDialog, customerErrorText, EMPTY_CUSTOMER, loadCustomers, type Customer, type CustomerDraft } from './CustomerDialog';
+import { CustomerDialog, customerErrorText, EMPTY_CUSTOMER, loadCustomers, type Customer, type CustomerDraft, type CustomerPerson } from './CustomerDialog';
 import { setCustomerTerm, useCustomerTerm, useTermT } from './customerTerm';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
@@ -46,6 +46,9 @@ function Customers({ orgId, authHeaders }: { orgId: string; authHeaders: () => P
   const [customers, setCustomers] = useState<Customer[] | null>(null);
   const [editable, setEditable] = useState(false);
   const [overview, setOverview] = useState(false);
+  const [people, setPeople] = useState<CustomerPerson[]>([]);
+  // One category only ('' = all); kept for the session like the table's search.
+  const [category, setCategory] = useState(() => sessionStorage.getItem('core.customers.category') ?? '');
   const [editing, setEditing] = useState<CustomerDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -56,16 +59,21 @@ function Customers({ orgId, authHeaders }: { orgId: string; authHeaders: () => P
     setCustomers(r.customers);
     setEditable(r.editable);
     setOverview(r.overview);
+    setPeople(r.people);
   }, [orgId, authHeaders]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void load(); }, [load]);
 
   const columns: TableColumn<Customer>[] = [
+    { key: 'number', value: (c) => c.number ?? null },
     { key: 'name', value: (c) => c.name },
+    { key: 'category', value: (c) => t(`customers.category.${c.category ?? 'customer'}`) },
     { key: 'place', value: (c) => [c.zip, c.city].filter(Boolean).join(' ') || null },
     { key: 'contacts', value: (c) => c.contacts.map((k) => k.name).join(', ') || null },
     { key: 'email', value: (c) => c.email },
   ];
-  const view = useTableView('core.customers', customers, columns);
+  const shown = customers && category ? customers.filter((c) => (c.category ?? 'customer') === category) : customers;
+  const view = useTableView('core.customers', shown, columns);
+  const pickCategory = (v: string) => { setCategory(v); sessionStorage.setItem('core.customers.category', v); };
 
   const saveTerm = async (next: CustomerTerm) => {
     setError(null);
@@ -98,11 +106,18 @@ function Customers({ orgId, authHeaders }: { orgId: string; authHeaders: () => P
         } />
       {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>{error}</Alert>}
       {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice(null)}>{notice}</Alert>}
-      <Box sx={{ mb: 1.5 }}><TableSearch view={view} /></Box>
+      <Stack direction="row" spacing={1.5} useFlexGap flexWrap="wrap" sx={{ mb: 1.5, alignItems: 'center' }}>
+        <TableSearch view={view} />
+        <TextField select size="small" label={t('customers.category')} value={category} sx={{ minWidth: 180 }} onChange={(e) => pickCategory(e.target.value)}>
+          <MenuItem value="">{t('customers.categoryAll')}</MenuItem>
+          {CUSTOMER_CATEGORIES.map((c) => <MenuItem key={c} value={c}>{t(`customers.category.${c}`)}</MenuItem>)}
+        </TextField>
+      </Stack>
       <TableContainer component={Paper} variant="outlined">
         <Table size="small">
           <TableHead>
             <TableRow>
+              <SortHeader view={view} column="number">{t('customers.number')}</SortHeader>
               <SortHeader view={view} column="name">{t('customers.name')}</SortHeader>
               <SortHeader view={view} column="place">{t('customers.city')}</SortHeader>
               <SortHeader view={view} column="contacts">{t('customers.contacts')}</SortHeader>
@@ -111,12 +126,15 @@ function Customers({ orgId, authHeaders }: { orgId: string; authHeaders: () => P
             </TableRow>
           </TableHead>
           <TableBody>
-            {customers && view.rows.length === 0 && <TableEmptyRow colSpan={editable ? 5 : 4} title={t("customers.empty")} />}
+            {customers && view.rows.length === 0 && <TableEmptyRow colSpan={editable ? 6 : 5} title={t("customers.empty")} />}
             {view.rows.map((c) => (
               <TableRow key={c.id} hover sx={{ opacity: c.active ? 1 : 0.6, cursor: overview ? 'pointer' : undefined }}
                 onClick={overview ? () => { window.location.hash = `#/customers?id=${c.id}`; } : undefined}>
+                <TableCell sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>{c.number ?? ''}</TableCell>
                 <TableCell>
-                  {c.name} {!c.active && <Chip size="small" label={t('customers.inactive')} sx={{ ml: 1 }} />}
+                  {c.name}
+                  {c.category && c.category !== 'customer' && <Chip size="small" variant="outlined" label={t(`customers.category.${c.category}`)} sx={{ ml: 1 }} />}
+                  {!c.active && <Chip size="small" label={t('customers.inactive')} sx={{ ml: 1 }} />}
                 </TableCell>
                 <TableCell>{[c.zip, c.city].filter(Boolean).join(' ')}</TableCell>
                 <TableCell>{c.contacts.map((k) => k.name).join(', ')}</TableCell>
@@ -137,7 +155,7 @@ function Customers({ orgId, authHeaders }: { orgId: string; authHeaders: () => P
         </Table>
       </TableContainer>
       {editing && (
-        <CustomerDialog orgId={orgId} authHeaders={authHeaders} initial={editing} onClose={() => setEditing(null)}
+        <CustomerDialog orgId={orgId} authHeaders={authHeaders} initial={editing} people={people} onClose={() => setEditing(null)}
           onSaved={async (c) => { setEditing(null); setNotice(t('customers.saved', { name: c.name })); await load(); }} />
       )}
     </Box>

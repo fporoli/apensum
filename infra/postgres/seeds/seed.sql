@@ -321,6 +321,41 @@ VALUES
   ('b2000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'b1000000-0000-0000-0000-000000000002',
    'Monsieur Jean Modèle', 'Comptabilité fournisseurs', 'factures@banque.example', '022 555 30 40', 0)
 ON CONFLICT DO NOTHING;
+-- A supplier (143: customers have a category) and the customers' details as a CRM keeps them, only where unset; then
+-- every customer without a number gets the next free one of its organization; a short history of each customer.
+INSERT INTO customers (id, organization_id, name, street, house_number, zip, city, country, email, language, category)
+VALUES
+  ('b1000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Druckerei Beispiel AG',
+   'Industriestrasse', '7', '8500', 'Frauenfeld', 'CH', 'auftrag@druckerei.example', 'de', 'supplier')
+ON CONFLICT DO NOTHING;
+UPDATE customers c SET
+  website = COALESCE(c.website, v.website), vat_number = COALESCE(c.vat_number, v.vat), register_number = COALESCE(c.register_number, v.register),
+  owner_user_id = COALESCE(c.owner_user_id, (SELECT id FROM users WHERE email = v.owner))
+FROM (VALUES
+  ('b1000000-0000-0000-0000-000000000001', 'https://fussballverband.example', 'CHE-100.200.300 MWST', 'CHE-100.200.300', 'marco@acme.com'),
+  ('b1000000-0000-0000-0000-000000000002', 'https://banque.example', 'CHE-400.500.600 TVA', 'CHE-400.500.600', 'alice@acme.com'),
+  ('b1000000-0000-0000-0000-000000000003', 'https://druckerei.example', 'CHE-700.800.900 MWST', NULL, NULL)
+) AS v(id, website, vat, register, owner)
+WHERE c.id = v.id::uuid;
+UPDATE customers c SET number = n.next
+FROM (
+  SELECT x.id, COALESCE((SELECT max(number) FROM customers m WHERE m.organization_id = x.organization_id), 0)
+    + row_number() OVER (PARTITION BY x.organization_id ORDER BY lower(x.name), x.id) AS next
+  FROM customers x WHERE x.number IS NULL
+) n
+WHERE n.id = c.id;
+INSERT INTO customer_notes (id, organization_id, customer_id, project_id, kind, happened_on, subject, body, author_user_id)
+SELECT v.id::uuid, 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', v.customer_id::uuid, v.project_id::uuid, v.kind, v.day::date, v.subject, v.body,
+  (SELECT id FROM users WHERE email = v.author)
+FROM (VALUES
+  ('b3000000-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000001', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 'meeting', '2026-09-15',
+   'Kick-off Relaunch', 'Ziele, Termine und Ansprechpersonen geklärt. Nächster Termin: Review der Entwürfe Ende Oktober.', 'marco@acme.com'),
+  ('b3000000-0000-0000-0000-000000000002', 'b1000000-0000-0000-0000-000000000001', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 'call', '2026-10-28',
+   'Review der Entwürfe', 'Variante B gewählt; Wunsch nach einer zweiten Sprache (Französisch).', 'marco@acme.com'),
+  ('b3000000-0000-0000-0000-000000000003', 'b1000000-0000-0000-0000-000000000002', NULL, 'mail', '2026-11-03',
+   'Offerte Status Assessment', 'Offerte zur Pauschale versandt, Zusage per Mail erhalten.', 'alice@acme.com')
+) AS v(id, customer_id, project_id, kind, day, subject, body, author)
+ON CONFLICT DO NOTHING;
 UPDATE projects p SET customer_id = v.customer_id::uuid, customer_reference = v.reference, customer_contact_id = v.contact_id::uuid
 FROM (VALUES
   ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'b1000000-0000-0000-0000-000000000001', 'Auftrag FV-2026-031', 'b2000000-0000-0000-0000-000000000002'),
