@@ -343,6 +343,8 @@ export class WorkflowsService {
         title: params.notification.title, body: params.notification.body, text: params.notification.text, sourceTableUuid: params.sourceTableUuid, workflowId: workflow.id,
       }).catch((err) => console.error('notify-assignees-failed', err));
     }
+    // Whoever started it and whoever its first step waits for: their open lists and counts load again (live).
+    this.changed({ source_table: kind.sourceTable, source_table_uuid: params.sourceTableUuid, assigned_to_user_id: placed.assignees }, params.actorUserId);
     return { id: workflow.id, autoApproved: placed.autoApproved.includes(steps[0].key), finished: placed.index < 0 };
   }
 
