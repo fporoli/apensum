@@ -152,6 +152,7 @@
     <include file="134-scim-tokens.sql" relativeToChangelogFile="true"/>
     <include file="135-esignature.sql" relativeToChangelogFile="true"/>
     <include file="136-esign-sources.sql" relativeToChangelogFile="true"/>
+    <include file="137-absence-from-overtime.sql" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>
 

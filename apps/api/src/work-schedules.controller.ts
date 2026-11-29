@@ -4,7 +4,7 @@ import { DbService, type Db } from './db.service';
 import { callerUserId, can, isOrgMember, canEditBeyondOwn } from './access';
 import type { AuthenticatedRequest } from './jwt.guard';
 import { VersionsService } from './versions.service';
-import { WorkTimeModelService, localDate } from './work-time-model.service';
+import { MAX_HOLIDAY_EVE_MINUTES, WorkTimeModelService, isHolidayEveId, localDate } from './work-time-model.service';
 import { locations, org_holidays, organizations, work_schedules } from './db/schema';
 import { addDays, isCanton, isIsoDate, validateSchedule } from '@worktime3/shared/worktime';
 import { clock } from './clock';
@@ -192,6 +192,8 @@ export class WorkSchedulesController {
       legalMaxWeeklyMinutes?: number;
       legalOvertimeYearLimitMinutes?: number | null;
       homeOffice?: boolean;
+      holidayEveMinutes?: number;
+      holidayEveExcluded?: string[];
     },
     @Req() req: AuthenticatedRequest,
   ) {
@@ -232,6 +234,17 @@ export class WorkSchedulesController {
     if (body.homeOffice !== undefined) {
       if (typeof body.homeOffice !== 'boolean') return { ok: false, error: 'invalid-home-office' };
       patch.homeOffice = body.homeOffice;
+    }
+    if (body.holidayEveMinutes !== undefined) {
+      const m = body.holidayEveMinutes;
+      if (!Number.isInteger(m) || m < 0 || m > MAX_HOLIDAY_EVE_MINUTES) return { ok: false, error: 'invalid-holiday-eve' };
+      if (m === 0) remove.push('holidayEveMinutes');
+      else patch.holidayEveMinutes = m;
+    }
+    if (body.holidayEveExcluded !== undefined) {
+      const ids = body.holidayEveExcluded;
+      if (!Array.isArray(ids) || ids.length > 200 || !ids.every(isHolidayEveId)) return { ok: false, error: 'invalid-holiday-eve' };
+      patch.holidayEveExcluded = [...new Set(ids)].sort();
     }
     if (body.balancesStartDate !== undefined) {
       if (body.balancesStartDate === null) remove.push('balancesStartDate');

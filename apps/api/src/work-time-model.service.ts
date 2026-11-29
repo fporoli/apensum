@@ -28,6 +28,7 @@ import {
   type WorkTimeModel,
 } from '@worktime3/shared/worktime';
 import { sqlNow } from './clock';
+import { overtimeAbsenceTypes, resolveAbsenceTypes } from './absence-types';
 
 export interface WorkTimeSettings {
   /** Minutes of a 100% week, the base for workload percentages and the default schedule. */
@@ -55,6 +56,18 @@ export interface WorkTimeSettings {
    * offers or accepts it until that is built.
    */
   simplifiedRecording: boolean;
+  /** Minutes given on the last working day before each holiday, by workload (0 = none; HolidayEves). */
+  holidayEveMinutes: number;
+  /** Holidays without that gift: a built-in one's key, an own day's date (`holidayEveId`). */
+  holidayEveExcluded: string[];
+}
+
+/** The most an organization can give before a holiday (half a day). */
+export const MAX_HOLIDAY_EVE_MINUTES = 240;
+
+/** A holiday as `holidayEveExcluded` names it: a built-in key or an own day's date. */
+export function isHolidayEveId(v: unknown): v is string {
+  return typeof v === 'string' && (/^[a-zA-Z]{2,40}$/.test(v) || isIsoDate(v));
 }
 
 export const DEFAULT_OVERTIME_ALERT_MINUTES = 50 * 60;
@@ -79,6 +92,8 @@ export function parseWorkTimeSettings(settings: unknown): WorkTimeSettings {
     legalOvertimeYearLimitMinutes: nonNegative(s.legalOvertimeYearLimitMinutes, defaultLegalOvertimeYearLimit(legalMax)),
     homeOffice: s.homeOffice === true,
     simplifiedRecording: s.simplifiedRecording === true,
+    holidayEveMinutes: typeof s.holidayEveMinutes === 'number' && Number.isInteger(s.holidayEveMinutes) && s.holidayEveMinutes > 0 && s.holidayEveMinutes <= MAX_HOLIDAY_EVE_MINUTES ? s.holidayEveMinutes : 0,
+    holidayEveExcluded: Array.isArray(s.holidayEveExcluded) ? s.holidayEveExcluded.filter(isHolidayEveId) : [],
   };
 }
 
@@ -228,8 +243,12 @@ export class WorkTimeModelService {
     return holidaysFor(db, orgId, from, toExclusive, who, await this.settings(db, orgId));
   }
 
-  /** Approved absences of any type overlapping the range: they all count against the target. */
+  /**
+   * Approved absences of any type overlapping the range: they all count against the target, except the types taken
+   * from the overtime balance (`fromOvertime`, the organization's absence types), which leave it as it is.
+   */
   async approvedAbsences(db: Db, orgId: string, userId: string, from: string, toExclusive: string): Promise<AbsenceSpan[]> {
+    const fromOvertime = overtimeAbsenceTypes(await resolveAbsenceTypes(db, orgId));
     const rows = await db
       .select({ date_start: absences.date_start, date_end: absences.date_end, half_day: absences.half_day, absence_type: absences.absence_type })
       .from(absences)
@@ -242,18 +261,25 @@ export class WorkTimeModelService {
           gte(absences.date_end, from),
         ),
       );
-    return rows.map((r) => ({ dateStart: r.date_start, dateEnd: r.date_end, halfDay: r.half_day, type: r.absence_type }));
+    return rows.map((r) => ({
+      dateStart: r.date_start, dateEnd: r.date_end, halfDay: r.half_day, type: r.absence_type,
+      ...(fromOvertime.has(r.absence_type) ? { fromOvertime: true } : {}),
+    }));
   }
 
   async model(db: Db, orgId: string, userId: string, from: string, toExclusive: string, knownSettings?: WorkTimeSettings): Promise<WorkTimeModel> {
     const settings = knownSettings ?? await this.settings(db, orgId);
-    const [schedules, holidays, spans, planned] = await Promise.all([
+    // With minutes given before holidays, the holidays a little past the range too: an eve at its end needs its holiday.
+    const eveReach = settings.holidayEveMinutes > 0 ? addDays(toExclusive, 16) : toExclusive;
+    const [schedules, reachedHolidays, spans, planned] = await Promise.all([
       this.schedules(db, orgId, userId),
-      holidaysFor(db, orgId, from, toExclusive, { userId }, settings),
+      holidaysFor(db, orgId, from, eveReach, { userId }, settings),
       this.approvedAbsences(db, orgId, userId, from, toExclusive),
       plannedMinutesOf(db, { orgId, userId, from, toExclusive }),
     ]);
+    const holidays = eveReach === toExclusive ? reachedHolidays : new Map([...reachedHolidays].filter(([date]) => date < toExclusive));
     const model: WorkTimeModel = { schedules, fallback: defaultSchedule(settings.fullTimeWeeklyMinutes), holidays, absences: spans };
+    if (settings.holidayEveMinutes > 0) model.holidayEves = { minutes: settings.holidayEveMinutes, excluded: settings.holidayEveExcluded, holidays: reachedHolidays };
     if (planned.size > 0) model.planned = planned;
     return model;
   }

@@ -13,6 +13,8 @@ export interface AbsenceTypeAttributes {
   approval?: boolean;
   /** true: unpaid leave (payroll's unpaid hours, and it cuts the vacation entitlement). */
   unpaid?: boolean;
+  /** true: taken from the overtime balance (compensation): the day's target stays, so the day off uses up overtime. */
+  fromOvertime?: boolean;
 }
 
 /**
@@ -41,6 +43,15 @@ export function unpaidAbsenceTypes(values: Record<string, unknown>): Set<string>
   return new Set(
     Object.entries(values)
       .filter(([, a]) => a !== null && typeof a === 'object' && !Array.isArray(a) && (a as AbsenceTypeAttributes).unpaid === true)
+      .map(([key]) => key),
+  );
+}
+
+/** The keys of the types taken from the overtime balance (`fromOvertime`, e.g. compensation), given the row's `values`. */
+export function overtimeAbsenceTypes(values: Record<string, unknown>): Set<string> {
+  return new Set(
+    Object.entries(values)
+      .filter(([, a]) => a !== null && typeof a === 'object' && !Array.isArray(a) && (a as AbsenceTypeAttributes).fromOvertime === true)
       .map(([key]) => key),
   );
 }

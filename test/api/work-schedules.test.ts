@@ -93,6 +93,8 @@ test('parseWorkTimeSettings applies defaults and ignores bad values', () => {
     legalOvertimeYearLimitMinutes: 10200,
     homeOffice: false,
     simplifiedRecording: false,
+    holidayEveMinutes: 0,
+    holidayEveExcluded: [],
   });
   assert.deepEqual(
     parseWorkTimeSettings({
@@ -117,6 +119,8 @@ test('parseWorkTimeSettings applies defaults and ignores bad values', () => {
       legalOvertimeYearLimitMinutes: 8400,
       homeOffice: false,
       simplifiedRecording: false,
+      holidayEveMinutes: 0,
+      holidayEveExcluded: [],
     },
   );
   assert.equal(parseWorkTimeSettings({ holidayRegion: 'XX' }).holidayRegion, null);
@@ -200,4 +204,11 @@ test('minutesByLocalDay follows daylight saving: the night of the switch is one 
 test('localDaysOf: the days a span touches; ending at 00:00 does not touch the next', () => {
   assert.deepEqual(localDaysOf({ start: '2026-11-10T21:00:00Z', end: '2026-11-11T05:00:00Z' }, 'Europe/Zurich'), ['2026-11-10', '2026-11-11']);
   assert.deepEqual(localDaysOf({ start: '2026-11-10T17:00:00Z', end: '2026-11-10T23:00:00Z' }, 'Europe/Zurich'), ['2026-11-10']);
+});
+
+test('parseWorkTimeSettings reads the minutes given before holidays and the holidays left out', () => {
+  const read = (v: Record<string, unknown>) => { const r = parseWorkTimeSettings(v); return [r.holidayEveMinutes, r.holidayEveExcluded]; };
+  assert.deepEqual(read({ holidayEveMinutes: 60, holidayEveExcluded: ['christmas', '2026-12-24', 'bad key!', 7] }), [60, ['christmas', '2026-12-24']]);
+  assert.deepEqual(read({ holidayEveMinutes: 241 }), [0, []], 'more than half a day is ignored');
+  assert.deepEqual(read({ holidayEveMinutes: 30.5 }), [0, []]);
 });

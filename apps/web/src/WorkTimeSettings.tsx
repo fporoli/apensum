@@ -18,7 +18,7 @@ import {
   Typography,
 } from '@mui/material';
 import { Button } from './Button';
-import { CANTONS, holidayName, type Holiday, type OrgHolidayRow } from '@worktime3/shared/worktime';
+import { CANTONS, holidayEveId, holidayName, type Holiday, type OrgHolidayRow } from '@worktime3/shared/worktime';
 import { useI18n } from './i18n';
 import { formatLocaleDate, swissLocale } from './localeFormat';
 import { formatHm } from './WorkSchedulePanel';
@@ -38,6 +38,8 @@ interface Settings {
   legalMaxWeeklyMinutes: number;
   legalOvertimeYearLimitMinutes: number;
   homeOffice: boolean;
+  holidayEveMinutes: number;
+  holidayEveExcluded: string[];
 }
 
 /** The Swiss legal yearly Überzeit limit for a weekly maximum (mirrors the shared worktime rule). */
@@ -90,6 +92,10 @@ export default function WorkTimeSettings({ orgId, authHeaders }: WorkTimeSetting
   const [fullTime, setFullTime] = useState('40:00');
   const [region, setRegion] = useState('');
   const [tolerance, setTolerance] = useState('15');
+  // Minutes given on the last working day before each holiday (0 = none), and the holidays left out.
+  const [eveMinutes, setEveMinutes] = useState('0');
+  const [savedEveMinutes, setSavedEveMinutes] = useState(0);
+  const [eveExcluded, setEveExcluded] = useState<string[]>([]);
   const [homeOffice, setHomeOffice] = useState(false);
   const [overtimeAlert, setOvertimeAlert] = useState('50');
   const [undertimeAlert, setUndertimeAlert] = useState('20');
@@ -115,6 +121,9 @@ export default function WorkTimeSettings({ orgId, authHeaders }: WorkTimeSetting
         setRegion(s.holidayRegion ?? '');
         setTolerance(String(s.projectTimeToleranceMinutes));
         setHomeOffice(!!s.homeOffice);
+        setEveMinutes(String(s.holidayEveMinutes ?? 0));
+        setSavedEveMinutes(s.holidayEveMinutes ?? 0);
+        setEveExcluded(Array.isArray(s.holidayEveExcluded) ? s.holidayEveExcluded : []);
         setOvertimeAlert(String(Math.round(s.overtimeAlertMinutes / 60)));
         setUndertimeAlert(String(Math.round(s.undertimeAlertMinutes / 60)));
         setBalancesStart(s.balancesStartDate ?? '');
@@ -149,6 +158,7 @@ export default function WorkTimeSettings({ orgId, authHeaders }: WorkTimeSetting
       'invalid-start-date',
       'invalid-legal-max',
       'invalid-legal-limit',
+      'invalid-holiday-eve',
     ];
     return code && known.includes(code) ? t(`workTimeSettings.error.${code}`) : t('workTimeSettings.saveFailed');
   }
@@ -185,6 +195,7 @@ export default function WorkTimeSettings({ orgId, authHeaders }: WorkTimeSetting
   const undertimeAlertMinutes = parseHours(undertimeAlert);
   const startValid = balancesStart === '' || /^\d{4}-\d{2}-\d{2}$/.test(balancesStart);
   const legalLimitMinutes = parseHours(legalLimit);
+  const eveMinutesValue = /^\d{1,3}$/.test(eveMinutes.trim()) && Number(eveMinutes) <= 240 ? Number(eveMinutes) : null;
   const settingsValid =
     fullTimeMinutes !== null &&
     fullTimeMinutes > 0 &&
@@ -192,6 +203,7 @@ export default function WorkTimeSettings({ orgId, authHeaders }: WorkTimeSetting
     overtimeAlertMinutes !== null &&
     undertimeAlertMinutes !== null &&
     legalLimitMinutes !== null &&
+    eveMinutesValue !== null &&
     startValid;
 
   // The rows of the scope shown: the organization's for everyone, or one location's own.
@@ -220,6 +232,7 @@ export default function WorkTimeSettings({ orgId, authHeaders }: WorkTimeSetting
               undertimeAlertMinutes,
               balancesStartDate: balancesStart || null,
               homeOffice,
+              holidayEveMinutes: eveMinutesValue,
               legalMaxWeeklyMinutes: legalMax,
               // The law's value is stored as "default", so it follows a change of the weekly maximum.
               legalOvertimeYearLimitMinutes: legalLimitMinutes === legalDefaultLimitHours(legalMax) * 60 ? null : legalLimitMinutes,
@@ -258,6 +271,16 @@ export default function WorkTimeSettings({ orgId, authHeaders }: WorkTimeSetting
           onChange={(e) => setTolerance(e.target.value)}
           error={toleranceMinutes === null}
           helperText={t('workTimeSettings.toleranceHelper')}
+          disabled={!canEdit}
+          sx={{ width: 260 }}
+        />
+        <TextField
+          size="small"
+          label={t('workTimeSettings.holidayEve')}
+          value={eveMinutes}
+          onChange={(e) => setEveMinutes(e.target.value)}
+          error={eveMinutesValue === null}
+          helperText={t('workTimeSettings.holidayEveHelper')}
           disabled={!canEdit}
           sx={{ width: 260 }}
         />
@@ -356,6 +379,7 @@ export default function WorkTimeSettings({ orgId, authHeaders }: WorkTimeSetting
               <TableCell>{t('workTimeSettings.holidayName')}</TableCell>
               <TableCell>{t('workTimeSettings.share')}</TableCell>
               <TableCell>{t('workTimeSettings.source')}</TableCell>
+              {savedEveMinutes > 0 && <TableCell>{t('workTimeSettings.holidayEveColumn')}</TableCell>}
               {canEdit && <TableCell />}
             </TableRow>
           </TableHead>
@@ -376,6 +400,22 @@ export default function WorkTimeSettings({ orgId, authHeaders }: WorkTimeSetting
                       label={h.source === 'canton' ? (shownLocation?.canton ?? region) || '—' : own && shownLocation ? shownLocation.name : t('workTimeSettings.sourceOrg')}
                     />
                   </TableCell>
+                  {savedEveMinutes > 0 && (
+                    <TableCell padding="checkbox">
+                      {/* Given on the eve of this holiday (the last working day before it); unticked = left out. */}
+                      <Checkbox
+                        size="small"
+                        checked={!eveExcluded.includes(holidayEveId(h))}
+                        disabled={!canEdit || busy}
+                        inputProps={{ 'aria-label': t('workTimeSettings.holidayEveColumn') }}
+                        onChange={(e) => {
+                          const id = holidayEveId(h);
+                          const next = e.target.checked ? eveExcluded.filter((x) => x !== id) : [...eveExcluded, id];
+                          void send(`/organizations/${orgId}/work-time-settings`, 'PUT', { holidayEveExcluded: next });
+                        }}
+                      />
+                    </TableCell>
+                  )}
                   {canEdit && (
                     <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                       {own ? (
@@ -394,7 +434,7 @@ export default function WorkTimeSettings({ orgId, authHeaders }: WorkTimeSetting
                 </TableRow>
               );
             })}
-            {holidays.length === 0 && <TableEmptyRow colSpan={canEdit ? 5 : 4} title={t('workTimeSettings.noHolidays')} />}
+            {holidays.length === 0 && <TableEmptyRow colSpan={(canEdit ? 5 : 4) + (savedEveMinutes > 0 ? 1 : 0)} title={t('workTimeSettings.noHolidays')} />}
           </TableBody>
         </Table>
       </TableContainer>

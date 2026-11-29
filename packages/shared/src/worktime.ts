@@ -333,19 +333,28 @@ export interface AbsenceSpan {
   halfDay: boolean;
   /** Absence type key (`vacation`, `sick`, …); only `vacation` days count against vacation. */
   type?: string;
+  /** Its type is taken from the overtime balance (`fromOvertime`, e.g. compensation): the day's target stays. */
+  fromOvertime?: boolean;
 }
 
 export interface DayTarget {
   date: string;
   /** Minutes the schedule asks for on this weekday. */
   scheduled: number;
-  /** Minutes off for a public holiday. */
+  /** Minutes off for a public holiday (with the minutes given on the eve of one, `holidayEve`). */
   holiday: number;
+  /** Of `holiday`, the minutes given on the last working day before a holiday (HolidayEves). */
+  holidayEve?: number;
   /** Minutes credited for an approved absence (after the holiday). */
   absence: number;
   /** Type of the absence behind `absence`, when there is one. */
   absenceType?: string;
-  /** Minutes the person is expected to work: scheduled − holiday − absence (0 when not recorded). */
+  /** The absence is taken from the overtime balance (compensation): `absence` is shown, but not credited. */
+  fromOvertime?: true;
+  /**
+   * Minutes the person is expected to work: scheduled − holiday − absence, except an absence taken from overtime,
+   * which leaves the target as it is (0 when not recorded).
+   */
   target: number;
   /** The person records no working time that day. */
   notRecorded?: true;
@@ -361,23 +370,31 @@ export function recordedAttendance(attendance: ReadonlyMap<string, number>, sche
  * The target for one day. A holiday takes its share of the scheduled minutes; an approved
  * absence covers the rest (half of the scheduled minutes for a half-day absence).
  */
-export function dayTarget(date: string, schedule: WorkSchedule, holiday: Pick<Holiday, 'fraction'> | undefined, absences: readonly AbsenceSpan[]): DayTarget {
+export function dayTarget(date: string, schedule: WorkSchedule, holiday: Pick<Holiday, 'fraction'> | undefined, absences: readonly AbsenceSpan[], eveMinutes = 0): DayTarget {
   const scheduled = schedule.dayMinutes[weekdayIndex(date)] ?? 0;
-  const holidayMinutes = Math.round(scheduled * Math.min(1, Math.max(0, holiday?.fraction ?? 0)));
+  const publicHoliday = Math.round(scheduled * Math.min(1, Math.max(0, holiday?.fraction ?? 0)));
+  // The eve of a holiday: minutes given on top (never more than the day has).
+  const eve = Math.min(Math.max(0, Math.round(eveMinutes)), scheduled - publicHoliday);
+  const holidayMinutes = publicHoliday + eve;
   const remaining = scheduled - holidayMinutes;
   let absence = 0;
   let absenceType: string | undefined;
+  let fromOvertime = false;
   for (const a of absences) {
     if (a.dateStart <= date && date <= a.dateEnd) {
       const minutes = a.halfDay ? Math.min(remaining, Math.round(scheduled / 2)) : remaining;
       if (minutes > absence) {
         absence = minutes;
         absenceType = a.type;
+        fromOvertime = a.fromOvertime === true;
       }
     }
   }
-  const day: DayTarget = { date, scheduled, holiday: holidayMinutes, absence, target: remaining - absence };
+  // An absence taken from overtime (compensation) is not credited: the day off uses up the overtime balance.
+  const day: DayTarget = { date, scheduled, holiday: holidayMinutes, absence, target: fromOvertime ? remaining : remaining - absence };
   if (absenceType !== undefined && absence > 0) day.absenceType = absenceType;
+  if (fromOvertime && absence > 0) day.fromOvertime = true;
+  if (eve > 0) day.holidayEve = eve;
   if (schedule.timeRecording === 'none') {
     day.target = 0;
     day.notRecorded = true;
@@ -396,13 +413,65 @@ export interface WorkTimeModel {
    * A day with an approved absence keeps the schedule's, so vacation and sickness are credited and debited as usual.
    */
   planned?: ReadonlyMap<string, number>;
+  /** The organization gives minutes off before its holidays (HolidayEves); none when unset. */
+  holidayEves?: HolidayEves;
+}
+
+/**
+ * Minutes an organization gives on the last working day before each holiday (Organization settings, e.g. one hour),
+ * in proportion to the person's workload; single holidays can be left out (`excluded`: a built-in holiday's key,
+ * an own day's date, `holidayEveId`). `holidays` reaches past the range, so an eve at its end finds its holiday.
+ */
+export interface HolidayEves {
+  minutes: number;
+  excluded: readonly string[];
+  holidays: ReadonlyMap<string, Holiday>;
+}
+
+/** How a holiday is named in `HolidayEves.excluded`: a built-in one by its key (every year), an own day by its date. */
+export function holidayEveId(h: Pick<Holiday, 'key' | 'date'>): string {
+  return h.key ?? h.date;
+}
+
+/** How far before a holiday its eve is looked for (a long weekend, a run of holidays). */
+const EVE_LOOKBACK_DAYS = 14;
+
+/**
+ * The minutes given per date in `[from, toExclusive)`: for each full holiday not left out, the last day before it the
+ * person works (by their schedule; full holidays are skipped, so Thursday before Good Friday is the eve of Easter
+ * too, once); a day that is itself partly a holiday (24 December afternoon) gets nothing more.
+ */
+export function holidayEveMinutes(from: string, toExclusive: string, model: Pick<WorkTimeModel, 'schedules' | 'fallback' | 'holidayEves'>): Map<string, number> {
+  const out = new Map<string, number>();
+  const eves = model.holidayEves;
+  if (!eves || eves.minutes <= 0) return out;
+  for (const h of eves.holidays.values()) {
+    // Only a full holiday has an eve: half a holiday (24 December afternoon) gives nothing the day before.
+    if (h.fraction < 1 || eves.excluded.includes(holidayEveId(h))) continue;
+    let d = addDays(h.date, -1);
+    for (let i = 0; i < EVE_LOOKBACK_DAYS && d >= addDays(from, -EVE_LOOKBACK_DAYS); i++, d = addDays(d, -1)) {
+      // A holiday on the way: a full one is skipped; half a one (24 December) ends the search for everyone, whether
+      // or not they work that day, so nobody gets the hour on the 23rd.
+      const other = eves.holidays.get(d);
+      if (other && other.fraction >= 1) continue;
+      if (other) break;
+      const schedule = scheduleOn(d, model.schedules, model.fallback);
+      if ((schedule.dayMinutes[weekdayIndex(d)] ?? 0) <= 0) continue;
+      if (d >= from && d < toExclusive) {
+        out.set(d, Math.max(out.get(d) ?? 0, Math.round((eves.minutes * schedule.workloadPercent) / 100)));
+      }
+      break;
+    }
+  }
+  return out;
 }
 
 /** Day targets for `[from, toExclusive)`. */
 export function dayTargets(from: string, toExclusive: string, model: WorkTimeModel): DayTarget[] {
+  const eves = holidayEveMinutes(from, toExclusive, model);
   return datesBetween(from, toExclusive).map((d) => {
     const schedule = scheduleOn(d, model.schedules, model.fallback);
-    const day = dayTarget(d, schedule, model.holidays.get(d), model.absences);
+    const day = dayTarget(d, schedule, model.holidays.get(d), model.absences, eves.get(d) ?? 0);
     const planned = model.planned?.get(d);
     if (planned === undefined || day.absence > 0 || model.absences.some((a) => a.dateStart <= d && d <= a.dateEnd)) return day;
     const minutes = Math.max(0, Math.round(planned));

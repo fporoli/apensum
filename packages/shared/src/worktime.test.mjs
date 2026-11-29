@@ -22,6 +22,8 @@ import {
   nextMonth,
   roundDays,
   summarizeDays,
+  holidayEveMinutes,
+  holidayEveId,
   vacationEntitlement,
   projectTimeWithinAttendance,
   scheduleOn,
@@ -269,4 +271,50 @@ test('date helpers: across months, leap days, years and centuries, both ways', (
   assert.deepEqual(datesBetween('2026-05-01', '2026-05-01'), []);
   assert.deepEqual(datesBetween('2026-05-02', '2026-05-01'), []);
   assert.equal(datesBetween('2026-01-01', '2027-01-01').length, 365);
+});
+
+test('an absence taken from overtime (compensation) keeps the target: the day off uses up overtime', () => {
+  const s = { validFrom: '2026-01-01', workloadPercent: 100, dayMinutes: [504, 504, 504, 504, 504, 0, 0] };
+  const comp = { dateStart: '2026-11-09', dateEnd: '2026-11-09', halfDay: false, type: 'compensation', fromOvertime: true };
+  assert.deepEqual(dayTarget('2026-11-09', s, undefined, [comp]), {
+    date: '2026-11-09', scheduled: 504, holiday: 0, absence: 504, absenceType: 'compensation', fromOvertime: true, target: 504,
+  });
+  // Half a day of compensation: still the whole target; vacation is credited as before.
+  assert.equal(dayTarget('2026-11-09', s, undefined, [{ ...comp, halfDay: true }]).target, 504);
+  assert.equal(dayTarget('2026-11-09', s, undefined, [{ ...comp, type: 'vacation', fromOvertime: undefined }]).target, 0);
+  // A holiday is still a holiday: only what is left of the day stays as target.
+  assert.equal(dayTarget('2026-11-09', s, { fraction: 0.5 }, [comp]).target, 252);
+  // The month: the compensation shows by its type and the delta falls by the day.
+  const summary = summarizeDays([dayTarget('2026-11-09', s, undefined, [comp])], new Map(), 2520);
+  assert.deepEqual([summary.absenceByType, summary.target, summary.delta, summary.vacationDays], [{ compensation: 504 }, 504, -504, 0]);
+});
+
+test('the eve of a holiday: minutes off on the last working day before it, by workload, holidays left out by id', () => {
+  const full = { validFrom: '2026-01-01', workloadPercent: 100, dayMinutes: [504, 504, 504, 504, 504, 0, 0] };
+  const part = { validFrom: '2026-01-01', workloadPercent: 60, dayMinutes: [504, 504, 504, 0, 0, 0, 0] }; // Mon-Wed
+  const holidays = new Map([
+    ['2026-04-03', { date: '2026-04-03', key: 'goodFriday', fraction: 1, source: 'canton' }],
+    ['2026-04-06', { date: '2026-04-06', key: 'easterMonday', fraction: 1, source: 'canton' }],
+    ['2026-12-24', { date: '2026-12-24', name: 'Heiligabend', fraction: 0.5, source: 'organization' }],
+    ['2026-12-25', { date: '2026-12-25', key: 'christmas', fraction: 1, source: 'canton' }],
+    ['2026-08-01', { date: '2026-08-01', key: 'nationalDay', fraction: 1, source: 'canton' }], // a Saturday
+  ]);
+  const model = (schedule, excluded = []) => ({ schedules: [schedule], fallback: schedule, holidays: new Map(), absences: [], holidayEves: { minutes: 60, excluded, holidays } });
+  const eves = (schedule, excluded) => Object.fromEntries(holidayEveMinutes('2026-01-01', '2027-01-01', model(schedule, excluded)));
+  // Easter: Thursday before Good Friday, once (Easter Monday's eve is the same Thursday); Christmas: none, the 24th is
+  // half a holiday itself, and half a holiday has no eve of its own (nothing on the 23rd); 1 August on a Saturday: the
+  // Friday before.
+  assert.deepEqual(eves(full), { '2026-04-02': 60, '2026-07-31': 60 });
+  // A part-timer working Mon-Wed: the Wednesday before, 60% of the hour; not for Christmas, though the half 24th is no
+  // working day of theirs: half a holiday before it ends the search for everyone.
+  assert.deepEqual(eves(part), { '2026-04-01': 36, '2026-07-29': 36 });
+  // Left out: the built-in by its key; Easter Monday still has its eve.
+  assert.deepEqual(eves(full, ['goodFriday', 'nationalDay']), { '2026-04-02': 60 });
+  assert.equal(holidayEveId({ key: 'christmas', date: '2026-12-25' }), 'christmas');
+  assert.equal(holidayEveId({ date: '2026-12-24' }), '2026-12-24');
+  // In the day target: the eve counts as holiday minutes; a range ending on the eve still finds its holiday.
+  const [thursday] = dayTargets('2026-04-02', '2026-04-03', model(full));
+  assert.deepEqual([thursday.holiday, thursday.holidayEve, thursday.target], [60, 60, 444]);
+  // None given: nothing changes.
+  assert.equal(dayTargets('2026-04-02', '2026-04-03', { ...model(full), holidayEves: undefined })[0].target, 504);
 });
