@@ -86,14 +86,17 @@ export class OperatorController {
     return { ok: true, organizations: rows.rows, modules: licensableModules() };
   }
 
-  /** Grants or changes a license (through the day given, or open-ended). */
+  /** Grants or changes a license (through the day given, or open-ended); `*` grants every licensable module at once. */
   @Put('organizations/:orgId/licenses/:moduleId')
   async grant(@Param('orgId') orgId: string, @Param('moduleId') moduleId: string, @Body() body: unknown, @Req() req: AuthenticatedRequest) {
     const db = this.dbService.getDb();
     if (!db) return { ok: true, offline: true };
     const operatorId = await this.operator(db, req);
     if (!operatorId) return { ok: false, error: 'forbidden' };
-    if (!licensableModules().some((m) => m.id === moduleId)) return { ok: false, error: 'unknown-module' };
+    const all = moduleId === '*';
+    if (!all && !licensableModules().some((m) => m.id === moduleId)) return { ok: false, error: 'unknown-module' };
+    const moduleIds = all ? licensableModules().map((m) => m.id) : [moduleId];
+    if (!moduleIds.length) return { ok: false, error: 'unknown-module' };
     const input = parseLicenseBody(body);
     if (!input.ok) return input;
     if (!UUID.test(orgId) || orgId === OPERATOR_ORG_ID) return { ok: false, error: 'unknown-organization' };
@@ -102,7 +105,8 @@ export class OperatorController {
     // One statement, so there is no license change without its audit entry.
     await db.execute(sql`
       WITH changed AS (
-        INSERT INTO organization_licenses (organization_id, module_id, valid_until) VALUES (${orgId}::uuid, ${moduleId}::text, ${input.validUntil}::date)
+        INSERT INTO organization_licenses (organization_id, module_id, valid_until)
+        SELECT ${orgId}::uuid, m, ${input.validUntil}::date FROM unnest(${`{${moduleIds.join(',')}}`}::text[]) AS m
         ON CONFLICT (organization_id, module_id) DO UPDATE SET valid_until = EXCLUDED.valid_until
         WHERE organization_licenses.valid_until IS DISTINCT FROM EXCLUDED.valid_until
         RETURNING organization_id, module_id, valid_until

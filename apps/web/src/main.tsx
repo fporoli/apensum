@@ -1,6 +1,16 @@
 import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { CssBaseline, ThemeProvider } from '@mui/material';
+// The typefaces an organization may pick (Admin settings -> Branding, theme.ts FONT_STACKS), served from the app's
+// origin (CSP font-src 'self'); the browser loads a file only when the chosen font needs it. Latin covers de/fr/it/en.
+import '@fontsource/lato/latin-400.css';
+import '@fontsource/lato/latin-700.css';
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-600.css';
+import '@fontsource/inter/latin-700.css';
+import '@fontsource/source-sans-3/latin-400.css';
+import '@fontsource/source-sans-3/latin-600.css';
+import '@fontsource/source-sans-3/latin-700.css';
 import App from './App';
 import DemoResetNotice from './DemoResetNotice';
 import UpdateNotice from './UpdateNotice';

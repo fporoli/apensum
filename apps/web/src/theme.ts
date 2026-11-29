@@ -1,6 +1,15 @@
 import { createContext, useContext } from 'react';
 import { alpha, createTheme, darken } from '@mui/material';
-import { contrastTextColor, isDarkColor, type OrgBranding } from '@worktime3/shared/branding';
+import { contrastTextColor, isDarkColor, type BrandingFont, type OrgBranding } from '@worktime3/shared/branding';
+
+const SYSTEM_FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+/** The CSS font stack of each typeface an organization may pick (the files are bundled, main.tsx). */
+export const FONT_STACKS: Record<BrandingFont, string> = {
+  system: SYSTEM_FONT,
+  lato: `Lato, ${SYSTEM_FONT}`,
+  inter: `Inter, ${SYSTEM_FONT}`,
+  'source-sans': `"Source Sans 3", ${SYSTEM_FONT}`,
+};
 
 export type ThemeMode = 'light' | 'dark';
 
@@ -61,7 +70,7 @@ export function createAppTheme(mode: ThemeMode = 'light', branding: OrgBranding 
       borderRadius: 6,
     },
     typography: {
-      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+      fontFamily: FONT_STACKS[branding.font ?? 'system'],
       h4: { fontWeight: 700, letterSpacing: '-0.02em' },
       h5: { fontWeight: 600, letterSpacing: '-0.02em' },
       h6: { fontWeight: 600, letterSpacing: '-0.015em' },

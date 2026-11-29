@@ -220,6 +220,7 @@ function GrantDialog({ org, modules, authHeaders, moduleName, onClose }: {
         <Stack spacing={2} sx={{ pt: 1 }}>
           {error && <Alert severity="error">{error}</Alert>}
           <TextField select label={t('superAdmin.module')} value={moduleId} onChange={(e) => setModuleId(e.target.value)}>
+            <MenuItem value="*" sx={{ fontWeight: 600 }}>{t('superAdmin.allModules', { count: String(modules.length) })}</MenuItem>
             {modules.map((m) => <MenuItem key={m.id} value={m.id}>{moduleName(m.id)}</MenuItem>)}
           </TextField>
           <DatePicker

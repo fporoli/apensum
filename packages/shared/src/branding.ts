@@ -16,9 +16,16 @@ export interface OrgBranding {
   logo?: string;
   /** The colorful look: colored icons in the navigation and an icon on the buttons (off by default). */
   colorful?: boolean;
+  /** The app's typeface (BRANDING_FONTS; none: the system's). Self-hosted fonts, bundled with the web app. */
+  font?: BrandingFont;
 }
 
 export const BRANDING_COLOR_KEYS = ['headerColor', 'backgroundColor', 'sidebarColor'] as const;
+
+/** The typefaces an organization may pick: the system's (default), Lato, Inter, Source Sans 3. */
+export const BRANDING_FONTS = ['system', 'lato', 'inter', 'source-sans'] as const;
+export type BrandingFont = (typeof BRANDING_FONTS)[number];
+const isFont = (v: unknown): v is BrandingFont => (BRANDING_FONTS as readonly unknown[]).includes(v);
 export type BrandingColorKey = (typeof BRANDING_COLOR_KEYS)[number];
 
 /**
@@ -49,6 +56,7 @@ export function parseBranding(raw: unknown): OrgBranding {
   for (const key of BRANDING_COLOR_KEYS) if (isHexColor(r[key])) out[key] = (r[key] as string).toLowerCase();
   if (isLogoDataUrl(r.logo) && r.logo.length <= MAX_LOGO_DATA_URL_LENGTH) out.logo = r.logo;
   if (r.colorful === true) out.colorful = true;
+  if (isFont(r.font) && r.font !== 'system') out.font = r.font;
   return out;
 }
 
@@ -76,6 +84,9 @@ export function validateBranding(input: unknown): BrandingResult {
   const colorful = r.colorful;
   if (colorful !== undefined && colorful !== null && typeof colorful !== 'boolean') return { ok: false, error: 'invalid-style' };
   if (colorful === true) branding.colorful = true;
+  const font = r.font;
+  if (font !== undefined && font !== null && font !== '' && !isFont(font)) return { ok: false, error: 'invalid-style' };
+  if (isFont(font) && font !== 'system') branding.font = font;
   return { ok: true, branding };
 }
 

@@ -144,6 +144,7 @@ docker exec apensum-<env>-api node apps/api/dist/cli/operator.js operators revok
 
 An owner has to be an active member.\
 A license runs through the day given; without one the module is off and its data stays, and the organization's admin switches a licensed module on.\
+On Super Admin -> Licenses, "All modules" grants every licensable module of the instance at once, through the same day (`PUT operator/organizations/:orgId/licenses/*`, one audit entry per module).\
 Every change is in the organization's audit log.
 
 The operators (superusers) are the active members of one fixed organization, "Apensum Admin" (`OPERATOR_ORG_ID` in `packages/shared/src/operator.ts`, changelog 098).\

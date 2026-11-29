@@ -1,19 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Box, FormControlLabel, IconButton, Switch, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, FormControlLabel, IconButton, MenuItem, Switch, TextField, Tooltip, Typography } from '@mui/material';
 import { Button } from './Button';
 import { darken } from '@mui/material/styles';
 import {
   BRANDING_COLOR_KEYS,
+  BRANDING_FONTS,
   LOGO_MIME_TYPES,
   MAX_LOGO_DATA_URL_LENGTH,
   contrastTextColor,
   isDarkColor,
   validateBranding,
   type BrandingColorKey,
+  type BrandingFont,
   type OrgBranding,
 } from '@worktime3/shared/branding';
 import { useT } from './i18n';
-import { DEFAULT_BRANDING_COLORS, useBranding } from './theme';
+import { DEFAULT_BRANDING_COLORS, FONT_STACKS, useBranding } from './theme';
 import { ApensumMark } from './ApensumMark';
 import { CloseIcon, DashboardIcon, SaveIcon, TimerIcon, BeachAccessIcon } from './icons';
 import { ACTION_COLORS, navColor } from './colorful';
@@ -257,6 +259,21 @@ export default function BrandingSettings({ orgId, authHeaders }: BrandingSetting
               slotProps={{ typography: { variant: 'body2', sx: { fontWeight: 600 } } }}
             />
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{t('branding.colorfulHelper')}</Typography>
+          </Box>
+
+          <Box>
+            <TextField select size="small" label={t('branding.font')} value={draft.font ?? 'system'} sx={{ minWidth: 240 }}
+              helperText={t('branding.fontHelper')}
+              onChange={(e) => {
+                setSuccess(null);
+                const font = e.target.value as BrandingFont;
+                setDraft(({ font: _f, ...rest }) => (font === 'system' ? rest : { ...rest, font }));
+              }}>
+              {BRANDING_FONTS.map((f) => (
+                <MenuItem key={f} value={f} sx={{ fontFamily: FONT_STACKS[f] }}>{t(`branding.font.${f}`)}</MenuItem>
+              ))}
+            </TextField>
+            <Typography variant="body2" sx={{ mt: 1, fontFamily: FONT_STACKS[draft.font ?? 'system'] }}>{t('branding.fontSample')}</Typography>
           </Box>
         </Box>
 

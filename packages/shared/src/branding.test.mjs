@@ -60,3 +60,11 @@ test('the colorful look: on only when true, anything else refused or dropped', (
   assert.deepEqual(parseBranding({ colorful: true, headerColor: '#112233' }), { headerColor: '#112233', colorful: true });
   assert.deepEqual(parseBranding({ colorful: 'true' }), {});
 });
+
+test('a typeface from the list; the system one is the default and not stored', () => {
+  assert.deepEqual(validateBranding({ font: 'lato' }), { ok: true, branding: { font: 'lato' } });
+  assert.deepEqual(validateBranding({ font: 'system' }), { ok: true, branding: {} });
+  assert.deepEqual(validateBranding({ font: 'Comic Sans' }), { ok: false, error: 'invalid-style' });
+  assert.deepEqual(parseBranding({ font: 'inter' }), { font: 'inter' });
+  assert.deepEqual(parseBranding({ font: 'nope' }), {});
+});
