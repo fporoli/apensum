@@ -311,43 +311,6 @@ export const subprojects = pgTable("subprojects", {
 	check("subprojects_customer_reference_check", sql`(customer_reference IS NULL) OR (char_length(customer_reference) <= 70)`),
 ]);
 
-export const support_conversations = pgTable("support_conversations", {
-	id: uuid().default(sql`uuid_generate_v4()`).primaryKey().notNull(),
-	channel: text().notNull(),
-	token_hash: text(),
-	user_id: uuid(),
-	organization_id: uuid(),
-	name: text().notNull(),
-	email: text().notNull(),
-	phone: text(),
-	lang: text().notNull(),
-	transcript: jsonb().default([]).notNull(),
-	status: text().default('open').notNull(),
-	created_at: timestamp({ withTimezone: true, mode: 'string' }).notNull(),
-	last_message_at: timestamp({ withTimezone: true, mode: 'string' }).notNull(),
-	operator_read_at: timestamp({ withTimezone: true, mode: 'string' }),
-	requester_read_at: timestamp({ withTimezone: true, mode: 'string' }),
-	requester_seen_at: timestamp({ withTimezone: true, mode: 'string' }),
-}, (table) => [
-	index("idx_support_conversations_last").using("btree", table.last_message_at.asc().nullsLast()),
-	index("idx_support_conversations_user").using("btree", table.user_id.asc().nullsLast(), table.last_message_at.asc().nullsLast()),
-	foreignKey({
-			columns: [table.organization_id],
-			foreignColumns: [organizations.id],
-			name: "support_conversations_organization_id_fkey"
-		}).onDelete("cascade"),
-	foreignKey({
-			columns: [table.user_id],
-			foreignColumns: [users.id],
-			name: "support_conversations_user_id_fkey"
-		}).onDelete("cascade"),
-	unique("support_conversations_token_hash_key").on(table.token_hash),
-	check("support_conversations_channel_check", sql`channel = ANY (ARRAY['website'::text, 'assistant'::text])`),
-	check("support_conversations_check", sql`(channel = 'website'::text) = (token_hash IS NOT NULL)`),
-	check("support_conversations_check1", sql`(channel = 'assistant'::text) = (user_id IS NOT NULL)`),
-	check("support_conversations_status_check", sql`status = ANY (ARRAY['open'::text, 'closed'::text])`),
-]);
-
 export const organization_invitations = pgTable("organization_invitations", {
 	id: uuid().default(sql`uuid_generate_v4()`).primaryKey().notNull(),
 	organization_id: uuid().notNull(),
@@ -1374,6 +1337,43 @@ export const flows = pgTable("flows", {
 	check("chk_flows_target", sql`((target_kind = 'manager'::text) AND (target_department_id IS NULL)) OR ((target_kind = 'department'::text) AND (target_department_id IS NOT NULL)) OR ((target_kind = 'workflow'::text) AND (target_department_id IS NULL)) OR ((target_kind = 'person'::text) AND (target_department_id IS NULL) AND (about_user_id IS NOT NULL))`),
 ]);
 
+export const support_conversations = pgTable("support_conversations", {
+	id: uuid().default(sql`uuid_generate_v4()`).primaryKey().notNull(),
+	channel: text().notNull(),
+	token_hash: text(),
+	user_id: uuid(),
+	organization_id: uuid(),
+	name: text().notNull(),
+	email: text().notNull(),
+	phone: text(),
+	lang: text().notNull(),
+	transcript: jsonb().default([]).notNull(),
+	status: text().default('open').notNull(),
+	created_at: timestamp({ withTimezone: true, mode: 'string' }).notNull(),
+	last_message_at: timestamp({ withTimezone: true, mode: 'string' }).notNull(),
+	operator_read_at: timestamp({ withTimezone: true, mode: 'string' }),
+	requester_read_at: timestamp({ withTimezone: true, mode: 'string' }),
+	requester_seen_at: timestamp({ withTimezone: true, mode: 'string' }),
+}, (table) => [
+	index("idx_support_conversations_last").using("btree", table.last_message_at.asc().nullsLast()),
+	index("idx_support_conversations_user").using("btree", table.user_id.asc().nullsLast(), table.last_message_at.asc().nullsLast()),
+	foreignKey({
+			columns: [table.organization_id],
+			foreignColumns: [organizations.id],
+			name: "support_conversations_organization_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.user_id],
+			foreignColumns: [users.id],
+			name: "support_conversations_user_id_fkey"
+		}).onDelete("cascade"),
+	unique("support_conversations_token_hash_key").on(table.token_hash),
+	check("support_conversations_channel_check", sql`channel = ANY (ARRAY['website'::text, 'assistant'::text, 'order'::text])`),
+	check("support_conversations_check", sql`(channel = 'website'::text) = (token_hash IS NOT NULL)`),
+	check("support_conversations_check1", sql`(channel = ANY (ARRAY['assistant'::text, 'order'::text])) = (user_id IS NOT NULL)`),
+	check("support_conversations_status_check", sql`status = ANY (ARRAY['open'::text, 'closed'::text])`),
+]);
+
 export const ai_usage = pgTable("ai_usage", {
 	id: uuid().default(sql`uuid_generate_v4()`).primaryKey().notNull(),
 	organization_id: uuid().notNull(),
@@ -1767,6 +1767,26 @@ export const news_post_reads = pgTable("news_post_reads", {
 			name: "news_post_reads_user_id_fkey"
 		}).onDelete("cascade"),
 	primaryKey({ columns: [table.post_id, table.user_id], name: "news_post_reads_pkey"}),
+]);
+
+export const organization_module_trials = pgTable("organization_module_trials", {
+	organization_id: uuid().notNull(),
+	module_id: text().notNull(),
+	started_at: timestamp({ withTimezone: true, mode: 'string' }).notNull(),
+	started_by: uuid(),
+	trial_until: date().notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.organization_id],
+			foreignColumns: [organizations.id],
+			name: "organization_module_trials_organization_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.started_by],
+			foreignColumns: [users.id],
+			name: "organization_module_trials_started_by_fkey"
+		}).onDelete("set null"),
+	primaryKey({ columns: [table.organization_id, table.module_id], name: "organization_module_trials_pkey"}),
 ]);
 
 export const vault_object_escrow = pgTable("vault_object_escrow", {

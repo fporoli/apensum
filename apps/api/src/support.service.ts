@@ -30,7 +30,8 @@ export const SUPPORT_CONVERSATIONS_PER_HOUR = 3;
 export const SUPPORT_SEEN_MS = 90_000;
 const CLEANUP_MS = 60 * 60 * 1000;
 
-export type SupportChannel = 'website' | 'assistant';
+/** `order`: a license ordered on Organization settings -> Modules (141), from the signed-in person like `assistant`. */
+export type SupportChannel = 'website' | 'assistant' | 'order';
 export type SupportLang = 'de' | 'fr' | 'it' | 'en';
 
 export interface SupportMessage {
@@ -140,10 +141,10 @@ const OPERATOR_TEXT: Record<SupportLang, { started: string; wrote: string }> = {
   en: { started: 'Support: new question through {{channel}}', wrote: 'Support: new message' },
 };
 const CHANNEL_NAME: Record<SupportLang, Record<SupportChannel, string>> = {
-  de: { website: 'den Website-Chat', assistant: 'den Assistenten' },
-  fr: { website: 'le chat du site', assistant: 'l’assistant' },
-  it: { website: 'la chat del sito', assistant: 'l’assistente' },
-  en: { website: 'the website chat', assistant: 'the assistant' },
+  de: { website: 'den Website-Chat', assistant: 'den Assistenten', order: 'eine Bestellung' },
+  fr: { website: 'le chat du site', assistant: 'l’assistant', order: 'une commande' },
+  it: { website: 'la chat del sito', assistant: 'l’assistente', order: 'un ordine' },
+  en: { website: 'the website chat', assistant: 'the assistant', order: 'an order' },
 };
 
 /** The bell's title for an operator, in their language. */
@@ -244,8 +245,8 @@ export class SupportService implements OnModuleInit, OnModuleDestroy {
       .values({
         channel: input.channel,
         token_hash: secret?.hash ?? null,
-        user_id: input.channel === 'assistant' ? input.userId ?? null : null,
-        organization_id: input.channel === 'assistant' ? input.orgId ?? null : null,
+        user_id: input.channel !== 'website' ? input.userId ?? null : null,
+        organization_id: input.channel !== 'website' ? input.orgId ?? null : null,
         name: input.name,
         email: input.email,
         phone: input.phone || null,
@@ -303,7 +304,7 @@ export class SupportService implements OnModuleInit, OnModuleDestroy {
     )[0]?.body ?? null;
 
     let present: boolean;
-    if (c.channel === 'assistant' && c.user_id) {
+    if (c.channel !== 'website' && c.user_id) {
       present = this.gateway.isOnline(c.user_id);
       if (c.organization_id) {
         await this.notifications
@@ -461,7 +462,7 @@ export class SupportService implements OnModuleInit, OnModuleDestroy {
     this.notifications.changed(ops.map((o) => o.id), 'support_conversations', conversationId);
     // That someone wrote, not who or what: the push leaves Switzerland.
     void this.push({
-      title: started ? (channel === 'website' ? 'Website-Chat: Bitte um Rückmeldung' : 'Assistent: Bitte um Rückmeldung') : 'Support: neue Nachricht',
+      title: started ? (channel === 'website' ? 'Website-Chat: Bitte um Rückmeldung' : channel === 'order' ? 'Lizenz: neue Bestellung' : 'Assistent: Bitte um Rückmeldung') : 'Support: neue Nachricht',
       message: started ? 'Jemand möchte mit Apensum sprechen. Antworten auf der Operator-Seite (Support).' : 'Im Support-Gespräch kam eine neue Nachricht.',
       click: supportLink(conversationId),
       tags: ['speech_balloon'],

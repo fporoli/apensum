@@ -987,6 +987,11 @@ The HR and HR Plus plugins use different schemas (`hr` and `hrplus`), and their 
 - `support_conversations` (138): a question handed over to the operators, from the website's chatbot (`channel` `website`: `name`, `email`, `phone` typed in, `transcript` the chatbot conversation, `token_hash` the hash of the visitor's tab's token) or the assistant (`assistant`: `user_id`, `organization_id`); `status` open/closed, `last_message_at`, and when the operators and the person last read (`operator_read_at`, `requester_read_at`) and the chat last asked (`requester_seen_at`).\
   Deleted 30 days after the last message; real time.
 - `support_messages` (138): `author` requester or operator (`operator_user_id`), `body`, `created_at`.
+- A license ordered on Organization settings -> Modules is a conversation of `channel` `order` (141), from the signed-in person like `assistant`.
+
+## Module trials (1 table)
+
+- `organization_module_trials` (141): one 30-day trial per organization and licensed module, ever (`started_at`, `started_by`, `trial_until`); the trial's license itself is a row of `organization_licenses`.
 
 ## Not diagrammed
 

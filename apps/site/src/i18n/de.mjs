@@ -371,7 +371,7 @@ export default {
   'pricing.app.text': 'Die komplette App für Ihre Organisation.',
   'pricing.app.items': [
     'Alles in einer App: Präsenzzeit, Projektzeit, Absenzen, Saldi, Flows und Dokumente',
-    "Fachmodul Spesen aktuell kostenlos inklusive; Gutachten als Lizenzmodul auf Anfrage",
+    "Fachmodul Spesen als Lizenzmodul, zurzeit ohne Lizenzgebühr: 30 Tage selbst testen oder freischalten lassen; Gutachten als Lizenzmodul auf Anfrage",
     'Demnächst: Ihre eigene Subdomain, z. B. ihrefirma.apensum.ch',
     'Viersprachig (DE, FR, IT, EN) und Schweizer Lohnexporte (Abacus, Bexio)',
   ],
@@ -882,7 +882,7 @@ export default {
   // Licensed module pages (pages.mjs licensedModule: hr, hrplus, billing, whistle).
   'module.eyebrow': "Fachmodul von Apensum",
   'module.freeTitle': "Aktuell kostenlos",
-  'module.freeText': "{{name}} ist ein Lizenzmodul: Für Organisationen mit Apensum schalten wir es derzeit ohne Lizenzgebühr frei.",
+  'module.freeText': "{{name}} ist ein Lizenzmodul: Testen Sie es 30 Tage unter «Organisationseinstellungen» → «Module», oder bestellen Sie es dort; für Organisationen mit Apensum schalten wir es derzeit ohne Lizenzgebühr frei.",
   'module.glance': "Auf einen Blick",
   'slug.hr': "hr-prozesse",
   'nav.hr': "HR-Prozesse",

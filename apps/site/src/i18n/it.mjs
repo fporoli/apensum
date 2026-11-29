@@ -371,7 +371,7 @@ export default {
   'pricing.app.text': 'L’app completa per la vostra organizzazione.',
   'pricing.app.items': [
     'Tutto in un’app: presenza, ore progetto, assenze, saldi, flow e documenti',
-    "Modulo Spese attualmente incluso gratuitamente; Perizie come modulo su licenza, su richiesta",
+    "Modulo Spese su licenza, attualmente senza costi di licenza: lo provi da sé per 30 giorni o lo faccia attivare; Perizie come modulo su licenza, su richiesta",
     'Prossimamente: il vostro sottodominio, es. vostraditta.apensum.ch',
     'Quattro lingue (DE, FR, IT, EN) ed esportazioni paghe svizzere (Abacus, Bexio)',
   ],
@@ -882,7 +882,7 @@ export default {
   // Licensed module pages (pages.mjs licensedModule: hr, hrplus, billing, whistle).
   'module.eyebrow': "Modulo di Apensum",
   'module.freeTitle': "Attualmente gratuito",
-  'module.freeText': "{{name}} è un modulo con licenza: per le organizzazioni che usano Apensum lo attiviamo attualmente senza costi di licenza.",
+  'module.freeText': "{{name}} è un modulo con licenza: lo provi per 30 giorni in «Impostazioni organizzazione» → «Moduli», o lo ordini lì; per le organizzazioni che usano Apensum lo attiviamo attualmente senza costi di licenza.",
   'module.glance': "In breve",
   'slug.hr': "processi-hr",
   'nav.hr': "Processi HR",

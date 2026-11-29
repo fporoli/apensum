@@ -18,7 +18,7 @@ import { useApi } from './useApi';
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
 type AuthHeaders = () => Promise<Record<string, string>>;
-type Channel = 'website' | 'assistant';
+type Channel = 'website' | 'assistant' | 'order';
 
 interface ConversationItem {
   id: string;
@@ -74,7 +74,7 @@ export default function SupportInbox({ authHeaders }: { authHeaders: AuthHeaders
   };
 
   const conversations = list.data?.conversations ?? [];
-  const channel = (c: Channel) => t(c === 'website' ? 'superAdmin.support.website' : 'superAdmin.support.assistant');
+  const channel = (c: Channel) => t(c === 'website' ? 'superAdmin.support.website' : c === 'order' ? 'superAdmin.support.order' : 'superAdmin.support.assistant');
 
   return (
     <Stack spacing={2}>

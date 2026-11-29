@@ -372,7 +372,7 @@ export default {
   'pricing.app.text': 'L’application complète pour votre organisation.',
   'pricing.app.items': [
     'Tout dans une application\u00a0: présence, temps de projet, absences, soldes, flows et documents',
-    "Module Frais actuellement inclus gratuitement ; Expertises en module sous licence, sur demande",
+    "Module Frais sous licence, actuellement sans frais de licence : essayez-le vous-même 30 jours ou faites-le activer ; Expertises en module sous licence, sur demande",
     'Bientôt disponible\u00a0: votre propre sous-domaine, p. ex. votreentreprise.apensum.ch',
     'Quatre langues (DE, FR, IT, EN) et exports de paie suisses (Abacus, Bexio)',
   ],
@@ -883,7 +883,7 @@ export default {
   // Licensed module pages (pages.mjs licensedModule: hr, hrplus, billing, whistle).
   'module.eyebrow': "Module Apensum",
   'module.freeTitle': "Actuellement gratuit",
-  'module.freeText': "{{name}} est un module sous licence : pour les organisations qui utilisent Apensum, nous l’activons actuellement sans frais de licence.",
+  'module.freeText': "{{name}} est un module sous licence : essayez-le 30 jours sous « Paramètres de l’organisation » → « Modules », ou commandez-le là ; pour les organisations qui utilisent Apensum, nous l’activons actuellement sans frais de licence.",
   'module.glance': "En bref",
   'slug.hr': "processus-rh",
   'nav.hr': "Processus RH",

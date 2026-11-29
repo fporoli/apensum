@@ -13,6 +13,7 @@ import { AuditService } from './audit.service';
 import { VersionsService } from './versions.service';
 import { parseBranding, validateBranding, type OrgBranding } from '@worktime3/shared/branding';
 import { MODULES, licensedIn, resolveModules, validateModules } from '@worktime3/shared/modules';
+import { OPERATOR_ORG_ID } from '@worktime3/shared/operator';
 import {
   organizations,
   organization_memberships,
@@ -157,13 +158,17 @@ export class OrgsController {
   async getModules(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
     const catalogue = MODULES.map((m) => ({ id: m.id, caption: m.caption, defaultEnabled: m.defaultEnabled, licensed: m.licensed === true }));
     const db = this.db.getDb();
-    if (!db) return { ok: true, offline: true, modules: resolveModules(undefined), catalogue, licenses: {} };
+    if (!db) return { ok: true, offline: true, modules: resolveModules(undefined), catalogue, licenses: {}, trials: {}, canManage: false };
     const callerId = req.user ? await callerUserId(db, req.user) : null;
-    if (!callerId || !(await isOrgMember(db, id, callerId))) return { ok: true, modules: resolveModules(undefined), catalogue, licenses: {} };
+    if (!callerId || !(await isOrgMember(db, id, callerId))) return { ok: true, modules: resolveModules(undefined), catalogue, licenses: {}, trials: {}, canManage: false };
     const [org] = await db.select({ settings: organizations.settings }).from(organizations).where(eq(organizations.id, id));
     const settings = (org?.settings ?? {}) as Record<string, unknown>;
     const licenses = await validLicenses(db, id);
-    return { ok: true, modules: resolveModules(settings.modules, Object.keys(licenses)), catalogue, licenses };
+    // The trials taken (module-licenses.controller.ts, 141): module id -> their last day; one per module, ever.
+    const trialRows = (await db.execute(sql`SELECT module_id, trial_until::text AS until FROM organization_module_trials WHERE organization_id = ${id}::uuid`)).rows as { module_id: string; until: string }[];
+    const trials = Object.fromEntries(trialRows.map((r) => [r.module_id, r.until]));
+    const canManage = id !== OPERATOR_ORG_ID && (await can(db, id, callerId, 'nav.orgSettings', 'edit'));
+    return { ok: true, modules: resolveModules(settings.modules, Object.keys(licenses)), catalogue, licenses, trials, canManage };
   }
 
   /**

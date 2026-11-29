@@ -369,7 +369,7 @@ class DemoCompany {
     this.people.push(founder);
     // SQL: the licensed modules the demo shows (the operator's licences), and a set-up company's settings (its rules
     // written down as the defaults they are, so the setup checklist is done), as the demo seed has them.
-    for (const mod of ['billing', 'hr', 'hrplus', 'roster', 'whistle', 'cases']) {
+    for (const mod of ['billing', 'expenses', 'hr', 'hrplus', 'roster', 'whistle', 'cases']) {
       await this.q(`INSERT INTO organization_licenses (organization_id, module_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [this.org, mod]);
     }
     await this.q(`UPDATE organizations SET settings = COALESCE(settings, '{}'::jsonb) || $2::jsonb WHERE id = $1`, [this.org, JSON.stringify({

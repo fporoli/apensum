@@ -72,6 +72,7 @@ import { TimesheetsController } from './timesheets.controller';
 import { SiteContactController } from './site-contact.controller';
 import { SiteChatController } from './site-chat.controller';
 import { SupportController } from './support.controller';
+import { ModuleLicensesController } from './module-licenses.controller';
 import { SupportService } from './support.service';
 import { SiteNewsletterController } from './site-newsletter.controller';
 import { WorkflowsController } from './workflows.controller';
@@ -153,6 +154,7 @@ const plugins = loadApiPlugins();
     SiteContactController,
     SiteChatController,
     SupportController,
+    ModuleLicensesController,
     SiteNewsletterController,
     WorkflowsController, WorkflowConfigsController,
     StaticDataController,

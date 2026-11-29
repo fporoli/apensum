@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Chip, FormControlLabel, Switch, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Chip, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, FormControlLabel, Stack, Switch, TextField, Tooltip, Typography } from '@mui/material';
+import { Button } from './Button';
+import { apiRequest } from './apiRequest';
 import { useI18n } from './i18n';
 import { swissLocale } from './localeFormat';
 import { SectionPaper } from './SettingsSection';
@@ -18,6 +20,9 @@ interface ModuleEntry {
 /**
  * Organization settings -> Modules: optional feature areas (packages/shared/src/modules.ts).
  * Switching one off hides its pages and takes its permissions away for everyone in the organization.
+ * A licensed module shows its license (open, until a day, a trial until a day, none); whoever edits the settings
+ * tries one for 30 days once, or orders or renews its license, which goes to the operators as a support
+ * conversation answered in the assistant (module-licenses.controller.ts).
  */
 export default function ModuleSettings({
   orgId,
@@ -33,8 +38,15 @@ export default function ModuleSettings({
   const [modules, setModules] = useState<Record<string, boolean>>({});
   /** Valid licenses: module id -> last day, null = open-ended. */
   const [licenses, setLicenses] = useState<Record<string, string | null>>({});
+  /** Trials taken: module id -> their last day (one per module, ever). */
+  const [trials, setTrials] = useState<Record<string, string>>({});
+  const [canManage, setCanManage] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [ordering, setOrdering] = useState<ModuleEntry | null>(null);
+  const [note, setNote] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     (async () => {
@@ -44,11 +56,57 @@ export default function ModuleSettings({
         setCatalogue(Array.isArray(data?.catalogue) ? data.catalogue : []);
         setModules(data?.modules ?? {});
         setLicenses(data?.licenses ?? {});
+        setTrials(data?.trials ?? {});
+        setCanManage(data?.canManage === true);
       } catch {
         setError(t('common.cannotReachApi'));
       }
     })();
-  }, [orgId, authHeaders, t]);
+  }, [orgId, authHeaders, t, reloadKey]);
+
+  const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(swissLocale(locale));
+
+  async function startTrial(m: ModuleEntry) {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    const answer = await apiRequest<{ until: string }>(`${API}/organizations/${orgId}/modules/${m.id}/trial`, { method: 'POST', body: {}, headers: await authHeaders() });
+    setBusy(false);
+    if (!answer.ok) {
+      setError(t('modules.error', { error: errorText(t, answer) }));
+      return;
+    }
+    setNotice(t('modules.trial.started', { module: t(m.caption), date: day(answer.data.until) }));
+    setReloadKey((k) => k + 1);
+    onChanged?.();
+  }
+
+  async function sendOrder() {
+    if (!ordering) return;
+    setBusy(true);
+    setError(null);
+    const answer = await apiRequest(`${API}/organizations/${orgId}/modules/${ordering.id}/order`, { method: 'POST', body: { note }, headers: await authHeaders() });
+    setBusy(false);
+    if (!answer.ok) {
+      setError(t('modules.error', { error: errorText(t, answer) }));
+      return;
+    }
+    setNotice(t('modules.order.sent', { module: t(ordering.caption) }));
+    setOrdering(null);
+    setNote('');
+  }
+
+  /** A licensed module's state as a person reads it, and what they can do about it. */
+  const licenseState = (m: ModuleEntry) => {
+    const licensed = m.id in licenses;
+    const until = licenses[m.id] ?? null;
+    const trial = licensed && until !== null && trials[m.id] === until;
+    const label = !licensed
+      ? (m.id in trials ? t('modules.trial.ended', { date: day(trials[m.id]) }) : t('modules.licenseNone'))
+      : trial ? t('modules.trial.until', { date: day(until!) })
+        : until ? t('modules.licenseUntil', { date: day(until) }) : t('modules.licensed');
+    return { licensed, until, trial, label, canTry: !licensed && !(m.id in trials) };
+  };
 
   async function toggle(id: string, enabled: boolean) {
     setBusy(true);
@@ -76,7 +134,8 @@ export default function ModuleSettings({
   return (
     <SectionPaper title={t('modules.title')} subtitle={t('modules.subtitle')}>
       {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
-      {catalogue.map((m) => (
+      {notice && <Alert severity="success" onClose={() => setNotice(null)}>{notice}</Alert>}
+      {catalogue.map((m) => { const state = m.licensed ? licenseState(m) : null; return (
         <FormControlLabel
           key={m.id}
           sx={{ alignItems: 'flex-start', ml: 0, gap: 1 }}
@@ -96,24 +155,43 @@ export default function ModuleSettings({
                     <Chip
                       size="small"
                       variant="outlined"
-                      color={m.id in licenses ? 'success' : 'default'}
-                      label={
-                        !(m.id in licenses)
-                          ? t('modules.licenseNone')
-                          : licenses[m.id]
-                            ? t('modules.licenseUntil', { date: new Date(`${licenses[m.id]}T12:00:00`).toLocaleDateString(swissLocale(locale)) })
-                            : t('modules.licensed')
-                      }
+                      color={state?.trial ? 'info' : state?.licensed ? 'success' : 'default'}
+                      label={state?.label}
                       sx={{ ml: 1, height: 20 }}
                     />
                   </Tooltip>
                 )}
               </Typography>
               <Typography variant="caption" color="text.secondary">{t(`${m.caption}.description`)}</Typography>
+              {/* Try, order or renew: only a module without an open-ended license, for whoever edits the settings. */}
+              {state && canManage && (!state.licensed || state.until !== null) && (
+                <Stack direction="row" spacing={1} sx={{ mt: 0.75 }}>
+                  {state.canTry && (
+                    <Button size="small" variant="outlined" disabled={busy} onClick={(e) => { e.preventDefault(); void startTrial(m); }}>
+                      {t('modules.trial.start')}
+                    </Button>
+                  )}
+                  <Button size="small" variant={state.licensed ? 'outlined' : 'contained'} disabled={busy} onClick={(e) => { e.preventDefault(); setOrdering(m); }}>
+                    {state.licensed && !state.trial ? t('modules.order.renew') : t('modules.order.request')}
+                  </Button>
+                </Stack>
+              )}
             </Box>
           }
         />
-      ))}
+      ); })}
+      <Dialog open={ordering !== null} onClose={busy ? undefined : () => setOrdering(null)} fullWidth maxWidth="sm">
+        <DialogTitle>{ordering ? t('modules.order.title', { module: t(ordering.caption) }) : ''}</DialogTitle>
+        <DialogContent sx={{ display: 'grid', gap: 2, pt: '8px !important' }}>
+          <DialogContentText>{t('modules.order.intro')}</DialogContentText>
+          <TextField multiline minRows={3} maxRows={10} fullWidth label={t('modules.order.note')} value={note}
+            onChange={(e) => setNote(e.target.value)} inputProps={{ maxLength: 2000 }} disabled={busy} />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOrdering(null)} disabled={busy}>{t('modules.order.cancel')}</Button>
+          <Button variant="contained" onClick={() => void sendOrder()} disabled={busy}>{t('modules.order.send')}</Button>
+        </DialogActions>
+      </Dialog>
     </SectionPaper>
   );
 }
