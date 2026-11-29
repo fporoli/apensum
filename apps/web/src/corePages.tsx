@@ -348,7 +348,8 @@ export const CORE_PAGES: AppPage[] = [
     hash: '#/customers',
     object: 'nav.customers',
     allowedByRole: (r) => r.isAdmin || r.isBillingAdmin || r.canManage,
-    nav: { group: 'organization', parent: 'managementProjects', label: 'nav.customers', icon: <BusinessIcon fontSize="small" /> },
+    // In the Projects group (with project time, its report and the invoices): the customer overview is daily work.
+    nav: { group: 'projectTracking', label: 'nav.customers', icon: <BusinessIcon fontSize="small" /> },
     render: (c) => <Customers orgId={c.orgId} authHeaders={c.authHeaders} />,
   },
 
