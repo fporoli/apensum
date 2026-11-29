@@ -9,6 +9,7 @@ import * as bcrypt from 'bcryptjs';
 import { sql } from 'drizzle-orm';
 import type { Db } from './db.service';
 import { sqlNow, sqlToday } from './clock';
+import { avatarUrlFor } from './avatars';
 
 export interface DemoPerson {
   name: string;
@@ -19,6 +20,13 @@ export interface DemoPerson {
   department: string | null;
   /** The name of the person's manager (the latest assignment's), to switch to them faster. */
   manager: string | null;
+  /** The profile picture as a browser loads it (`withAvatarUrls`; stored, `users.avatar_url`, until then), else null. */
+  avatarUrl: string | null;
+}
+
+/** The people with their pictures as a browser loads them (an upload's public URL needs the API's address). */
+export function withAvatarUrls(people: DemoPerson[], apiRoot: string): DemoPerson[] {
+  return people.map((p) => ({ ...p, avatarUrl: avatarUrlFor(p.avatarUrl, apiRoot) }));
 }
 
 /** The password the demo seed gives an account: the address's local part. */
@@ -50,7 +58,7 @@ export async function demoPeopleOf(db: Db, organizationId: string, now = Date.no
   const hit = cache.get(organizationId);
   if (hit && now - hit.at < CACHE_MS) return hit.people;
   const result = await db.execute(sql`
-    SELECT u.email, coalesce(nullif(u.display_name, ''), u.email) AS name, i.password_hash, d.name AS department,
+    SELECT u.email, coalesce(nullif(u.display_name, ''), u.email) AS name, i.password_hash, d.name AS department, u.avatar_url,
            coalesce(nullif(mu.display_name, ''), mu.email) AS manager,
            coalesce((SELECT array_agg(r.name ORDER BY r.name) FROM membership_roles mr JOIN roles r ON r.id = mr.role_id
                      WHERE mr.membership_id = m.id), '{}') AS roles
@@ -72,7 +80,7 @@ export async function demoPeopleOf(db: Db, organizationId: string, now = Date.no
     const password = demoPassword(user);
     const hash = r.password_hash as string | null;
     if (!password || !hash || !(await bcrypt.compare(password, hash))) continue;
-    people.push({ name: String(r.name), user, password, roles: (r.roles as string[]) ?? [], department: (r.department as string | null) ?? null, manager: (r.manager as string | null) ?? null });
+    people.push({ name: String(r.name), user, password, roles: (r.roles as string[]) ?? [], department: (r.department as string | null) ?? null, manager: (r.manager as string | null) ?? null, avatarUrl: (r.avatar_url as string | null) ?? null });
   }
   // An empty answer (a demo reset in progress, the database still empty) is not kept: the next call asks again.
   if (people.length) cache.set(organizationId, { at: now, people });

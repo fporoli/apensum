@@ -13,7 +13,8 @@ import { invitationNeedsOwner, isOrgOwner, pickPrimaryRole } from './access';
 import { VersionsService } from './versions.service';
 import { NotificationsService } from './notifications.service';
 import { noticeRegistration } from './registration-notice';
-import { demoPeople } from './demo-switch';
+import { demoPeople, withAvatarUrls } from './demo-switch';
+import { publicApiRoot } from './news-newsletter';
 import {
   HourlyLimiter, LOGIN_FAILS_PER_ACCOUNT, LOGIN_FAILS_PER_ACCOUNT_AND_IP, LOGIN_FAILS_PER_IP, mintResetToken, passwordStamp, readResetToken,
   REGISTRATIONS_PER_IP, RESET_LIMIT_PER_EMAIL, RESET_LIMIT_PER_IP, resetLink, resetMail,
@@ -312,7 +313,7 @@ export class AuthController {
   /** Demo accounts for the login screen dropdown (seeded databases only; otherwise empty) and, on the demo instance, the people of the user menu's switcher (demo-switch.ts). */
   @Public()
   @Get('demo-accounts')
-  async demoAccounts() {
+  async demoAccounts(@Req() req?: { headers?: Record<string, string | string[] | undefined>; protocol?: string }) {
     const db = this.db.getDb();
     if (!db) return { ok: true, offline: true, accounts: [] };
     const [row] = await db
@@ -321,7 +322,7 @@ export class AuthController {
       .where(and(isNull(static_data.organization_id), eq(static_data.entity, 'login'), eq(static_data.enum_name, 'demo_accounts')))
       .limit(1);
     // The demo instance (DEMO_AUTO_LOGIN): the people to switch between, and whom to sign in as without a session.
-    const people = await demoPeople(db, process.env.DEMO_AUTO_LOGIN);
+    const people = withAvatarUrls(await demoPeople(db, process.env.DEMO_AUTO_LOGIN), publicApiRoot(req ?? { headers: {} }));
     return { ok: true, accounts: parseDemoAccounts(row?.values), people, autoLogin: people[0]?.user ?? null };
   }
 

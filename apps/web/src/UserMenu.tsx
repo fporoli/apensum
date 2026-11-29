@@ -249,7 +249,8 @@ export default function UserMenu({ session, authHeaders, currentOrgId, canDesign
             .filter((p) => p.user.toLowerCase() !== session.email.toLowerCase())
             .map((p) => (
               <Tooltip key={p.user} title={whoIs(p)} placement="left">
-                <MenuItem disabled={switching} onClick={() => void switchTo(p)} sx={{ py: 0.5 }}>
+                <MenuItem disabled={switching} onClick={() => void switchTo(p)} sx={{ py: 0.5, gap: 1.25 }}>
+                  <Avatar src={p.avatarUrl ?? undefined} alt="" sx={{ width: 24, height: 24, fontSize: 12 }}>{p.name.charAt(0).toUpperCase()}</Avatar>
                   <Typography variant="body2">{p.name}</Typography>
                 </MenuItem>
               </Tooltip>

@@ -7,7 +7,8 @@ import { clientIp } from './client-ip';
 import { DbService } from './db.service';
 import { DemoPoolService } from './demo-pool.service';
 import { demoDomain } from './demo-company';
-import { demoPeopleOf } from './demo-switch';
+import { demoPeopleOf, withAvatarUrls } from './demo-switch';
+import { publicApiRoot } from './news-newsletter';
 import { Public, type AuthenticatedRequest } from './jwt.guard';
 import { HourlyLimiter } from './password-reset';
 
@@ -70,7 +71,7 @@ export class DemoController {
     const demo = await this.demoOf(orgId, req);
     if (!demo) return { ok: true, people: [] };
     await this.pool.touch(orgId);
-    return { ok: true, name: demo.name, people: await demoPeopleOf(db, orgId) };
+    return { ok: true, name: demo.name, people: withAvatarUrls(await demoPeopleOf(db, orgId), publicApiRoot(req)) };
   }
 
   /** The seed's shared Acme (organization slug `acme`) and the account a visitor gets there, or null. */

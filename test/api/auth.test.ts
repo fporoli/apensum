@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { demoPassword, demoPeople } from '../../apps/api/src/demo-switch';
+import { demoPassword, demoPeople, withAvatarUrls } from '../../apps/api/src/demo-switch';
 import { ADMIN_ROLE_ID, HR_ROLE_ID, isValidEmail, isValidPassword, OWNER_ROLE_ID, parseDemoAccounts, registrationRoleIds, slugBase } from '../../apps/api/src/auth.controller';
 
 test('rejects malformed emails', () => {
@@ -54,4 +54,16 @@ test('demoPeople lists nobody without DEMO_AUTO_LOGIN', async () => {
   const db = { execute: async () => { throw new Error('no query expected'); } } as never;
   assert.deepEqual(await demoPeople(db, undefined), []);
   assert.deepEqual(await demoPeople(db, '  '), []);
+});
+
+test("the demo switcher gets each person's picture as a browser loads it", () => {
+  const person = { name: 'Alice A', user: 'alice@acme.com', password: 'alice', roles: [], department: null, manager: null };
+  const [upload, seeded, none] = withAvatarUrls([
+    { ...person, avatarUrl: 'doc:0b1c2d3e-4f50-4617-8899-aabbccddeeff' },
+    { ...person, avatarUrl: 'data:image/svg+xml,<svg/>' },
+    { ...person, avatarUrl: null },
+  ], 'https://apidemo.example/api/v1');
+  assert.equal(upload.avatarUrl, 'https://apidemo.example/api/v1/public/avatars/0b1c2d3e-4f50-4617-8899-aabbccddeeff');
+  assert.equal(seeded.avatarUrl, 'data:image/svg+xml,<svg/>');
+  assert.equal(none.avatarUrl, null);
 });

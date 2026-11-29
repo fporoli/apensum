@@ -20,6 +20,8 @@ export interface DemoPerson extends DemoAccount {
   department: string | null;
   /** The name of the person's manager, if any (shown when hovering, to switch to them faster). */
   manager?: string | null;
+  /** The person's profile picture (a URL the browser loads), else null: shown in the switcher. */
+  avatarUrl?: string | null;
 }
 
 export interface DemoAccounts {
