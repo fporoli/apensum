@@ -3,7 +3,6 @@ import { Alert, Box, Dialog, DialogActions, DialogContent, DialogContentText, Di
 import { Button } from './Button';
 import { LockIcon } from './icons';
 import { useI18n } from './i18n';
-import { loadSession } from './Login';
 import {
   KeyringError,
   WrongPassphraseError,
@@ -27,6 +26,18 @@ export type VaultDialogMode = 'setUp' | 'unlock' | 'change';
  * the person's private key: every object key stays as it is, nothing is decrypted or encrypted again. The passphrase
  * never leaves the browser and cannot be recovered: the dialog says so before it is chosen.
  */
+/** The e-mail in a bearer token's payload (the API's session token), or null. Only read, never trusted for anything. */
+export function tokenEmail(authorization: string | undefined): string | null {
+  const payload = authorization?.replace(/^Bearer\s+/i, '').split('.')[1];
+  if (!payload) return null;
+  try {
+    const json = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(payload.length / 4) * 4, '=')));
+    return typeof json?.email === 'string' ? json.email : null;
+  } catch {
+    return null;
+  }
+}
+
 export function VaultDialog({ orgId, authHeaders, mode, onClose }: { orgId: string; authHeaders: Headers; mode: VaultDialogMode | null; onClose: () => void }) {
   const { t } = useI18n();
   const [pass, setPass] = useState('');
@@ -44,9 +55,18 @@ export function VaultDialog({ orgId, authHeaders, mode, onClose }: { orgId: stri
 
   const creating = mode === 'setUp' || mode === 'change';
   // Non-production instances only (where the demo accounts are shown): the seeded passphrase of the signed-in person,
-  // `<name>-cases-demo` (the cases plugin's scripts/generate-demo-seed.mts), to unlock with one click.
-  const local = (loadSession()?.email ?? '').split('@')[0].toLowerCase();
-  const demoPass = SHOW_DEMO_HINTS && local ? `${local}-cases-demo` : null;
+  // `<name>-cases-demo` (the cases plugin's scripts/generate-demo-seed.mts), to unlock with one click. The person is
+  // the one this tab works as (its token), not the stored session, which another tab may have switched to someone else.
+  const [demoPass, setDemoPass] = useState<string | null>(null);
+  useEffect(() => {
+    if (!SHOW_DEMO_HINTS || mode !== 'unlock') return;
+    let cancelled = false;
+    void authHeaders().then((h) => {
+      const local = (tokenEmail(h.Authorization ?? h.authorization) ?? '').split('@')[0].toLowerCase();
+      if (!cancelled) setDemoPass(local ? `${local}-cases-demo` : null);
+    });
+    return () => { cancelled = true; };
+  }, [mode, authHeaders]);
   const unlockWith = async (passphrase: string) => {
     setError(null);
     setBusy(true);
