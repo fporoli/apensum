@@ -157,6 +157,7 @@
     <include file="139-absence-types-template.sql" relativeToChangelogFile="true"/>
     <include file="140-absence-no-overtime.sql" relativeToChangelogFile="true"/>
     <include file="141-module-trials.sql" relativeToChangelogFile="true"/>
+    <include file="142-license-reminders.sql" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>
 

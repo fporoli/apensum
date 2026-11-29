@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Req } from '@nestjs/common';
 import { keepingFeed, withoutFeed } from './membership-settings';
-import { validLicenses } from './licenses';
+import { lapsedLicenses, validLicenses } from './licenses';
 import { randomUUID } from 'node:crypto';
 import { alias } from 'drizzle-orm/pg-core';
 import { and, asc, eq, sql } from 'drizzle-orm';
@@ -12,7 +12,7 @@ import { isValidEmail } from './auth.controller';
 import { AuditService } from './audit.service';
 import { VersionsService } from './versions.service';
 import { parseBranding, validateBranding, type OrgBranding } from '@worktime3/shared/branding';
-import { MODULES, licensedIn, resolveModules, validateModules } from '@worktime3/shared/modules';
+import { MODULES, licensedIn, readOnlyModules, resolveModules, validateModules } from '@worktime3/shared/modules';
 import { OPERATOR_ORG_ID } from '@worktime3/shared/operator';
 import {
   organizations,
@@ -156,11 +156,11 @@ export class OrgsController {
    */
   @Get(':id/modules')
   async getModules(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
-    const catalogue = MODULES.map((m) => ({ id: m.id, caption: m.caption, defaultEnabled: m.defaultEnabled, licensed: m.licensed === true }));
+    const catalogue = MODULES.map((m) => ({ id: m.id, caption: m.caption, defaultEnabled: m.defaultEnabled, licensed: m.licensed === true, objects: m.objects }));
     const db = this.db.getDb();
-    if (!db) return { ok: true, offline: true, modules: resolveModules(undefined), catalogue, licenses: {}, trials: {}, canManage: false };
+    if (!db) return { ok: true, offline: true, modules: resolveModules(undefined), catalogue, licenses: {}, trials: {}, readOnly: [], canManage: false };
     const callerId = req.user ? await callerUserId(db, req.user) : null;
-    if (!callerId || !(await isOrgMember(db, id, callerId))) return { ok: true, modules: resolveModules(undefined), catalogue, licenses: {}, trials: {}, canManage: false };
+    if (!callerId || !(await isOrgMember(db, id, callerId))) return { ok: true, modules: resolveModules(undefined), catalogue, licenses: {}, trials: {}, readOnly: [], canManage: false };
     const [org] = await db.select({ settings: organizations.settings }).from(organizations).where(eq(organizations.id, id));
     const settings = (org?.settings ?? {}) as Record<string, unknown>;
     const licenses = await validLicenses(db, id);
@@ -168,7 +168,12 @@ export class OrgsController {
     const trialRows = (await db.execute(sql`SELECT module_id, trial_until::text AS until FROM organization_module_trials WHERE organization_id = ${id}::uuid`)).rows as { module_id: string; until: string }[];
     const trials = Object.fromEntries(trialRows.map((r) => [r.module_id, r.until]));
     const canManage = id !== OPERATOR_ORG_ID && (await can(db, id, callerId, 'nav.orgSettings', 'edit'));
-    return { ok: true, modules: resolveModules(settings.modules, Object.keys(licenses)), catalogue, licenses, trials, canManage };
+    // A module whose license ended stays on, read only (readOnlyModules), until it is ordered or switched off.
+    const lapsed = await lapsedLicenses(db, id);
+    return {
+      ok: true, modules: resolveModules(settings.modules, Object.keys(licenses), lapsed), catalogue, licenses, trials,
+      readOnly: readOnlyModules(settings.modules, Object.keys(licenses), lapsed), canManage,
+    };
   }
 
   /**
@@ -198,7 +203,8 @@ export class OrgsController {
     const logged = { settings: { modules } };
     void this.audit.record(id, callerId, 'organization.modules', 'organization', id, logged).catch(() => {});
     void this.versions.record('organizations', id, 'update_delta', callerId, logged).catch(() => {});
-    return { ok: true, modules: resolveModules(modules, licenses) };
+    const lapsed = await lapsedLicenses(db, id);
+    return { ok: true, modules: resolveModules(modules, licenses, lapsed), readOnly: readOnlyModules(modules, licenses, lapsed) };
   }
 
   @Patch(':id')

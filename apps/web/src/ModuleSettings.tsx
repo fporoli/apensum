@@ -38,6 +38,8 @@ export default function ModuleSettings({
   const [modules, setModules] = useState<Record<string, boolean>>({});
   /** Valid licenses: module id -> last day, null = open-ended. */
   const [licenses, setLicenses] = useState<Record<string, string | null>>({});
+  /** Licensed modules whose license ended: on, read only (until ordered or switched off). */
+  const [readOnly, setReadOnly] = useState<string[]>([]);
   /** Trials taken: module id -> their last day (one per module, ever). */
   const [trials, setTrials] = useState<Record<string, string>>({});
   const [canManage, setCanManage] = useState(false);
@@ -57,6 +59,7 @@ export default function ModuleSettings({
         setModules(data?.modules ?? {});
         setLicenses(data?.licenses ?? {});
         setTrials(data?.trials ?? {});
+        setReadOnly(Array.isArray(data?.readOnly) ? data.readOnly : []);
         setCanManage(data?.canManage === true);
       } catch {
         setError(t('common.cannotReachApi'));
@@ -102,7 +105,7 @@ export default function ModuleSettings({
     const until = licenses[m.id] ?? null;
     const trial = licensed && until !== null && trials[m.id] === until;
     const label = !licensed
-      ? (m.id in trials ? t('modules.trial.ended', { date: day(trials[m.id]) }) : t('modules.licenseNone'))
+      ? (readOnly.includes(m.id) ? t('modules.readOnly.chip') : m.id in trials ? t('modules.trial.ended', { date: day(trials[m.id]) }) : t('modules.licenseNone'))
       : trial ? t('modules.trial.until', { date: day(until!) })
         : until ? t('modules.licenseUntil', { date: day(until) }) : t('modules.licensed');
     return { licensed, until, trial, label, canTry: !licensed && !(m.id in trials) };
@@ -123,6 +126,7 @@ export default function ModuleSettings({
         return;
       }
       setModules(data.modules ?? {});
+      setReadOnly(Array.isArray(data.readOnly) ? data.readOnly : []);
       onChanged?.();
     } catch {
       setError(t('common.cannotReachApi'));
@@ -142,7 +146,8 @@ export default function ModuleSettings({
           control={
             <Switch
               checked={modules[m.id] ?? m.defaultEnabled}
-              disabled={busy || (m.licensed === true && !(m.id in licenses))}
+              // A licensed module without a license goes on only with one; one read only after its license ended can go off.
+              disabled={busy || (m.licensed === true && !(m.id in licenses) && !readOnly.includes(m.id))}
               onChange={(e) => void toggle(m.id, e.target.checked)}
             />
           }
@@ -155,7 +160,7 @@ export default function ModuleSettings({
                     <Chip
                       size="small"
                       variant="outlined"
-                      color={state?.trial ? 'info' : state?.licensed ? 'success' : 'default'}
+                      color={state?.trial ? 'info' : state?.licensed ? 'success' : readOnly.includes(m.id) ? 'warning' : 'default'}
                       label={state?.label}
                       sx={{ ml: 1, height: 20 }}
                     />
@@ -163,6 +168,9 @@ export default function ModuleSettings({
                 )}
               </Typography>
               <Typography variant="caption" color="text.secondary">{t(`${m.caption}.description`)}</Typography>
+              {readOnly.includes(m.id) && (
+                <Typography variant="caption" color="warning.main" sx={{ display: 'block' }}>{t('modules.readOnly.hint')}</Typography>
+              )}
               {/* Try, order or renew: only a module without an open-ended license, for whoever edits the settings. */}
               {state && canManage && (!state.licensed || state.until !== null) && (
                 <Stack direction="row" spacing={1} sx={{ mt: 0.75 }}>

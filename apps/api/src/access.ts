@@ -12,7 +12,7 @@ import {
   type Action,
   type Scope,
 } from '@worktime3/shared/permissions';
-import { resolveModules, withoutDisabledModules } from '@worktime3/shared/modules';
+import { readOnlyModules, resolveModules, withReadOnlyModules, withoutDisabledModules } from '@worktime3/shared/modules';
 import { OPERATOR_ORG_ID, OPERATOR_PERMISSION } from '@worktime3/shared/operator';
 import { sqlNow, sqlToday } from './clock';
 
@@ -476,7 +476,9 @@ async function loadPermissionIdsOf(db: Executor, organizationId: string, userId:
   const rows = await db.execute(
     sql`SELECT r.name, rp.permission_id, o.settings -> 'modules' AS modules,
           (SELECT jsonb_agg(l.module_id) FROM organization_licenses l
-            WHERE l.organization_id = o.id AND (l.valid_until IS NULL OR l.valid_until >= (now() AT TIME ZONE 'Europe/Zurich')::date)) AS licenses -- real time: licenses are contracts in real time
+            WHERE l.organization_id = o.id AND (l.valid_until IS NULL OR l.valid_until >= (now() AT TIME ZONE 'Europe/Zurich')::date)) AS licenses, -- real time: licenses are contracts in real time
+          (SELECT jsonb_agg(l.module_id) FROM organization_licenses l
+            WHERE l.organization_id = o.id AND l.valid_until < (now() AT TIME ZONE 'Europe/Zurich')::date) AS lapsed -- real time: licenses are contracts in real time
         FROM organization_memberships m
         JOIN organizations o ON o.id = m.organization_id
         JOIN membership_roles mr ON mr.membership_id = m.id
@@ -484,9 +486,12 @@ async function loadPermissionIdsOf(db: Executor, organizationId: string, userId:
         LEFT JOIN role_permissions rp ON rp.role_id = r.id
         WHERE m.organization_id = ${organizationId} AND m.user_id = ${userId} AND m.status = 'active'`,
   );
-  const list = rows.rows as { name: string; permission_id: string | null; modules?: unknown; licenses?: unknown }[];
-  // A module the organization switched off takes its navbar entries' permissions with it (modules.ts).
-  return withoutDisabledModules(mergePermissionRows(list), resolveModules(list[0]?.modules, list[0]?.licenses));
+  const list = rows.rows as { name: string; permission_id: string | null; modules?: unknown; licenses?: unknown; lapsed?: unknown }[];
+  // A module the organization switched off takes its navbar entries' permissions with it (modules.ts); one whose
+  // license ended keeps them for seeing only.
+  const first = list[0];
+  const ids = withoutDisabledModules(mergePermissionRows(list), resolveModules(first?.modules, first?.licenses, first?.lapsed));
+  return withReadOnlyModules(ids, readOnlyModules(first?.modules, first?.licenses, first?.lapsed));
 }
 
 /**

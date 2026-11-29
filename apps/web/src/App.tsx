@@ -39,6 +39,7 @@ import { formatDurationMinutes } from './localeFormat';
 import { PLUGIN_NAV_GROUPS, PLUGIN_NOTIFICATION_SECTIONS, PLUGIN_PAGES, PLUGIN_WORKFLOW_KINDS } from './plugins';
 import { ApensumMark } from './ApensumMark';
 import InstanceInfo from './InstanceInfo';
+import { ReadOnlyModuleNotice } from './ReadOnlyModuleNotice';
 import { ErrorBoundary } from './ErrorBoundary';
 import { VaultIndicator } from './VaultIndicator';
 import { lockKeyring } from './vaultKeyring';
@@ -418,6 +419,11 @@ export default function App() {
       if (n.organization_id !== currentOrgId && session?.memberships.some((m) => m.organizationId === n.organization_id)) setCurrentOrgId(n.organization_id);
       if (n.type === 'operator.support') navigate('superAdminSupport', `id=${n.source_table_uuid}`);
       else setAssistantOpen(true);
+    }
+    // A license ending soon (license-reminders.service.ts): Organization settings, where it is renewed.
+    else if (n.source_table === 'organization_licenses') {
+      if (n.organization_id !== currentOrgId && session?.memberships.some((m) => m.organizationId === n.organization_id)) setCurrentOrgId(n.organization_id);
+      navigate('orgSettings');
     }
     // Operators: a new registration (registration-notice.ts) opens the organizations under Super Admin.
     else if (n.source_table === 'organizations') navigate('superAdminLicenses');
@@ -980,6 +986,8 @@ export default function App() {
           <Container maxWidth="xl" sx={{ py: 3, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2 }}>
             {demoWelcome && <DemoWelcome name={demoWelcome} onClose={() => setDemoWelcome(null)} />}
             <DesignModeNotice />
+            {/* A licensed module whose license ended: its pages stay readable, nothing can be changed. */}
+            {currentPage && <ReadOnlyModuleNotice orgId={orgId} object={currentPage.object} authHeaders={authHeaders} version={permissionsVersion} />}
             {/* A page that crashes shows what happened instead of a white screen; the navigation stays. */}
             <ErrorBoundary resetKey={`${section}:${orgId ?? ''}`}>
               <Suspense fallback={<LinearProgress sx={{ my: 2 }} />}>

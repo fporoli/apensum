@@ -58,15 +58,31 @@ export type ModuleSettings = Record<string, boolean>;
  * Every module's state for an organization's `settings.modules` value (anything else = defaults).
  * `licenses`: the ids of its valid licenses; a licensed module without one is off, whatever is stored.
  */
-export function resolveModules(stored: unknown, licenses?: unknown): ModuleSettings {
+export function resolveModules(stored: unknown, licenses?: unknown, lapsed?: unknown): ModuleSettings {
   const chosen = stored && typeof stored === 'object' && !Array.isArray(stored) ? (stored as Record<string, unknown>) : {};
   const out: ModuleSettings = {};
   const held = Array.isArray(licenses) ? licenses : [];
+  const ended = Array.isArray(lapsed) ? lapsed : [];
   for (const m of MODULES) {
     const on = typeof chosen[m.id] === 'boolean' ? (chosen[m.id] as boolean) : m.defaultEnabled;
-    out[m.id] = on && (!m.licensed || held.includes(m.id));
+    // A module whose license ended stays on, read only (readOnlyModules), until it is ordered or switched off.
+    out[m.id] = on && (!m.licensed || held.includes(m.id) || ended.includes(m.id));
   }
   return out;
+}
+
+/**
+ * The licensed modules switched on whose license (or trial) ended (`lapsed`: a license row whose last day passed)
+ * and that hold no valid one: read only, so nothing entered is lost or hidden (withReadOnlyModules).
+ */
+export function readOnlyModules(stored: unknown, licenses?: unknown, lapsed?: unknown): string[] {
+  const chosen = stored && typeof stored === 'object' && !Array.isArray(stored) ? (stored as Record<string, unknown>) : {};
+  const held = Array.isArray(licenses) ? licenses : [];
+  const ended = Array.isArray(lapsed) ? lapsed : [];
+  return MODULES.filter((m) => {
+    const on = typeof chosen[m.id] === 'boolean' ? (chosen[m.id] as boolean) : m.defaultEnabled;
+    return on && m.licensed && !held.includes(m.id) && ended.includes(m.id);
+  }).map((m) => m.id);
 }
 
 /** Validates a modules patch: known ids with boolean values. */
@@ -90,6 +106,22 @@ export function licensedIn(patch: ModuleSettings): string[] {
 export function disabledObjects(modules: ModuleSettings): Set<string> {
   const out = new Set<string>();
   for (const m of MODULES) if (modules[m.id] === false) for (const o of m.objects) out.add(o);
+  return out;
+}
+
+/**
+ * `ids` with the read-only modules' objects seen only: every `edit` grant on them becomes `see` in its scope (so who
+ * edited still sees what they saw), every write refuses.
+ */
+export function withReadOnlyModules(ids: Set<string>, readOnly: readonly string[]): Set<string> {
+  if (readOnly.length === 0) return ids;
+  const objects = new Set(MODULES.filter((m) => readOnly.includes(m.id)).flatMap((m) => m.objects));
+  const out = new Set<string>();
+  for (const id of ids) {
+    const [object, action, scope] = id.split(':');
+    if (objects.has(object) && action === 'edit') out.add(`${object}:see:${scope}`);
+    else out.add(id);
+  }
   return out;
 }
 

@@ -73,6 +73,7 @@ import { SiteContactController } from './site-contact.controller';
 import { SiteChatController } from './site-chat.controller';
 import { SupportController } from './support.controller';
 import { ModuleLicensesController } from './module-licenses.controller';
+import { LicenseRemindersService } from './license-reminders.service';
 import { SupportService } from './support.service';
 import { SiteNewsletterController } from './site-newsletter.controller';
 import { WorkflowsController } from './workflows.controller';
@@ -217,6 +218,7 @@ const plugins = loadApiPlugins();
     NotificationsService,
     NotificationsGateway,
     SupportService,
+    LicenseRemindersService,
     BasicDataService,
     FieldsService,
     { provide: API_PLUGINS, useValue: plugins.plugins },

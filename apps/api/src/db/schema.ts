@@ -1711,19 +1711,6 @@ export const newsletter_deliveries = pgTable("newsletter_deliveries", {
 	primaryKey({ columns: [table.post_id, table.subscriber_id], name: "newsletter_deliveries_pkey"}),
 ]);
 
-export const organization_licenses = pgTable("organization_licenses", {
-	organization_id: uuid().notNull(),
-	module_id: text().notNull(),
-	valid_until: date(),
-}, (table) => [
-	foreignKey({
-			columns: [table.organization_id],
-			foreignColumns: [organizations.id],
-			name: "organization_licenses_organization_id_fkey"
-		}).onDelete("cascade"),
-	primaryKey({ columns: [table.organization_id, table.module_id], name: "organization_licenses_pkey"}),
-]);
-
 export const membership_roles = pgTable("membership_roles", {
 	membership_id: uuid().notNull(),
 	role_id: uuid().notNull(),
@@ -1767,6 +1754,20 @@ export const news_post_reads = pgTable("news_post_reads", {
 			name: "news_post_reads_user_id_fkey"
 		}).onDelete("cascade"),
 	primaryKey({ columns: [table.post_id, table.user_id], name: "news_post_reads_pkey"}),
+]);
+
+export const organization_licenses = pgTable("organization_licenses", {
+	organization_id: uuid().notNull(),
+	module_id: text().notNull(),
+	valid_until: date(),
+	reminded_for: date(),
+}, (table) => [
+	foreignKey({
+			columns: [table.organization_id],
+			foreignColumns: [organizations.id],
+			name: "organization_licenses_organization_id_fkey"
+		}).onDelete("cascade"),
+	primaryKey({ columns: [table.organization_id, table.module_id], name: "organization_licenses_pkey"}),
 ]);
 
 export const organization_module_trials = pgTable("organization_module_trials", {

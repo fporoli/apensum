@@ -42,3 +42,16 @@ test('a licensed module is off by default and named by licensedIn', () => {
     MODULES.splice(MODULES.findIndex((m) => m.id === 'paid'), 1);
   }
 });
+
+test('a licensed module whose license ended stays on, read only: its edit grants become see', async () => {
+  const { registerModule, resolveModules, readOnlyModules, withReadOnlyModules } = await import('./modules.ts');
+  registerModule({ id: 'lapsedtest', caption: 'modules.lapsedtest', defaultEnabled: false, objects: ['nav.lapsedtest'], licensed: true });
+  const stored = { lapsedtest: true };
+  assert.equal(resolveModules(stored, [], []).lapsedtest, false, 'never licensed: off');
+  assert.equal(resolveModules(stored, [], ['lapsedtest']).lapsedtest, true, 'ended: still on');
+  assert.deepEqual(readOnlyModules(stored, [], ['lapsedtest']), ['lapsedtest']);
+  assert.deepEqual(readOnlyModules(stored, ['lapsedtest'], []), [], 'licensed again: writable');
+  assert.deepEqual(readOnlyModules({ lapsedtest: false }, [], ['lapsedtest']), [], 'switched off: gone');
+  const ids = withReadOnlyModules(new Set(['nav.lapsedtest:edit:all', 'nav.lapsedtest:see:own', 'nav.time:edit:own']), ['lapsedtest']);
+  assert.deepEqual([...ids].sort(), ['nav.lapsedtest:see:all', 'nav.lapsedtest:see:own', 'nav.time:edit:own']);
+});
