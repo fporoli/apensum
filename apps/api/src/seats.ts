@@ -3,7 +3,7 @@ import { OPERATOR_ORG_ID } from '@worktime3/shared/operator';
 import type { Executor } from './access';
 
 /**
- * Seats on a hosted instance (docs/dev/FEATURES.md "Licenses"): with HOSTED_SEAT_LIMIT (e.g. 5, set on the operator's
+ * Seats on a hosted instance (docs/dev/FEATURES.md "Licenses"): with HOSTED_SEAT_LIMIT (2 on prod, set on the operator's
  * hosted production only) an organization is a free test up to that many active people; beyond it, it needs the
  * license `core` (the operator's, or a 30-day trial taken with one click on Organization settings -> Modules). Without
  * the variable (self-hosted, demo, test, dev) there is no limit. With more people than the limit and no valid `core`

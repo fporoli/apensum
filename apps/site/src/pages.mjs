@@ -792,13 +792,21 @@ export function pricing(ctx) {
   </div>
 </section>
 <section class="section tight">
-  <div class="wrap grid grid-2 plans">
+  <div class="wrap grid grid-3 plans">
     <article class="card plan plan-main">
       <h2 class="h3">${t('pricing.app.name')}</h2>
       <p class="muted">${t('pricing.app.text')}</p>
       <p class="price"><strong>CHF&nbsp;0</strong><span>${t('pricing.app.period')}</span></p>
+      <ul class="price-tiers">${t.list('pricing.app.tiers').map((x) => `<li>${x}</li>`).join('')}</ul>
       ${checklist(t.list('pricing.app.items'))}
       <a class="btn btn-primary" href="${ctx.demo}">${t('cta.demo')}${icon('arrow')}</a>
+    </article>
+    <article class="card plan">
+      <h2 class="h3">${t('pricing.self.name')}</h2>
+      <p class="muted">${t('pricing.self.text')}</p>
+      <p class="price"><strong>CHF&nbsp;0</strong><span>${t('pricing.self.period')}</span></p>
+      ${checklist(t.list('pricing.self.items'))}
+      <a class="btn btn-ghost" href="${ctx.link('opensource')}">${icon('code')}${t('pricing.self.cta')}</a>
     </article>
     <article class="card plan">
       <h2 class="h3">${t('pricing.custom.name')}</h2>
