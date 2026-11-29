@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Body, Controller, Get, Param, Post, Req } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import { callerUserId, isOrgMember } from './access';
@@ -5,6 +6,7 @@ import { issueSession } from './auth.controller';
 import { clientIp } from './client-ip';
 import { DbService } from './db.service';
 import { DemoPoolService } from './demo-pool.service';
+import { demoDomain } from './demo-company';
 import { demoPeopleOf } from './demo-switch';
 import { Public, type AuthenticatedRequest } from './jwt.guard';
 import { HourlyLimiter } from './password-reset';
@@ -68,10 +70,80 @@ export class DemoController {
     return { ok: true, name: demo.name, people: await demoPeopleOf(db, orgId) };
   }
 
+  /** The demo company of the caller (a member of it), or null. */
+  private async demoOf(orgId: string, req: AuthenticatedRequest): Promise<{ name: string; domain: string } | null> {
+    const db = this.db.getDb();
+    if (!db || !this.pool.enabled() || !/^[0-9a-f-]{36}$/i.test(orgId)) return null;
+    const userId = req.user ? await callerUserId(db, req.user) : null;
+    if (!userId || !(await isOrgMember(db, orgId, userId))) return null;
+    const [demo] = (await db.execute(sql`SELECT name FROM demo_companies WHERE organization_id = ${orgId}::uuid AND status = 'claimed'`)).rows as { name: string }[];
+    return demo ? { name: demo.name, domain: demoDomain(demo.name) } : null;
+  }
+
+  /**
+   * The Demo-Postfach: the mails the instance sent to the people of the caller's demo company (its Mailpit, read
+   * here, `MAILPIT_URL`), newest first. Only mails all of whose recipients are of this company: nobody sees another's.
+   */
+  @Get('organizations/:orgId/demo-mail')
+  async mails(@Param('orgId') orgId: string, @Req() req: AuthenticatedRequest) {
+    const demo = await this.demoOf(orgId, req);
+    if (!demo) return { ok: true, mails: [] };
+    const data = await mailpit(`search?query=${encodeURIComponent(`to:${demo.domain}`)}&limit=200`);
+    if (!data) return { ok: false, error: 'mailbox-unavailable' };
+    const mine = (data.messages ?? []).filter((m: MailpitSummary) => isOurs(m, demo.domain));
+    return {
+      ok: true,
+      mails: mine.map((m: MailpitSummary) => ({
+        id: m.ID, from: m.From?.Name || m.From?.Address || '', to: (m.To ?? []).map((t) => t.Address), subject: m.Subject, at: m.Created, snippet: m.Snippet,
+      })),
+    };
+  }
+
+  /** One mail of the caller's demo company: its text (the HTML version reduced to text when there is none). */
+  @Get('organizations/:orgId/demo-mail/:id')
+  async mail(@Param('orgId') orgId: string, @Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    const demo = await this.demoOf(orgId, req);
+    if (!demo || !/^[A-Za-z0-9]{6,40}$/.test(id)) return { ok: false, error: 'not-found' };
+    const m = await mailpit(`message/${id}`);
+    if (!m || !isOurs(m, demo.domain)) return { ok: false, error: 'not-found' };
+    const text = (m.Text as string | undefined)?.trim() || htmlToText(String(m.HTML ?? ''));
+    return { ok: true, mail: { id: m.ID, from: m.From?.Name || m.From?.Address || '', to: (m.To ?? []).map((t: { Address: string }) => t.Address), subject: m.Subject, at: m.Date ?? m.Created, text } };
+  }
+
   private async signIn(company: { name: string; organizationId: string; email: string }) {
     const db = this.db.getDb()!;
     const [user] = (await db.execute(sql`SELECT id, email, display_name FROM users WHERE email = ${company.email} AND status = 'active'`)).rows as { id: string; email: string; display_name: string }[];
     if (!user) return { ok: false, error: 'demo-unknown' };
     return { ok: true, demoName: company.name, ...(await issueSession(db, user)) };
   }
+}
+
+interface MailpitSummary { ID: string; From?: { Name?: string; Address?: string }; To?: { Address: string }[]; Subject: string; Created: string; Snippet?: string }
+
+/** The instance's Mailpit API (`MAILPIT_URL`, e.g. http://apensum-demo-mailpit:8025), or null when it does not answer. */
+async function mailpit(path: string): Promise<any> {
+  const base = (process.env.MAILPIT_URL ?? 'http://localhost:8025').replace(/\/$/, '');
+  try {
+    const res = await fetch(`${base}/api/v1/${path}`, { signal: AbortSignal.timeout(5000) });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Whether every recipient of a mail is a person of this demo company. */
+function isOurs(m: { To?: { Address: string }[]; Cc?: { Address: string }[] }, domain: string): boolean {
+  const to = [...(m.To ?? []), ...(m.Cc ?? [])].map((t) => t.Address.toLowerCase());
+  return to.length > 0 && to.every((a) => a.endsWith(`@${domain}`));
+}
+
+/** An HTML mail as plain text (tags and scripts dropped, entities of the common kind decoded). */
+export function htmlToText(html: string): string {
+  return html
+    .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<br\s*\/?>(?!\n)/gi, '\n').replace(/<\/(p|div|tr|h[1-6]|li)>/gi, '\n')
+    .replace(/<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, '$2 ($1)')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/\n{3,}/g, '\n\n').trim();
 }

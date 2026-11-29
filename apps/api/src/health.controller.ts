@@ -15,6 +15,8 @@ export const STARTED_AT = new Date(Date.now() - process.uptime() * 1000).toISOSt
  * whole hours that divide a day, else none.
  */
 export function demoResetEveryHours(env: NodeJS.ProcessEnv = process.env): number | null {
+  // With demo companies of their own (DEMO_POOL) the instance never starts over (infra/vps/remote.sh keeps the timer off).
+  if (Number(env.DEMO_POOL) > 0) return null;
   const hours = Number(env.DEMO_RESET_EVERY_HOURS);
   return Number.isInteger(hours) && hours >= 1 && hours <= 24 && 24 % hours === 0 ? hours : null;
 }

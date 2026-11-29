@@ -123,7 +123,7 @@ write_app_env() {
   (
     umask 077
     for name in POSTGRES_PASSWORD KEYCLOAK_ADMIN KEYCLOAK_ADMIN_PASSWORD API_JWT_SECRET DOCUMENTS_KEY DOCUMENTS_KEY_PREVIOUS \
-      SMTP_HOST SMTP_PORT SMTP_FROM SMTP_USER SMTP_PASSWORD SMTP_SECURE SHOW_DEMO_ACCOUNTS DEMO_RESET_EVERY_HOURS DEMO_AUTO_LOGIN WORKFLOW_RECALL_DAYS TWO_FACTOR EMAIL_VERIFY \
+      SMTP_HOST SMTP_PORT SMTP_FROM SMTP_USER SMTP_PASSWORD SMTP_SECURE SHOW_DEMO_ACCOUNTS DEMO_RESET_EVERY_HOURS DEMO_AUTO_LOGIN WORKFLOW_RECALL_DAYS TWO_FACTOR EMAIL_VERIFY DEMO_POOL \
       CONTACT_SITE_ORIGINS CONTACT_EMAIL NTFY_TOPIC_URL INSTANCE DEPLOYED_AT \
       REALM_FILE DEX_CONFIG CONTAINER_PREFIX PG_PORT WEB_HOST API_HOST AUTH_HOST SSO_PROVIDER SSO_ISSUER SSO_JWKS_URL COMPOSE_PROFILES; do
       printf "%s='%s'\n" "$name" "$(printenv "$name" || true)"
@@ -426,6 +426,11 @@ demo_reset_timer() {
     return 0
   fi
   current="$(crontab -l 2>/dev/null | grep -vF "$tag" || true)"
+  # With a pool of demo companies (DEMO_POOL) the instance never starts over: a reset would remove the visitors' companies.
+  if [ -n "${DEMO_POOL:-}" ] && [ "${DEMO_POOL:-0}" != "0" ]; then
+    [ -n "${DEMO_RESET_EVERY_HOURS:-}" ] && echo "DEMO_POOL is set: the demo reset timer stays off (DEMO_RESET_EVERY_HOURS ignored)" >&2
+    DEMO_RESET_EVERY_HOURS=""
+  fi
   if [ -z "${DEMO_RESET_EVERY_HOURS:-}" ]; then
     if crontab -l 2>/dev/null | grep -qF "$tag"; then printf "%s\n" "$current" | crontab -; fi
     rm -f "$ROOT/demo-reset.env"

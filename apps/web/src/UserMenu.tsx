@@ -33,6 +33,8 @@ import {
   InfoOutlinedIcon,
   LightModeIcon,
   LogoutIcon,
+  MailIcon,
+  ContentCopyIcon,
   PublicIcon,
   SettingsIcon,
   SwapHorizIcon,
@@ -41,6 +43,8 @@ import {
 } from './icons';
 import { useThemeMode } from './theme';
 import { SecurityDialog } from './SecurityDialog';
+import DemoMailbox from './DemoMailbox';
+import { demoLink } from './demoCompanies';
 import { loadKeyring } from './vaultKeyring';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
@@ -60,6 +64,8 @@ interface UserMenuProps {
   demo?: {
     people: DemoPerson[];
     onSwitch: (person: DemoPerson) => Promise<string | null>;
+    /** The demo company of one's own (BlueBird9): its mailbox and link. */
+    company?: string | null;
   };
   /** Called once the language change is saved, so the caller can update the session. */
   onLocaleChange: (locale: Locale) => void;
@@ -69,6 +75,7 @@ interface UserMenuProps {
 
 export default function UserMenu({ session, authHeaders, currentOrgId, canDesign, designMode, onDesignModeChange, onShareScreen, onLogout, demo, onLocaleChange, onSettingsChange }: UserMenuProps) {
   const [securityOpen, setSecurityOpen] = useState(false);
+  const [mailboxOpen, setMailboxOpen] = useState(false);
   useEffect(() => {
     if (currentOrgId) loadKeyring(currentOrgId, authHeaders).catch(() => {});
   }, [currentOrgId, authHeaders]);
@@ -221,6 +228,17 @@ export default function UserMenu({ session, authHeaders, currentOrgId, canDesign
           {t('usermenu.logout')}
         </MenuItem>
         {/* The demo only: switch to another person, at the very end; roles, department and manager when hovering. */}
+        {demo?.company && [
+          <Divider key="demo-company" />,
+          <MenuItem key="demo-mailbox" onClick={() => { setAnchorEl(null); setMailboxOpen(true); }}>
+            <ListItemIcon sx={{ minWidth: 32 }}><MailIcon fontSize="small" /></ListItemIcon>
+            {t('demo.mailbox.menu')}
+          </MenuItem>,
+          <MenuItem key="demo-link" onClick={() => { setAnchorEl(null); void navigator.clipboard?.writeText(demoLink(demo.company!)); }}>
+            <ListItemIcon sx={{ minWidth: 32 }}><ContentCopyIcon fontSize="small" /></ListItemIcon>
+            {t('demo.copyLink', { name: demo.company })}
+          </MenuItem>,
+        ]}
         {demo && demo.people.length > 1 && [
           <Divider key="demo-start" />,
           <Typography key="demo-title" variant="caption" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, pt: 0.5, pb: 0.5 }}>
@@ -237,6 +255,7 @@ export default function UserMenu({ session, authHeaders, currentOrgId, canDesign
             )),
         ]}
       </Menu>
+      {mailboxOpen && currentOrgId && <DemoMailbox orgId={currentOrgId} authHeaders={authHeaders} onClose={() => setMailboxOpen(false)} />}
       <SecurityDialog open={securityOpen} onClose={() => setSecurityOpen(false)} email={session.email} orgId={currentOrgId ?? null} authHeaders={authHeaders} />
 
       <Dialog open={!!switchError} onClose={() => setSwitchError(null)}>

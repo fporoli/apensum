@@ -55,6 +55,8 @@ import {
 } from './icons';
 import type { FlowFocus } from './flowRows';
 import { markSessionEnded, SESSION_ENDED_EVENT, watchSession } from './sessionWatch';
+import { demoCompaniesEnabled, demoNameOfHash, loadDemoPeopleOf, resumeDemo } from './demoCompanies';
+import DemoStart, { DemoWelcome } from './DemoStart';
 
 const Assistant = lazy(() => import('./Assistant'));
 
@@ -420,6 +422,8 @@ export default function App() {
     let cancelled = false;
     void (async () => {
       try {
+        // The demo instance with companies of their own: the start page instead (DemoStart).
+        if (await demoCompaniesEnabled()) return;
         const { people, autoLogin } = await loadDemoAccounts();
         const account = people.find((p) => p.user === autoLogin);
         if (!account || cancelled) return;
@@ -439,14 +443,44 @@ export default function App() {
     };
   }, [demoAutoLogin]);
   const [demoPeople, setDemoPeople] = useState<DemoPerson[]>([]);
+  // A demo company of one's own (the demo instance): its name, and whether the start page shows (signed out).
+  const [demoCompanies, setDemoCompanies] = useState(false);
+  const [demoName, setDemoName] = useState<string | null>(null);
+  const [showLogin, setShowLogin] = useState(false);
+  const [demoWelcome, setDemoWelcome] = useState<string | null>(null);
+  useEffect(() => {
+    void demoCompaniesEnabled().then(setDemoCompanies);
+  }, []);
   useEffect(() => {
     if (!session || !SHOW_DEMO_ACCOUNTS) return;
     let cancelled = false;
-    void loadDemoAccounts().then((d) => { if (!cancelled) setDemoPeople(d.people); });
+    void (async () => {
+      if (await demoCompaniesEnabled()) {
+        if (!currentOrgId) return;
+        const d = await loadDemoPeopleOf(currentOrgId, authHeaders);
+        if (!cancelled) { setDemoPeople(d.people); setDemoName(d.name); }
+        return;
+      }
+      const d = await loadDemoAccounts();
+      if (!cancelled) setDemoPeople(d.people);
+    })();
     return () => {
       cancelled = true;
     };
-  }, [session?.userId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.userId, currentOrgId]);
+  // A link to a demo company (#/demo/BlueBird9) while signed in: that company, afresh.
+  useEffect(() => {
+    const name = demoNameOfHash();
+    if (!session || !name) return;
+    void resumeDemo(name).then((r) => {
+      if (!r.ok) return;
+      saveSession(r.session);
+      window.location.hash = '';
+      window.location.reload();
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /** Signs in as another demo account and starts the app afresh, so nothing of the previous person stays in memory. */
   async function switchDemoUser(account: DemoPerson): Promise<string | null> {
@@ -484,6 +518,21 @@ export default function App() {
 
   if (!session && demoAutoLogin) return null;
 
+  if (!session && demoCompanies && !showLogin) {
+    return (
+      <DemoStart
+        onLogin={() => setShowLogin(true)}
+        onSignedIn={(s, name, fresh) => {
+          saveSession(s);
+          setSession(s);
+          setCurrentOrgId(s.memberships[0]?.organizationId ?? null);
+          if (fresh) setDemoWelcome(name);
+          window.location.hash = '';
+          navigate('home');
+        }}
+      />
+    );
+  }
   if (!session) {
     return (
       <Login
@@ -857,7 +906,7 @@ export default function App() {
               onDesignModeChange={designAccess.setEnabled}
               onShareScreen={currentOrgId ? () => setShareRequest({ orgId: currentOrgId }) : undefined}
               onLogout={logout}
-              demo={demoPeople.length > 0 ? { people: demoPeople, onSwitch: switchDemoUser } : undefined}
+              demo={demoPeople.length > 0 ? { people: demoPeople, onSwitch: switchDemoUser, company: demoName } : undefined}
               onLocaleChange={(newLocale) => {
                 const updated = { ...session, locale: newLocale };
                 setSession(updated);
@@ -898,6 +947,7 @@ export default function App() {
           {/* minmax(0, 1fr): without it the grid's one column grows to its widest child (a table, a row
               of tabs) and pushes the whole page wider than a phone screen. */}
           <Container maxWidth="xl" sx={{ py: 3, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2 }}>
+            {demoWelcome && <DemoWelcome name={demoWelcome} onClose={() => setDemoWelcome(null)} />}
             <DesignModeNotice />
             <Suspense fallback={<LinearProgress sx={{ my: 2 }} />}>
               {currentPage && pageContext && currentPage.render(pageContext)}
