@@ -55,7 +55,7 @@ function rememberDemoName(name: unknown) {
 
 /** The name a link carries (#/demo/BlueBird9), or null. */
 export function demoNameOfHash(hash = window.location.hash): string | null {
-  const m = /^#\/demo\/([A-Za-z]+[0-9])\/?$/.exec(hash);
+  const m = /^#\/demo\/([A-Za-z]+[0-9]|acme)\/?$/i.exec(hash);
   return m ? m[1] : null;
 }
 

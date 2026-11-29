@@ -52,6 +52,11 @@ export class DemoController {
     const db = this.db.getDb();
     if (!db || !this.pool.enabled()) return { ok: false, error: 'demo-off' };
     if (!this.resumesPerIp.allow(clientIp(req), Date.now())) return { ok: false, error: 'too-many-attempts' }; // real time: rate limits
+    // "Acme": the shared demo company of the seed, as Ueli (or the instance's DEMO_AUTO_LOGIN account).
+    if (typeof body?.name === 'string' && body.name.trim().toLowerCase() === 'acme') {
+      const acme = await this.sharedAcme();
+      return acme ? this.signIn(acme) : { ok: false, error: 'demo-unknown' };
+    }
     const company = await this.pool.find(body?.name);
     if (!company) return { ok: false, error: 'demo-unknown' };
     return this.signIn(company);
@@ -62,12 +67,20 @@ export class DemoController {
   async people(@Param('orgId') orgId: string, @Req() req: AuthenticatedRequest) {
     const db = this.db.getDb();
     if (!db || !this.pool.enabled()) return { ok: true, people: [] };
-    const userId = req.user ? await callerUserId(db, req.user) : null;
-    if (!userId || !(await isOrgMember(db, orgId, userId))) return { ok: true, people: [] };
-    const [demo] = (await db.execute(sql`SELECT name FROM demo_companies WHERE organization_id = ${orgId}::uuid AND status = 'claimed'`)).rows as { name: string }[];
+    const demo = await this.demoOf(orgId, req);
     if (!demo) return { ok: true, people: [] };
     await this.pool.touch(orgId);
     return { ok: true, name: demo.name, people: await demoPeopleOf(db, orgId) };
+  }
+
+  /** The seed's shared Acme (organization slug `acme`) and the account a visitor gets there, or null. */
+  private async sharedAcme(): Promise<{ name: string; organizationId: string; email: string } | null> {
+    const db = this.db.getDb();
+    if (!db) return null;
+    const email = (process.env.DEMO_AUTO_LOGIN || 'ueli@acme.com').trim().toLowerCase();
+    const [row] = (await db.execute(sql`SELECT o.id FROM organizations o JOIN organization_memberships m ON m.organization_id = o.id AND m.status = 'active'
+      JOIN users u ON u.id = m.user_id WHERE o.slug = 'acme' AND lower(u.email) = ${email} LIMIT 1`)).rows as { id: string }[];
+    return row ? { name: 'Acme', organizationId: row.id, email } : null;
   }
 
   /** The demo company of the caller (a member of it), or null. */
@@ -77,7 +90,10 @@ export class DemoController {
     const userId = req.user ? await callerUserId(db, req.user) : null;
     if (!userId || !(await isOrgMember(db, orgId, userId))) return null;
     const [demo] = (await db.execute(sql`SELECT name FROM demo_companies WHERE organization_id = ${orgId}::uuid AND status = 'claimed'`)).rows as { name: string }[];
-    return demo ? { name: demo.name, domain: demoDomain(demo.name) } : null;
+    if (demo) return { name: demo.name, domain: demoDomain(demo.name) };
+    // The seed's shared Acme (its people are @acme.com).
+    const [acme] = (await db.execute(sql`SELECT 1 FROM organizations WHERE id = ${orgId}::uuid AND slug = 'acme'`)).rows;
+    return acme ? { name: 'Acme', domain: 'acme.com' } : null;
   }
 
   /**
