@@ -10,7 +10,7 @@ import { useI18n, useT } from './i18n';
 import { ConfirmDialog } from './components';
 import { formatLocaleDateTime } from './localeFormat';
 import { AddIcon, ArrowDropDownIcon, DeleteIcon, EditIcon } from './icons';
-import { templateNeedsDepartment, type TriggerTemplate } from '@worktime3/shared/triggerTemplates';
+import { templateNeedsDepartment, WRITE_EMAIL, type TriggerTemplate } from '@worktime3/shared/triggerTemplates';
 import { PERMISSION_OBJECTS } from '@worktime3/shared/permissions';
 import { errorText as apiErrorText } from './errorText';
 import { ApiErrorAlert } from './ApiErrorAlert';
@@ -347,10 +347,10 @@ function TemplateDialog({ tpl, orgId, list, authHeaders, label, errorText, onClo
   const departments = list.departments.filter((d) => d.code);
   const handler = needsDepartment
     ? t('flowTriggers.templateWhoDepartment')
-    : t('flowTriggers.templateWhoPermission', { right: t(PERMISSION_OBJECTS.find((o) => `permission:${o.id}` === tpl.handler)?.caption ?? String(tpl.handler)) });
+    : t('flowTriggers.templateWhoPermission', { right: t(PERMISSION_OBJECTS.find((o) => `permission:${o.id}` === tpl.handler)?.caption ?? String(tpl.handler).replace(/^permission:/, '')) });
   const stepLabel = (l: Record<string, string>) => l[locale] || l.en;
   const steps = [
-    { label: stepLabel(tpl.stepLabel), who: handler },
+    ...(tpl.mail === false ? [] : [{ label: stepLabel(tpl.stepLabel ?? WRITE_EMAIL), who: handler }]),
     ...(tpl.then ?? []).map((s) => ({ label: stepLabel(s.label), who: s.by === 'about' ? t('flowTriggers.templateWhoPerson') : handler })),
   ];
   const [departmentId, setDepartmentId] = useState(guessHr(departments));

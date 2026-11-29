@@ -15,9 +15,14 @@ export interface TriggerTemplate {
   typeName: PerLang;
   /** The days before the event the flow opens. */
   leadDays: number;
-  stepLabel: PerLang;
-  subject: PerLang;
-  text: PerLang;
+  /**
+   * `false`: no e-mail step, the flow is its tasks alone (`then`, e.g. billing's invoice: the project lead prepares
+   * it, Finance sends it); `stepLabel`, `subject` and `text` are then not needed.
+   */
+  mail?: false;
+  stepLabel?: PerLang;
+  subject?: PerLang;
+  text?: PerLang;
   /**
    * Who handles it (writes the e-mail, does the `handler` tasks): a department chosen when the Vorlage is added
    * (default), or everyone holding a permission object's edit on all (`permission:<object>`, e.g. who keeps
@@ -76,13 +81,13 @@ export const TRIGGER_TEMPLATES: readonly TriggerTemplate[] = [
  */
 export function templateConfig(tpl: TriggerTemplate, departmentCode: string | null) {
   const handler = tpl.handler && tpl.handler !== 'department' ? tpl.handler : `department:${departmentCode ?? ''}`;
-  const steps: Record<string, unknown>[] = [{
+  const steps: Record<string, unknown>[] = tpl.mail === false ? [] : [{
     key: 'mail',
     do: ['compose'],
     assignTo: handler,
     reject: 'back',
     mailTo: 'about',
-    label: tpl.stepLabel,
+    label: tpl.stepLabel ?? WRITE_EMAIL,
     message: { subject: tpl.subject, text: tpl.text },
   }];
   for (const s of tpl.then ?? []) {

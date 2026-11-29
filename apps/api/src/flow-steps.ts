@@ -22,6 +22,8 @@ const ASSIGNEES = [
   'permission:nav.flows', 'permission:section.people.employment', 'permission:nav.expensePayout',
   // Who keeps everyone's personal data (HR): e.g. a permit's renewal.
   'permission:section.basicdata.personalien',
+  // Who bills (Finance): billing's flows "Kundenrechnung" and "Zahlung überfällig" (its Auslöser' Vorlagen).
+  'permission:nav.billing',
 ];
 /** Work the person the flow is about does themselves (a permit to renew), or a mail to them; never a decision. */
 const WITH_ABOUT = [...ASSIGNEES, 'about'];

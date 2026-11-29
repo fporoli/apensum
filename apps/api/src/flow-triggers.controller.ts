@@ -182,10 +182,11 @@ export class FlowTriggersController {
     const kind = this.workflows.kinds().get(FLOW_STEPS_KIND);
     if (!kind?.variants) return { ok: false, error: 'flows-off' };
     const key = freeTypeKey(tpl.typeKey, (await kind.variants(db, orgId)).map((v) => v.key));
-    const saved = await saveFlowType(db, this.versions, orgId, a.callerId, key, tpl.typeName, true);
-    if (!saved.ok) return saved;
+    // The steps are checked first, so a template refused leaves no flow type behind.
     const checked = validateWorkflowConfig((await this.workflows.catalogueOf(db, orgId, FLOW_STEPS_KIND, key))!, templateConfig(tpl, department?.code ?? null));
     if (!checked.ok) return { ok: false, error: 'invalid-config', errors: checked.errors };
+    const saved = await saveFlowType(db, this.versions, orgId, a.callerId, key, tpl.typeName, true);
+    if (!saved.ok) return saved;
     await this.workflows.saveConfig(db, orgId, FLOW_STEPS_KIND, checked.value, a.callerId, key);
     void this.audit.record(orgId, a.callerId, 'flow-type.save', 'flow_type', key).catch(() => {});
     // One trigger per event: an existing one goes through the new type from now on.

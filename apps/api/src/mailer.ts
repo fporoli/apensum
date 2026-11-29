@@ -23,6 +23,8 @@ export interface MailOptions {
   html?: string;
   /** Extra headers, e.g. List-Unsubscribe. */
   headers?: Record<string, string>;
+  /** Files sent with it (e.g. a customer invoice's PDF). */
+  attachments?: { filename: string; content: Buffer; contentType?: string }[];
 }
 
 export interface SmtpConfig {
@@ -107,6 +109,7 @@ export async function sendMail(options: MailOptions, timeoutMs = 5000): Promise<
       html: options.html,
       headers: options.headers,
       replyTo: options.replyTo,
+      ...(options.attachments?.length ? { attachments: options.attachments } : {}),
     });
     smtpStatus = 'ok';
   } catch (err) {
