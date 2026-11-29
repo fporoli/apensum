@@ -1012,7 +1012,7 @@ class DemoCompany {
   }
 
   /**
-   * The encrypted KESB case led by Marta (Cases): Marta, Ulla, Marco and Admin set up their keys (passphrase
+   * The encrypted KESB case led by Marta (Cases): everyone sets up their keys (passphrase
    * `<name>-cases-demo`, as the demo seed's), Marta creates the case (sealed as the browser does it), shares its key with
    * Ulla (HR), books its time on a subproject of the customer KESB Bern, and works on it some days.
    */
@@ -1022,7 +1022,8 @@ class DemoCompany {
     if (!cases || !marta) return;
     const vault = this.c(VaultController) as any;
     const keys = new Map<string, string>();
-    for (const key of ['marta', 'ulla', 'marco', 'admin']) {
+    // Every person's key pair ("Als Demo entsperren" works for each); only the case's holders get its key.
+    for (const key of PEOPLE.map((x) => x.key)) {
       const p = this.hired(key);
       if (!p) continue;
       const record = await createUserKeys(`${key}-cases-demo`);
