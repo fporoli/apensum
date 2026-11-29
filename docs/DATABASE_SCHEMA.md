@@ -982,6 +982,12 @@ The core's `vault_user_keys`, `vault_object_keys` (130) and `vault_object_escrow
 
 The HR and HR Plus plugins use different schemas (`hr` and `hrplus`), and their rows remain separate from the core's `users`, `organizations`, `documents` and `personnel_documents` tables.
 
+## Support (2 tables)
+
+- `support_conversations` (138): a question handed over to the operators, from the website's chatbot (`channel` `website`: `name`, `email`, `phone` typed in, `transcript` the chatbot conversation, `token_hash` the hash of the visitor's tab's token) or the assistant (`assistant`: `user_id`, `organization_id`); `status` open/closed, `last_message_at`, and when the operators and the person last read (`operator_read_at`, `requester_read_at`) and the chat last asked (`requester_seen_at`).\
+  Deleted 30 days after the last message; real time.
+- `support_messages` (138): `author` requester or operator (`operator_user_id`), `body`, `created_at`.
+
 ## Not diagrammed
 
 - Liquibase's own bookkeeping tables `databasechangelog` /

@@ -30,6 +30,7 @@ import {
   VerifiedUserIcon,
   WorkspacesIcon,
   BusinessIcon,
+  ForumIcon,
 } from './icons';
 import { OPERATOR_ORG_ID } from '@worktime3/shared/operator';
 
@@ -61,6 +62,7 @@ const ImportExport = lazy(() => import('./ImportExport'));
 const SuperAdminHome = lazy(() => import('./SuperAdmin').then((m) => ({ default: m.SuperAdminHome })));
 const SuperAdminLicenses = lazy(() => import('./SuperAdmin').then((m) => ({ default: m.SuperAdminLicenses })));
 const SuperAdminAi = lazy(() => import('./SuperAdmin').then((m) => ({ default: m.SuperAdminAi })));
+const SupportInbox = lazy(() => import('./SupportInbox'));
 const SuperAdminInstance = lazy(() => import('./SuperAdmin').then((m) => ({ default: m.SuperAdminInstance })));
 const SuperAdminNews = lazy(() => import('./SuperAdmin').then((m) => ({ default: m.SuperAdminNews })));
 const DefaultLists = lazy(() => import('./AdminSettings').then((m) => ({ default: m.StaticDataSettings })));
@@ -444,6 +446,15 @@ export const CORE_PAGES: AppPage[] = [
     allowedByRole: () => false,
     nav: { group: 'superAdmin', label: 'nav.superAdminInstance', icon: <MemoryIcon fontSize="small" /> },
     render: (c) => <SuperAdminInstance authHeaders={c.authHeaders} />,
+  },
+  {
+    // Questions handed over from the website's chatbot and the assistant (SupportInbox.tsx, support.controller.ts).
+    section: 'superAdminSupport',
+    hash: '#/super-admin/support',
+    object: 'nav.operator',
+    allowedByRole: () => false,
+    nav: { group: 'superAdmin', label: 'nav.superAdminSupport', icon: <ForumIcon fontSize="small" /> },
+    render: (c) => <SupportInbox authHeaders={c.authHeaders} />,
   },
   {
     section: 'superAdminLicenses',

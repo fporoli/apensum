@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Box, Chip, IconButton, Paper, TextField, Tooltip, Typography } from '@mui/material';
 import { Button } from './Button';
+import { SupportButton, SupportDialog, SupportThread, shownConversation, useSupport } from './AssistantSupport';
 import { useT } from './i18n';
 import { AutoAwesomeIcon, CloseIcon, HistoryIcon, PushPinIcon, RestartAltIcon, StarBorderIcon, StarIcon } from './icons';
 
@@ -43,6 +44,11 @@ export default function Assistant({ orgId, authHeaders, onClose, pinned, onToggl
   const [saved, setSaved] = useState<SavedPrompt[]>([]);
   const [showAllRecent, setShowAllRecent] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  // Talking to a person: the dialog, and the conversation with the support's answers (AssistantSupport.tsx).
+  const support = useSupport(orgId, authHeaders);
+  const [supportOpen, setSupportOpen] = useState(false);
+  const supportConversation = shownConversation(support.data?.conversations);
+  const lastQuestion = [...messages].reverse().find((m) => m.role === 'user')?.content ?? '';
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -164,6 +170,7 @@ export default function Assistant({ orgId, authHeaders, onClose, pinned, onToggl
             </IconButton>
           </Tooltip>
         )}
+        <SupportButton unread={!!support.data?.conversations.some((c) => c.unread)} onClick={() => setSupportOpen(true)} />
         {onTogglePin && (
           <Tooltip title={pinned ? t('app.assistantUnpin') : t('app.assistantPin')}>
             <IconButton size="small" aria-label={pinned ? t('app.assistantUnpin') : t('app.assistantPin')} aria-pressed={!!pinned} onClick={onTogglePin}
@@ -185,6 +192,11 @@ export default function Assistant({ orgId, authHeaders, onClose, pinned, onToggl
       </Typography>
 
       {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>{error}</Alert>}
+      {supportConversation && (
+        <SupportThread conversation={supportConversation} orgId={orgId} authHeaders={authHeaders} onChanged={() => void support.reload()} />
+      )}
+      <SupportDialog open={supportOpen} orgId={orgId} authHeaders={authHeaders} initial={lastQuestion}
+        onClose={() => setSupportOpen(false)} onSent={() => { setSupportOpen(false); void support.reload(); }} />
 
       <Box sx={{ flexGrow: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 1.5, mb: 2 }}>
         {messages.length === 0 && (

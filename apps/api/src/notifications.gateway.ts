@@ -86,6 +86,12 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
     }
   }
 
+  /** Whether this person has the app open somewhere right now (a socket that is connected). */
+  isOnline(userId: string): boolean {
+    for (const ws of this.connectionsByUser.get(userId) ?? []) if (ws.readyState === ws.OPEN) return true;
+    return false;
+  }
+
   /**
    * Tells these people's open tabs that a record changed (`{type:'changed', sourceTable, sourceId}`), so their lists
    * load again (web liveEvents.ts). Nothing is stored and nothing of the record is sent: only which one; whoever gets

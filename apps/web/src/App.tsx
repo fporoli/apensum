@@ -131,9 +131,11 @@ export default function App() {
   }, [appBarNode]);
 
   const [session, setSession] = useState<Session | null>(() => loadSession());
-  const [currentOrgId, setCurrentOrgId] = useState<string | null>(
-    () => session?.memberships[0]?.organizationId ?? null,
-  );
+  // A link into Super Admin (the support push, `#/super-admin/support?id=`) opens in the Admin organization.
+  const [currentOrgId, setCurrentOrgId] = useState<string | null>(() => {
+    const operator = window.location.hash.startsWith('#/super-admin/') && session?.memberships.some((m) => m.organizationId === OPERATOR_ORG_ID);
+    return operator ? OPERATOR_ORG_ID : session?.memberships[0]?.organizationId ?? null;
+  });
   const [section, setSectionState] = useState<Section>(() => sectionFromHash());
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [shareRequest, setShareRequest] = useState<ShareRequest | null>(null);
@@ -159,6 +161,10 @@ export default function App() {
   const [loadedPermissions, setPermissions] = useState<{ orgId: string; ids: Set<string> } | null>(null);
   const permissions = loadedPermissions && loadedPermissions.orgId === orgId ? loadedPermissions.ids : null;
   const allowed = useCallback((sec: Section) => isSectionAllowed(sec, flags, permissions), [flags, permissions]);
+  // Until the permissions arrived (or failed), a page the role fallback denies is not sent home yet: a link to a page
+  // only permissions open (Super Admin) would otherwise land on home.
+  const [permissionsSettledFor, setPermissionsSettledFor] = useState<string | null>(null);
+  const permissionsPending = !!session && !!orgId && permissionsSettledFor !== orgId;
   // Edits (and reviews change requests for) other people's personal details: HR/admin by default.
   const isReviewer = permissions ? isBasicDataReviewer(permissions) : flags.isAdmin || flags.isHr;
 
@@ -186,7 +192,7 @@ export default function App() {
   useEffect(() => {
     const onHash = () => {
       const parsed = sectionFromHash();
-      setSectionState(allowed(parsed) ? parsed : 'home');
+      setSectionState(allowed(parsed) || permissionsPending ? parsed : 'home');
     };
     window.addEventListener('hashchange', onHash);
     window.addEventListener('popstate', onHash);
@@ -194,13 +200,13 @@ export default function App() {
       window.removeEventListener('hashchange', onHash);
       window.removeEventListener('popstate', onHash);
     };
-  }, [allowed]);
+  }, [allowed, permissionsPending]);
 
   useEffect(() => {
-    if (!allowed(section)) {
+    if (!allowed(section) && !permissionsPending) {
       navigate('home');
     }
-  }, [section, allowed, navigate]);
+  }, [section, allowed, navigate, permissionsPending]);
 
   // The API ended the session (expired, password changed, account deactivated): sign out, the login page says why.
   useEffect(() => {
@@ -233,6 +239,7 @@ export default function App() {
           setPermissions({ orgId, ids: new Set<string>(data.permissions) });
         }
       } catch { /* offline: keep the role-based fallback */ }
+      if (!cancelled) setPermissionsSettledFor(orgId);
     })();
     return () => {
       cancelled = true;
@@ -405,6 +412,13 @@ export default function App() {
     // A colleague's residence permit ending (HR): their personal data on the Employees page; one's own: My Data.
     else if (n.type === 'basicdata.permit' && n.source_table_uuid !== session?.userId) window.location.hash = `#/users?basicdata=${n.source_table_uuid}`;
     else if (n.source_table === 'basicdata' || n.source_table === 'users') navigate('myData');
+    // Support (support.service.ts): an operator gets the conversation on Super Admin -> Support, the person who
+    // asked the assistant gets the assistant, which shows the answer.
+    else if (n.source_table === 'support_conversations') {
+      if (n.organization_id !== currentOrgId && session?.memberships.some((m) => m.organizationId === n.organization_id)) setCurrentOrgId(n.organization_id);
+      if (n.type === 'operator.support') navigate('superAdminSupport', `id=${n.source_table_uuid}`);
+      else setAssistantOpen(true);
+    }
     // Operators: a new registration (registration-notice.ts) opens the organizations under Super Admin.
     else if (n.source_table === 'organizations') navigate('superAdminLicenses');
     // Operators: a finding of the inside monitor (monitor.service.ts) opens the instance overview.

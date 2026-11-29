@@ -1,4 +1,4 @@
-import { Body, Controller, Logger, Post, Req } from '@nestjs/common';
+import { Body, Controller, Logger, Optional, Post, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -14,6 +14,7 @@ import { sendMail, type MailOptions } from './mailer';
 import { pushToOperator, type OperatorPush } from './operator-push';
 import { allowedOrigins } from './site-contact.controller';
 import { CHAT_DOCS, DocIndex, chunkMarkdown, docsPayload } from './site-chat-docs';
+import { SupportService, cleanSupportText, cleanSupportToken, supportLink } from './support.service';
 import { chatLang, chatSystemPrompt, cleanHistory, cleanPhone, handoverMail, siteKnowledge, type ChatLang, type ChatMessage } from './site-chat';
 
 const HOUR = 60 * 60 * 1000;
@@ -56,7 +57,9 @@ const importModule = new Function('specifier', 'return import(specifier)') as (s
  * origins (CONTACT_SITE_ORIGINS). `public/chat` answers a question from the website's own texts (site-chat.ts) through
  * Azure OpenAI in Switzerland, every call through AiBudgetService, counted on the operators' organization (its AI limit
  * caps the chatbot's spend); `public/chat/handover` mails the visitor's question and the conversation to CONTACT_EMAIL
- * (Reply-To the visitor) and pushes a hint to the operator's phone. Nothing of a conversation is stored or logged.
+ * (Reply-To the visitor) and keeps it as a support conversation (support.service.ts: the operators answer on Super
+ * Admin -> Support, the chat asks for answers with its token through `public/chat/support`, and writes on through
+ * `public/chat/support/message`). Nothing of a conversation with the chatbot alone is stored or logged.
  */
 @Controller()
 export class SiteChatController {
@@ -92,7 +95,10 @@ export class SiteChatController {
   };
   private docsIndex: DocIndex | null = null;
 
-  constructor(private readonly budget: AiBudgetService) {}
+  constructor(
+    private readonly budget: AiBudgetService,
+    @Optional() private readonly support?: SupportService,
+  ) {}
 
   /** The website's texts of a language (apps/site/src/i18n), read once. */
   private async knowledgeOf(lang: ChatLang): Promise<string> {
@@ -217,14 +223,50 @@ export class SiteChatController {
     if (!today) return { ok: false, error: 'rate-limited' };
     this.handoversToday = today;
     const history = (cleanHistory([...(Array.isArray(body?.messages) ? body.messages : []), { role: 'user', content: '…' }]) ?? []).slice(0, -1) as ChatMessage[];
-    const mail = handoverMail({ name, email, phone, message, history, lang: chatLang(body?.lang) }, process.env.CONTACT_EMAIL || 'info@apensum.ch');
+    const lang = chatLang(body?.lang);
+    // Kept as a support conversation (the operators answer in the app, the chat shows it); without a database, by mail only.
+    let started: { id: string; token: string | null } | null = null;
+    try {
+      started = this.support ? await this.support.start({ channel: 'website', name, email, phone, lang, message, transcript: history }) : null;
+    } catch (error) {
+      if (!(error instanceof Error && error.message === 'offline')) this.logger.warn(`Support conversation not kept: ${error instanceof Error ? error.message : error}`);
+    }
+    const mail = handoverMail({ name, email, phone, message, history, lang, link: started ? supportLink(started.id) : undefined }, process.env.CONTACT_EMAIL || 'info@apensum.ch');
     try {
       await this.send(mail);
     } catch {
-      return { ok: false, error: 'mail-failed' };
+      if (!started) return { ok: false, error: 'mail-failed' };
     }
-    // That someone asks, not who or what: the push leaves Switzerland.
+    if (started?.token) return { ok: true, token: started.token };
+    // That someone asks, not who or what: the push leaves Switzerland (SupportService pushes for a kept conversation).
     void this.push({ title: 'Website-Chat: Bitte um Rückmeldung', message: 'Jemand möchte über den Chatbot mit Apensum sprechen. Die Nachricht ist in der Mailbox.', tags: ['speech_balloon'], priority: 4 });
     return { ok: true };
+  }
+
+  /** The chat asks for its conversation with a person: `{ token }` -> `{ ok, status, messages }` (it is there now). */
+  @Public()
+  @Post('public/chat/support')
+  async conversation(@Body() body: { token?: unknown }, @Req() req: Request) {
+    if (!this.originAllowed(req)) return { ok: false, error: 'forbidden' };
+    const token = cleanSupportToken(body?.token);
+    const c = token && this.support ? await this.support.byToken(token).catch(() => null) : null;
+    if (!c) return { ok: false, error: 'not-found' };
+    await this.support!.touchRequester(c.id);
+    const messages = (await this.support!.messages([c.id])).get(c.id) ?? [];
+    return { ok: true, status: c.status, messages: messages.map((m) => ({ id: m.id, author: m.author, body: m.body, at: m.at, by: m.by ?? null })) };
+  }
+
+  /** The visitor writes on to the person: `{ token, body }` -> `{ ok }`. */
+  @Public()
+  @Post('public/chat/support/message')
+  async write(@Body() body: { token?: unknown; body?: unknown }, @Req() req: Request) {
+    if (!this.originAllowed(req)) return { ok: false, error: 'forbidden' };
+    const token = cleanSupportToken(body?.token);
+    const text = cleanSupportText(body?.body);
+    if (!token || !text) return { ok: false, error: 'invalid' };
+    const c = this.support ? await this.support.byToken(token).catch(() => null) : null;
+    if (!c) return { ok: false, error: 'not-found' };
+    const result = await this.support!.requesterWrites(c.id, text);
+    return result === 'ok' ? { ok: true } : { ok: false, error: result };
   }
 }

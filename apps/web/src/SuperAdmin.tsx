@@ -546,6 +546,7 @@ export function SuperAdminInstance({ authHeaders }: { authHeaders: AuthHeaders }
 export function SuperAdminHome({ onNavigate }: { onNavigate: (section: string) => void }) {
   const t = useT();
   const items = [
+    { section: 'superAdminSupport', title: 'superAdmin.support.title', text: 'superAdmin.support.subtitle' },
     { section: 'superAdminInstance', title: 'superAdmin.instance.title', text: 'superAdmin.instance.subtitle' },
     { section: 'superAdminLicenses', title: 'superAdmin.licenses.title', text: 'superAdmin.licenses.subtitle' },
     { section: 'superAdminAi', title: 'superAdmin.ai.title', text: 'superAdmin.ai.subtitle' },

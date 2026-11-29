@@ -71,6 +71,8 @@ import { ProjectTimesheetsController } from './project-timesheets.controller';
 import { TimesheetsController } from './timesheets.controller';
 import { SiteContactController } from './site-contact.controller';
 import { SiteChatController } from './site-chat.controller';
+import { SupportController } from './support.controller';
+import { SupportService } from './support.service';
 import { SiteNewsletterController } from './site-newsletter.controller';
 import { WorkflowsController } from './workflows.controller';
 import { WorkflowConfigsController } from './workflow-configs.controller';
@@ -150,6 +152,7 @@ const plugins = loadApiPlugins();
     ProjectTimesheetsController,
     SiteContactController,
     SiteChatController,
+    SupportController,
     SiteNewsletterController,
     WorkflowsController, WorkflowConfigsController,
     StaticDataController,
@@ -211,6 +214,7 @@ const plugins = loadApiPlugins();
     AssistantService,
     NotificationsService,
     NotificationsGateway,
+    SupportService,
     BasicDataService,
     FieldsService,
     { provide: API_PLUGINS, useValue: plugins.plugins },

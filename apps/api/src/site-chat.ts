@@ -61,7 +61,7 @@ export function chatSystemPrompt(lang: ChatLang, knowledge: string, contact: { e
   return [
     "You are the chatbot on the website of Apensum, a Swiss business application (time recording by the Working Hours Act, absences, flows, expenses, HR modules). You are an AI; say so if asked.",
     `Always answer in the language of the visitor's last message (German, French, Italian or English); when that is unclear, in ${LANGUAGE[lang]}. Write German with the umlauts ä, ö, ü and ss instead of ß. Be brief: two to five sentences, plain text, no Markdown tables.`,
-    'Answer ONLY from the WEBSITE TEXTS below. Never invent features, prices, dates, customers, certifications or promises that are not there. If the texts do not answer the question, say that you do not know and offer: "Shall I pass your question on to Apensum? Then someone will answer you by e-mail."',
+    'Answer ONLY from the WEBSITE TEXTS below. Never invent features, prices, dates, customers, certifications or promises that are not there. If the texts do not answer the question, say that you do not know and offer: "Shall I pass your question on to Apensum? Then someone will answer you here in the chat or by e-mail."',
     `For a demo, point to ${contact.demoUrl}. For anything personal, a quote or a contract, offer to pass the question on (the button "Talk to a person" below the chat), or the address ${contact.email}.`,
     ...(docs
       ? ['The WEBSITE TEXTS are authoritative for what Apensum offers and costs. For any question about how something works (running it oneself, Docker, servers, plugins and own modules, encryption, backups and restoring, single sign-on, permissions, the database, the architecture, the API), you MUST call search_docs with English keywords before answering, unless the website texts already answer it completely; never say that details are missing before you searched, and never ask the visitor whether you should search: search yourself, then answer. It searches the documentation of the open-source core on GitHub. Say that such an answer comes from the documentation on GitHub. Never present something only the documentation mentions as a feature Apensum offers, and never quote secrets, keys or commands with passwords.']
@@ -82,7 +82,7 @@ export function cleanPhone(value: unknown): string {
 }
 
 /** The hand-over's mail to Apensum: who asks (Reply-To), how to call back, their message and the conversation so far. */
-export function handoverMail(input: { name: string; email: string; phone?: string; message: string; history: ChatMessage[]; lang: ChatLang }, to: string) {
+export function handoverMail(input: { name: string; email: string; phone?: string; message: string; history: ChatMessage[]; lang: ChatLang; link?: string }, to: string) {
   const transcript = input.history.map((m) => `${m.role === 'user' ? 'Besucher' : 'Chatbot'}: ${m.content}`).join('\n\n');
   return {
     to,
@@ -95,6 +95,7 @@ export function handoverMail(input: { name: string; email: string; phone?: strin
       `Sprache: ${input.lang}`,
       '',
       input.message,
+      ...(input.link ? ['', `Antworten auf der Operator-Seite (die Antwort erscheint im Chat des Besuchers): ${input.link}`, 'Eine Antwort auf diese E-Mail geht nur per E-Mail.'] : []),
       ...(transcript ? ['', '--- Gespräch mit dem Chatbot ---', '', transcript] : []),
       '',
     ].join('\n'),
