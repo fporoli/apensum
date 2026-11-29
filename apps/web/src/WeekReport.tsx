@@ -4,7 +4,6 @@ import {
   Box,
   IconButton,
   LinearProgress,
-  Link,
   Paper,
   Table,
   TableBody,
@@ -19,6 +18,7 @@ import { useI18n } from './i18n';
 import { formatDurationMinutes, formatLocaleDate, formatSignedMinutes, swissLocale } from './localeFormat';
 import { ClockTimeField } from './TimeFields';
 import BalanceOverview from './BalanceOverview';
+import { CollapsibleCard } from './components';
 import { ExpandLessIcon, ExpandMoreIcon } from './icons';
 import { errorText } from './errorText';
 
@@ -89,6 +89,8 @@ export default function WeekReport({
   onPick,
   compact = false,
   hideTitle = false,
+  collapseKey,
+  onSelectDay,
 }: {
   orgId: string;
   personId: string;
@@ -103,6 +105,10 @@ export default function WeekReport({
   compact?: boolean;
   /** Without its own heading, where the surrounding card shows it. */
   hideTitle?: boolean;
+  /** Its blocks (the report, the day, balance and vacation) fold, remembered under this page's storage key. */
+  collapseKey?: string;
+  /** A day was chosen (its column heading): the page may show only that day's records. */
+  onSelectDay?: (date: string) => void;
 }) {
   const { t, locale } = useI18n();
   const [report, setReport] = useState<Report | null>(null);
@@ -236,6 +242,12 @@ export default function WeekReport({
     ...(dates[i] === day ? { bgcolor: 'action.selected' } : {}),
   });
   const pickable = canEdit && !!onPick;
+  // A block: folding (CollapsibleCard) on a page that gives a storage key, else as before (a heading, the day in a framed box).
+  const fold = (id: string, title: React.ReactNode, body: React.ReactNode, showTitle: boolean, framed = false) => {
+    if (collapseKey) return <CollapsibleCard variant="outlined" collapseId={id} storageKey={collapseKey} title={title}>{body}</CollapsibleCard>;
+    const heading = showTitle ? <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>{title}</Typography> : null;
+    return framed ? <Paper variant="outlined" sx={{ p: 2 }}>{heading}{body}</Paper> : <>{heading}{body}</>;
+  };
   const lineRow = (key: string, label: React.ReactNode, l: Line, projectId: string | null, subprojectId: string | null, opts: { bold?: boolean; indent?: boolean } = {}) => (
     <TableRow key={key} hover>
       <TableCell sx={{ pl: opts.indent ? 6 : 1, fontWeight: opts.bold ? 600 : undefined }}>{label}</TableCell>
@@ -259,11 +271,8 @@ export default function WeekReport({
       <Box sx={{ minWidth: 0 }}>
         {loading && <LinearProgress />}
         {error && <Alert severity="error" sx={{ mb: 1 }}>{error}</Alert>}
-        {!hideTitle && (
-          <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
-            {t('weekReport.title')} · {t('weekReport.week', { week: String(report.week) })}
-          </Typography>
-        )}
+        {fold('weekReport', <>{t('weekReport.title')} · {t('weekReport.week', { week: String(report.week) })}</>, (
+          <>
         <TableContainer>
           {/* Figures stay on one line; the first column (names) wraps. */}
           <Table size="small" sx={{ '& td, & th': { whiteSpace: 'nowrap' }, '& td:first-of-type': { whiteSpace: 'normal', minWidth: 160 } }}>
@@ -271,7 +280,7 @@ export default function WeekReport({
               <TableRow>
                 <TableCell />
                 {report.days.map((d, i) => (
-                  <TableCell key={d.date} align="right" sx={{ ...dayCellSx(i), cursor: 'pointer', verticalAlign: 'bottom' }} onClick={() => setDay(d.date)}>
+                  <TableCell key={d.date} align="right" sx={{ ...dayCellSx(i), cursor: 'pointer', verticalAlign: 'bottom' }} title={onSelectDay ? t('weekReport.selectDayHint') : undefined} onClick={() => { setDay(d.date); onSelectDay?.(d.date); }}>
                     <Box sx={{ fontWeight: 600 }}>{weekday(d.date)}</Box>
                     {(d.holiday || d.absenceType) && (
                       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', whiteSpace: 'normal', lineHeight: 1.2 }}>
@@ -358,14 +367,13 @@ export default function WeekReport({
         {pickable && (
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>{t('weekReport.pickHint')}</Typography>
         )}
+          </>
+        ), !hideTitle)}
       </Box>
 
       {!compact && <Box sx={{ display: 'grid', gap: 2 }}>
-        {selected && (
-          <Paper variant="outlined" sx={{ p: 2 }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
-              {t('weekReport.dayTitle', { date: formatLocaleDate(selected.date, locale) })}
-            </Typography>
+        {selected && fold('weekDay', t('weekReport.dayTitle', { date: formatLocaleDate(selected.date, locale) }), (
+          <>
             {sessions.length === 0 ? (
               <Typography variant="body2" color="text.secondary">{t('weekReport.noSessions')}</Typography>
             ) : (
@@ -407,12 +415,9 @@ export default function WeekReport({
                 </Button>
               </Box>
             )}
-          </Paper>
-        )}
-        <BalanceOverview orgId={orgId} authHeaders={authHeaders} userId={isSelf ? undefined : personId} showToday={false} layout="column" refreshKey={`${String(refreshKey)}-${saved}`} />
-        {isSelf && (
-          <Link href="#/absences" underline="hover" sx={{ textAlign: 'center' }}>{t('weekReport.addAbsence')}</Link>
-        )}
+          </>
+        ), true, true)}
+        <BalanceOverview orgId={orgId} authHeaders={authHeaders} userId={isSelf ? undefined : personId} showToday={false} layout="column" collapseKey={collapseKey} foldedByDefault refreshKey={`${String(refreshKey)}-${saved}`} />
       </Box>}
     </Box>
   );

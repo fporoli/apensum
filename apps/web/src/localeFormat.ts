@@ -119,3 +119,10 @@ export function formatRelativeTime(iso: string, locale: string, nowMs = Date.now
   if (Math.abs(diffDays) <= 7) return rtf.format(diffDays, 'day');
   return d.toLocaleDateString(swissLocale(locale));
 }
+
+/** A day with its weekday ('Mo., 17.11.2026'), in the app's Swiss locale: the heading of a day in a list. */
+export function formatWeekdayDate(day: string, locale: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(day);
+  if (!m) return day;
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString(swissLocale(locale), { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
+}

@@ -261,29 +261,43 @@ function readFolded(storageKey: string): string[] {
 /**
  * A card with a title that folds to its title line when `collapseId` is given (chevron or a click on the title),
  * remembered per browser under `storageKey` (one key per page). `end` (actions) hides while folded.
+ * `defaultCollapsed`: folded until someone opens it (remembered as `+<id>`); `variant="outlined"`: a block inside
+ * another card; `openSignal`: whenever it changes (and is set) the card opens, e.g. when a click elsewhere fills its form.
  */
-export function CollapsibleCard({ title, end, collapseId, storageKey = 'cards.collapsed', children }: {
+export function CollapsibleCard({ title, end, collapseId, storageKey = 'cards.collapsed', defaultCollapsed = false, variant, openSignal, id, children }: {
   title?: ReactNode;
   end?: ReactNode;
   collapseId?: string;
   storageKey?: string;
+  defaultCollapsed?: boolean;
+  variant?: 'outlined';
+  openSignal?: unknown;
+  id?: string;
   children: ReactNode;
 }) {
   const t = useT();
-  const [collapsed, setCollapsed] = useState(() => (collapseId ? readFolded(storageKey).includes(collapseId) : false));
+  const [collapsed, setCollapsed] = useState(() => {
+    if (!collapseId) return false;
+    const stored = readFolded(storageKey);
+    return defaultCollapsed ? !stored.includes(`+${collapseId}`) : stored.includes(collapseId);
+  });
+  useEffect(() => {
+    if (openSignal) setCollapsed(false);
+  }, [openSignal]);
   const toggle = () => {
     if (!collapseId) return;
     const next = !collapsed;
     setCollapsed(next);
     try {
-      const rest = readFolded(storageKey).filter((x) => x !== collapseId);
-      localStorage.setItem(storageKey, JSON.stringify(next ? [...rest, collapseId] : rest));
+      const rest = readFolded(storageKey).filter((x) => x !== collapseId && x !== `+${collapseId}`);
+      const mark = defaultCollapsed ? (next ? [] : [`+${collapseId}`]) : (next ? [collapseId] : []);
+      localStorage.setItem(storageKey, JSON.stringify([...rest, ...mark]));
     } catch {
       /* remembered for this visit only */
     }
   };
   return (
-    <Paper sx={{ p: 2, minWidth: 0 }}>
+    <Paper id={id} variant={variant} sx={{ p: variant === 'outlined' ? 1.5 : 2, minWidth: 0 }}>
       {(title || end) && (
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap', mb: collapsed ? 0 : 1 }}>
           {title && (
@@ -293,7 +307,7 @@ export function CollapsibleCard({ title, end, collapseId, storageKey = 'cards.co
                   {collapsed ? <ExpandMoreIcon fontSize="small" /> : <ExpandLessIcon fontSize="small" />}
                 </IconButton>
               )}
-              <Typography variant="subtitle1" sx={{ fontWeight: 600, cursor: collapseId ? 'pointer' : undefined }} onClick={collapseId ? toggle : undefined}>
+              <Typography variant="subtitle1" component="div" sx={{ fontWeight: 600, cursor: collapseId ? 'pointer' : undefined }} onClick={collapseId ? toggle : undefined}>
                 {title}
               </Typography>
             </Box>

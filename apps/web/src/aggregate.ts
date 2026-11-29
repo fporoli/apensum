@@ -14,7 +14,7 @@ export interface Entry {
   subproject_name?: string | null;
 }
 
-export function minutes(e: Entry): number {
+export function minutes(e: Pick<Entry, 'start_time' | 'end_time'>): number {
   return (new Date(e.end_time).getTime() - new Date(e.start_time).getTime()) / 60000;
 }
 
@@ -36,7 +36,7 @@ export function minutesPerDay(e: Pick<Entry, 'start_time' | 'end_time'>): [strin
   return out;
 }
 
-export function bucket(entries: Entry[], view: View): { label: string; minutes: number }[] {
+export function bucket(entries: Pick<Entry, 'start_time' | 'end_time'>[], view: View): { label: string; minutes: number }[] {
   const map = new Map<string, number>();
   for (const e of entries) {
     for (const [localDay, mins] of minutesPerDay(e)) {
@@ -114,4 +114,25 @@ export function periodLabel(type: PeriodType, anchor: string, language?: string)
   const weekEnd = new Date(wy, wm - 1, wd + 6);
   const fmt = (dt: Date) => dt.toLocaleDateString(locale, { month: 'short', day: 'numeric' });
   return `${fmt(weekStart)} – ${fmt(weekEnd)}, ${weekEnd.getFullYear()}`;
+}
+
+/** The local day an entry starts on ('YYYY-MM-DD'): where it is listed and which day selects it. */
+export function entryDay(e: Pick<Entry, 'start_time'>): string {
+  return dateKey(new Date(e.start_time));
+}
+
+/**
+ * Entries by the day they start (the entries list's "group by day"): newest day first, each with its total minutes;
+ * the entries keep the order they came in.
+ */
+export function groupByDay<E extends Pick<Entry, 'start_time' | 'end_time'>>(entries: E[]): { day: string; minutes: number; entries: E[] }[] {
+  const groups = new Map<string, { day: string; minutes: number; entries: E[] }>();
+  for (const e of entries) {
+    const day = entryDay(e);
+    const g = groups.get(day) ?? { day, minutes: 0, entries: [] };
+    g.minutes += minutes(e);
+    g.entries.push(e);
+    groups.set(day, g);
+  }
+  return [...groups.values()].sort((a, b) => (a.day < b.day ? 1 : -1));
 }

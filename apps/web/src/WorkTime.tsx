@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Box,
@@ -29,10 +29,14 @@ import {
 import { Button } from './Button';
 import BalanceOverview from './BalanceOverview';
 import { useI18n } from './i18n';
-import { formatDurationMinutes, formatLocaleDateTime, formatSignedMinutes, swissLocale } from './localeFormat';
-import { ConfirmDialog, PageHeader, PersonPicker, TableEmptyRow } from './components';
+import { formatDurationMinutes, formatLocaleDate, formatLocaleDateTime, formatSignedMinutes, formatWeekdayDate, swissLocale } from './localeFormat';
+import { CollapsibleCard, ConfirmDialog, PageHeader, PersonPicker, TableEmptyRow } from './components';
+import { HoursByDayChart, WorkDaysChart } from './HoursByDayChart';
+import { bucket, entryDay, groupByDay, todayDate } from './aggregate';
+import { useApi } from './useApi';
+import { gapDays, workDayBars, type WorkDay } from './workDays';
 import { BalancesPanel, formatDays } from './BalancesPanel';
-import { AddIcon, DeleteIcon, EditIcon, HomeIcon, PlayArrowIcon, StopIcon, TimerIcon, ScheduleIcon, AccountBalanceWalletIcon } from './icons';
+import { AddIcon, ChevronLeftIcon, ChevronRightIcon, DeleteIcon, EditIcon, HomeIcon, PlayArrowIcon, StopIcon, TimerIcon, ScheduleIcon, AccountBalanceWalletIcon } from './icons';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import dayjs, { type Dayjs } from 'dayjs';
 import { ClockTimeField, DurationField } from './TimeFields';
@@ -41,6 +45,10 @@ import { holidayName, type Holiday } from '@worktime3/shared/worktime';
 import { errorText } from './errorText';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
+/** Which of the page's blocks are folded (CollapsibleCard), and whether the sessions are grouped by day, per browser. */
+const FOLD_KEY = 'workTime.collapsed';
+const GROUP_KEY = 'workTime.groupByDay';
+const WEEKENDS_KEY = 'workTime.showWeekends';
 
 interface Session {
   id: string;
@@ -76,25 +84,23 @@ interface Balance {
   vacationDays: number;
 }
 
-type RangeKey = '14d' | 'thisMonth' | 'lastMonth' | '90d';
+type RangeKey = '14d' | 'month' | '90d';
 
-function rangeBounds(range: RangeKey): { from: string; to: string } {
+/**
+ * The range the sessions list shows: two weeks, a calendar month or 90 days ending today, moved by `offset` whole
+ * ranges (‹ › on the page: -1 = the one before).
+ */
+function rangeBounds(range: RangeKey, offset = 0): { from: string; to: string } {
   const now = new Date();
-  if (range === 'thisMonth') {
-    const start = new Date(now.getFullYear(), now.getMonth(), 1);
-    const end = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  if (range === 'month') {
+    const start = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+    const end = new Date(now.getFullYear(), now.getMonth() + offset + 1, 1);
     return { from: start.toISOString(), to: end.toISOString() };
   }
-  if (range === 'lastMonth') {
-    const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const end = new Date(now.getFullYear(), now.getMonth(), 1);
-    return { from: start.toISOString(), to: end.toISOString() };
-  }
-  const days = range === '90d' ? 90 : 13;
-  return {
-    from: new Date(Date.now() - days * 86400000).toISOString(),
-    to: new Date(Date.now() + 86400000).toISOString(),
-  };
+  const span = range === '90d' ? 90 : 14;
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1 + offset * span);
+  const start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - span);
+  return { from: start.toISOString(), to: end.toISOString() };
 }
 
 function formatDuration(startIso: string, endIso: string | null): string {
@@ -106,6 +112,11 @@ function formatDuration(startIso: string, endIso: string | null): string {
 function formatDateTime(iso: string | null, locale: string): string {
   if (!iso) return '—';
   return new Date(iso).toLocaleString(swissLocale(locale), { dateStyle: 'short', timeStyle: 'short' });
+}
+
+/** The time of day only, where a heading already names the day (sessions grouped by day). */
+function formatClock(iso: string, locale: string): string {
+  return new Date(iso).toLocaleTimeString(swissLocale(locale), { hour: '2-digit', minute: '2-digit' });
 }
 
 /** A session as the dialog edits it: a day, a start, and an end time and duration kept in step. */
@@ -179,6 +190,8 @@ export default function WorkTime({ orgId, userId, authHeaders, onWorkTimeChanged
   const { t, locale } = useI18n();
   const [tab, setTab] = useState<'sessions' | 'balances'>('sessions');
   const [range, setRange] = useState<RangeKey>('14d');
+  // Whole ranges back from the current one (‹ ›); 0 = up to today / this month.
+  const [rangeOffset, setRangeOffset] = useState(0);
   const [status, setStatus] = useState<Session | null>(null);
   const [balance, setBalance] = useState<Balance | null>(null);
   const [entries, setEntries] = useState<Session[]>([]);
@@ -189,6 +202,11 @@ export default function WorkTime({ orgId, userId, authHeaders, onWorkTimeChanged
   const [now, setNow] = useState(() => Date.now());
   const [draft, setDraft] = useState<SessionDraft | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  // A day picked in the hours by day: the sessions show only that day (as on the project time page).
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const [groupDays, setGroupDays] = useState(() => { try { return localStorage.getItem(GROUP_KEY) === '1'; } catch { return false; } });
+  // Free days (weekends) in the chart too: to pick an empty Saturday and add a session on it.
+  const [showWeekends, setShowWeekends] = useState(() => { try { return localStorage.getItem(WEEKENDS_KEY) === '1'; } catch { return false; } });
   // The organization marks home-office sessions (work-time settings); when off, the mark is nowhere.
   const [homeOfficeEnabled, setHomeOfficeEnabled] = useState(false);
   const [checkInHomeOffice, setCheckInHomeOffice] = useState(false);
@@ -205,6 +223,43 @@ export default function WorkTime({ orgId, userId, authHeaders, onWorkTimeChanged
   const canEdit = isSelf || pickedEditable === true;
   // Back to the opened person (or oneself) when the org or user changes; also runs on mount.
   useEffect(() => setPersonId(initialPersonId ?? userId), [orgId, userId, initialPersonId]);
+  // Another range or person: no day stays picked.
+  useEffect(() => setSelectedDay(null), [orgId, personId, range, rangeOffset]);
+
+  // The sessions as timed entries (an open one runs until now): hours per day, grouping, and the picked day.
+  const timed = useMemo(
+    () => entries.map((e) => ({ ...e, start_time: e.check_in, end_time: e.check_out ?? new Date(now).toISOString() })),
+    [entries, now],
+  );
+  const dayRows = useMemo(() => bucket(timed, 'daily'), [timed]);
+  const shownSessions = useMemo(() => (selectedDay ? timed.filter((e) => entryDay(e) === selectedDay) : timed), [timed, selectedDay]);
+  const pickDay = (day: string) => setSelectedDay((current) => (current === day ? null : day));
+  // Every day of the range with its target, absence and holiday (day-targets): the chart shows gaps. Loaded again
+  // when the sessions change; refused (someone else's, without their schedule) the chart shows the sessions alone.
+  const dayRange = useMemo(() => {
+    const { from, to } = rangeBounds(range, rangeOffset);
+    return { from: entryDay({ start_time: from }), to: entryDay({ start_time: new Date(new Date(to).getTime() - 1).toISOString() }) };
+  }, [range, rangeOffset]);
+  const workDays = useApi<{ days?: WorkDay[]; today?: string }>(
+    `${API}/organizations/${orgId}/day-targets?from=${dayRange.from}&to=${dayRange.to}${isSelf ? '' : `&userId=${personId}`}`,
+    authHeaders,
+  );
+  const reloadWorkDays = workDays.reload;
+  useEffect(() => { void reloadWorkDays(); }, [entries, reloadWorkDays]);
+  const bars = useMemo(
+    () => (Array.isArray(workDays.data?.days) ? workDayBars(workDays.data!.days!, workDays.data?.today ?? todayDate()) : null),
+    [workDays.data],
+  );
+  const gaps = bars ? gapDays(bars) : [];
+  // Free days (weekends) stay out of the chart unless asked for; a weekend with work stays in.
+  const shownBars = useMemo(() => (showWeekends ? bars : bars?.filter((b) => !b.off)) ?? null, [bars, showWeekends]);
+  const mayAdd = canEdit && (!isSelf || timeRecorded);
+  /** The entry dialog on a day: after its last session (one hour), else from 08:00 (eight hours). */
+  const addOnDay = (day: string, sessions: Session[]) => {
+    const lastOut = sessions.map((x) => x.check_out).filter((x): x is string => !!x).sort().pop();
+    const start = lastOut ? dayjs(lastOut) : dayjs(`${day}T08:00`);
+    setDraft(draftFromSession({ id: '', check_in: start.toISOString(), check_out: start.add(lastOut ? 1 : 8, 'hour').toISOString(), comment: null, home_office: false }));
+  };
 
   /** API error code -> message; a locked month has to be reopened by the manager or HR. */
   function failure(key: string, code: string | undefined): string {
@@ -236,8 +291,8 @@ export default function WorkTime({ orgId, userId, authHeaders, onWorkTimeChanged
     } catch { /* offline fallback */ }
   }
 
-  async function reloadEntries(selectedRange = range) {
-    const { from, to } = rangeBounds(selectedRange);
+  async function reloadEntries() {
+    const { from, to } = rangeBounds(range, rangeOffset);
     try {
       const res = await fetch(
         `${API}/organizations/${orgId}/work-time?userId=${personId}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
@@ -289,9 +344,9 @@ export default function WorkTime({ orgId, userId, authHeaders, onWorkTimeChanged
   }
 
   useEffect(() => {
-    void reloadEntries(range);
+    void reloadEntries();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [range]);
+  }, [range, rangeOffset]);
 
   useEffect(() => {
     if (!status?.check_in || status.check_out) return;
@@ -442,6 +497,54 @@ export default function WorkTime({ orgId, userId, authHeaders, onWorkTimeChanged
   const checkedIn = !!status && !status.check_out;
   const elapsed = checkedIn ? Math.max(0, Math.round((now - new Date(status!.check_in).getTime()) / 60000)) : 0;
 
+  /** One session's row; in a day group with its times only (the group's heading names the day). */
+  const sessionRow = (e: Session, inGroup: boolean) => (
+                      <TableRow key={e.id} hover>
+                        <TableCell>
+                          <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
+                            {inGroup ? formatClock(e.check_in, locale) : formatDateTime(e.check_in, locale)}
+                            {homeOfficeEnabled && e.home_office && (
+                              <Tooltip title={t('workTime.homeOffice')}>
+                                <HomeIcon fontSize="small" color="action" aria-label={t('workTime.homeOffice')} />
+                              </Tooltip>
+                            )}
+                          </Box>
+                        </TableCell>
+                        <TableCell>{formatDateTime(e.check_out, locale)}</TableCell>
+                        <TableCell>{formatDuration(e.check_in, e.check_out)}</TableCell>
+                        <TableCell>{e.comment || '—'}</TableCell>
+                        <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                          {canEdit && e.locked && (
+                            // A disabled button shows no tooltip itself: the span carries it.
+                            <Tooltip title={t('workTime.periodLocked')}>
+                              <Box component="span" sx={{ display: 'inline-flex' }}>
+                                <IconButton size="small" disabled aria-label={t('time.edit')}>
+                                  <EditIcon fontSize="small" />
+                                </IconButton>
+                                <IconButton size="small" disabled aria-label={t('time.remove')}>
+                                  <DeleteIcon fontSize="small" />
+                                </IconButton>
+                              </Box>
+                            </Tooltip>
+                          )}
+                          {canEdit && !e.locked && (
+                            <>
+                              <Tooltip title={t('time.edit')}>
+                                <IconButton size="small" aria-label={t('time.edit')} onClick={() => setDraft(draftFromSession(e))}>
+                                  <EditIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip title={t('time.remove')}>
+                                <IconButton size="small" color="error" aria-label={t('time.remove')} onClick={() => setConfirmDeleteId(e.id)}>
+                                  <DeleteIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                            </>
+                          )}
+                        </TableCell>
+                      </TableRow>
+  );
+
   return (
     <Box sx={{ display: 'grid', gap: 2 }}>
       <PageHeader
@@ -522,6 +625,57 @@ export default function WorkTime({ orgId, userId, authHeaders, onWorkTimeChanged
 
         {tab === 'sessions' || !isSelf ? (
           <>
+            {/* The range first: it decides what the chart and the list below show. */}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 1.5 }}>
+              <TextField
+                select
+                size="small"
+                label={t('workTime.rangeLabel')}
+                value={range}
+                onChange={(e) => { setRange(e.target.value as RangeKey); setRangeOffset(0); }}
+                sx={{ minWidth: 150 }}
+              >
+                <MenuItem value="14d">{t('workTime.range.14d')}</MenuItem>
+                <MenuItem value="month">{t('workTime.range.month')}</MenuItem>
+                <MenuItem value="90d">{t('workTime.range.90d')}</MenuItem>
+              </TextField>
+              <IconButton size="small" aria-label={t('time.prev')} onClick={() => setRangeOffset((o) => o - 1)}><ChevronLeftIcon fontSize="small" /></IconButton>
+              <Typography variant="body2" sx={{ minWidth: 170, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>
+                {range === 'month'
+                  ? new Date(`${dayRange.from}T12:00:00`).toLocaleDateString(swissLocale(locale), { month: 'long', year: 'numeric' })
+                  : `${formatLocaleDate(dayRange.from, locale)} – ${formatLocaleDate(dayRange.to, locale)}`}
+              </Typography>
+              <IconButton size="small" aria-label={t('time.next')} disabled={rangeOffset >= 0} onClick={() => setRangeOffset((o) => Math.min(0, o + 1))}><ChevronRightIcon fontSize="small" /></IconButton>
+              {rangeOffset !== 0 && <Button size="small" onClick={() => setRangeOffset(0)}>{t('time.today')}</Button>}
+            </Box>
+            <Box sx={{ mb: 2 }}>
+              <CollapsibleCard
+                variant="outlined"
+                collapseId="chart"
+                storageKey={FOLD_KEY}
+                end={bars ? (
+                  <FormControlLabel
+                    sx={{ mr: 0 }}
+                    control={(
+                      <Checkbox
+                        size="small"
+                        checked={showWeekends}
+                        onChange={(e) => {
+                          setShowWeekends(e.target.checked);
+                          try { localStorage.setItem(WEEKENDS_KEY, e.target.checked ? '1' : '0'); } catch { /* this visit only */ }
+                        }}
+                      />
+                    )}
+                    label={<Typography variant="body2">{t('workDays.showWeekends')}</Typography>}
+                  />
+                ) : undefined}
+                title={<>{t('time.chartTitle')}{gaps.length > 0 && <Chip size="small" color="error" variant="outlined" sx={{ ml: 1 }} label={gaps.length === 1 ? t('workDays.gap') : t('workDays.gaps', { count: String(gaps.length) })} />}</>}
+              >
+                {shownBars
+                  ? <WorkDaysChart bars={shownBars} weekdays={shownBars.length <= 14} onPickDay={pickDay} />
+                  : <HoursByDayChart rows={dayRows} weekdays={dayRows.length <= 14} onPickDay={pickDay} />}
+              </CollapsibleCard>
+            </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1, mb: 1.5 }}>
               <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>{t('workTime.recentSessions')}</Typography>
               <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -530,6 +684,8 @@ export default function WorkTime({ orgId, userId, authHeaders, onWorkTimeChanged
                 size="small"
                 startIcon={<AddIcon fontSize="small" />}
                 onClick={() => {
+                  // On the picked day (after its last session), else today from 08:00.
+                  if (selectedDay) return addOnDay(selectedDay, entries.filter((x) => entryDay({ start_time: x.check_in }) === selectedDay));
                   const start = dayjs().hour(8).minute(0).second(0).millisecond(0);
                   setDraft(draftFromSession({ id: '', check_in: start.toISOString(), check_out: start.add(8, 'hour').toISOString(), comment: null, home_office: false }));
                 }}
@@ -537,19 +693,23 @@ export default function WorkTime({ orgId, userId, authHeaders, onWorkTimeChanged
                 {t('workTime.addEntry')}
               </Button>
               )}
-              <TextField
-                select
-                size="small"
-                label={t('workTime.rangeLabel')}
-                value={range}
-                onChange={(e) => setRange(e.target.value as RangeKey)}
-                sx={{ minWidth: 170 }}
-              >
-                <MenuItem value="14d">{t('workTime.range.14d')}</MenuItem>
-                <MenuItem value="thisMonth">{t('workTime.range.thisMonth')}</MenuItem>
-                <MenuItem value="lastMonth">{t('workTime.range.lastMonth')}</MenuItem>
-                <MenuItem value="90d">{t('workTime.range.90d')}</MenuItem>
-              </TextField>
+              {selectedDay && (
+                <Chip color="primary" label={t('time.onlyDay', { date: formatWeekdayDate(selectedDay, locale) })} onDelete={() => setSelectedDay(null)} title={t('time.showAllDays')} />
+              )}
+              <FormControlLabel
+                sx={{ mr: 0 }}
+                control={(
+                  <Checkbox
+                    size="small"
+                    checked={groupDays}
+                    onChange={(e) => {
+                      setGroupDays(e.target.checked);
+                      try { localStorage.setItem(GROUP_KEY, e.target.checked ? '1' : '0'); } catch { /* this visit only */ }
+                    }}
+                  />
+                )}
+                label={<Typography variant="body2">{t('time.groupByDay')}</Typography>}
+              />
               </Box>
             </Box>
 
@@ -565,53 +725,28 @@ export default function WorkTime({ orgId, userId, authHeaders, onWorkTimeChanged
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {entries.map((e) => (
-                    <TableRow key={e.id} hover>
-                      <TableCell>
-                        <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
-                          {formatDateTime(e.check_in, locale)}
-                          {homeOfficeEnabled && e.home_office && (
-                            <Tooltip title={t('workTime.homeOffice')}>
-                              <HomeIcon fontSize="small" color="action" aria-label={t('workTime.homeOffice')} />
-                            </Tooltip>
-                          )}
-                        </Box>
-                      </TableCell>
-                      <TableCell>{formatDateTime(e.check_out, locale)}</TableCell>
-                      <TableCell>{formatDuration(e.check_in, e.check_out)}</TableCell>
-                      <TableCell>{e.comment || '—'}</TableCell>
-                      <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                        {canEdit && e.locked && (
-                          // A disabled button shows no tooltip itself: the span carries it.
-                          <Tooltip title={t('workTime.periodLocked')}>
-                            <Box component="span" sx={{ display: 'inline-flex' }}>
-                              <IconButton size="small" disabled aria-label={t('time.edit')}>
-                                <EditIcon fontSize="small" />
-                              </IconButton>
-                              <IconButton size="small" disabled aria-label={t('time.remove')}>
-                                <DeleteIcon fontSize="small" />
-                              </IconButton>
-                            </Box>
-                          </Tooltip>
-                        )}
-                        {canEdit && !e.locked && (
-                          <>
-                            <Tooltip title={t('time.edit')}>
-                              <IconButton size="small" aria-label={t('time.edit')} onClick={() => setDraft(draftFromSession(e))}>
-                                <EditIcon fontSize="small" />
-                              </IconButton>
-                            </Tooltip>
-                            <Tooltip title={t('time.remove')}>
-                              <IconButton size="small" color="error" aria-label={t('time.remove')} onClick={() => setConfirmDeleteId(e.id)}>
-                                <DeleteIcon fontSize="small" />
-                              </IconButton>
-                            </Tooltip>
-                          </>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                  {entries.length === 0 && (
+                  {groupDays
+                    ? (selectedDay && shownSessions.length === 0 ? [{ day: selectedDay, minutes: 0, entries: [] as typeof shownSessions }] : groupByDay(shownSessions)).map((g) => (
+                      <Fragment key={g.day}>
+                        <TableRow sx={{ bgcolor: 'action.hover' }}>
+                          <TableCell colSpan={2} sx={{ fontWeight: 600 }}>{formatWeekdayDate(g.day, locale)}</TableCell>
+                          <TableCell sx={{ fontWeight: 600 }}>{formatDurationMinutes(g.minutes)}</TableCell>
+                          <TableCell />
+                          <TableCell align="right">
+                            {mayAdd && (
+                              <Tooltip title={t('workTime.addOnDay')}>
+                                <IconButton size="small" aria-label={t('workTime.addOnDay')} onClick={() => addOnDay(g.day, g.entries)}>
+                                  <AddIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                        {g.entries.map((e) => sessionRow(e, true))}
+                      </Fragment>
+                    ))
+                    : shownSessions.map((e) => sessionRow(e, false))}
+                  {shownSessions.length === 0 && (
                     <TableEmptyRow colSpan={5} icon={<TimerIcon fontSize="inherit" />} title={t('time.noEntries')} />
                   )}
                 </TableBody>

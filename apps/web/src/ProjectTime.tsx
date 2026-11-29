@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Box,
+  Checkbox,
   Chip,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
+  FormControlLabel,
   IconButton,
   LinearProgress,
   MenuItem,
@@ -22,14 +24,14 @@ import {
   ToggleButtonGroup,
   Tooltip,
   Typography,
-  useTheme,
 } from '@mui/material';
 import { Button } from './Button';
-import { BarChart } from '@mui/x-charts/BarChart';
-import { bucket, minutes, periodLabel, periodRange, shiftPeriod, todayDate, type Entry, type PeriodType } from './aggregate';
+import { HoursByDayChart } from './HoursByDayChart';
+import { bucket, entryDay, groupByDay, minutes, periodLabel, periodRange, shiftPeriod, todayDate, type Entry, type PeriodType } from './aggregate';
 import { useI18n } from './i18n';
-import { formatDurationMinutes, formatLocaleDate, swissLocale } from './localeFormat';
-import { ConfirmDialog, PageHeader, PersonPicker, TableEmptyRow } from './components';
+import { formatDurationMinutes, formatLocaleDate, formatWeekdayDate, swissLocale } from './localeFormat';
+import { CollapsibleCard, ConfirmDialog, PageHeader, PersonPicker, TableEmptyRow } from './components';
+import BalanceOverview from './BalanceOverview';
 import { ChevronLeftIcon, ChevronRightIcon, ContentCopyIcon, DeleteIcon, EditIcon, ScheduleIcon } from './icons';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import dayjs, { type Dayjs } from 'dayjs';
@@ -41,6 +43,10 @@ const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 const DEFAULT_PROJECT_TIME_START = '08:00';
 const PROJECT_TIME_ERRORS = new Set(['description-required', 'period-locked', 'forbidden', 'not-found', 'unknown-user', 'project-not-allowed', 'unknown-project']);
 const DURATION_PRESETS = [15, 30, 60, 120, 240, 480];
+/** Which of the page's blocks are folded (CollapsibleCard), per browser. */
+const FOLD_KEY = 'projectTime.collapsed';
+const GROUP_KEY = 'projectTime.groupByDay';
+
 
 interface Option {
   id: string;
@@ -125,7 +131,6 @@ export interface ProjectTimeProps {
 
 export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authHeaders, projectsVersion = 0, initialPersonId }: ProjectTimeProps) {
   const { t, locale } = useI18n();
-  const theme = useTheme();
   const [periodType, setPeriodType] = useState<PeriodType>('week');
   const [periodAnchor, setPeriodAnchor] = useState(() => todayDate());
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -148,6 +153,11 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
   // "More project time than working time" warning; confirming resends with both acknowledgements.
   const [attendanceConfirm, setAttendanceConfirm] = useState<{ kind: 'add' | 'draft'; message: string; overlapAck: boolean } | null>(null);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
+  // A day picked in the overview (week report, chart, period table): the entries below show only that day.
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const [groupDays, setGroupDays] = useState(() => { try { return localStorage.getItem(GROUP_KEY) === '1'; } catch { return false; } });
+  // Bumped when a click in the week report fills the entry form: the form opens if it was folded.
+  const [pickSignal, setPickSignal] = useState(0);
   const [locks, setLocks] = useState<ProjectLock[]>([]);
   // Whose project time is shown: one's own, or (manager/HR) someone whose hours one may correct.
   const [personId, setPersonId] = useState(initialPersonId ?? userId);
@@ -157,6 +167,8 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
   const canEdit = isSelf || pickedEditable === true;
   // Back to the opened person (or oneself) when the org or user changes; also runs on mount.
   useEffect(() => setPersonId(initialPersonId ?? userId), [orgId, userId, initialPersonId]);
+  // Another period or person: no day stays picked.
+  useEffect(() => setSelectedDay(null), [orgId, personId, periodType, periodAnchor]);
 
   const rows = useMemo(() => bucket(entries, 'daily'), [entries]);
   const total = rows.reduce((s, r) => s + r.minutes, 0);
@@ -384,14 +396,83 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
     () => [...entries].sort((a, b) => (a.start_time < b.start_time ? 1 : -1)),
     [entries],
   );
-  const chartData = useMemo(
-    () =>
-      rows.map((r) => ({
-        day: r.label.slice(5),
-        hours: Math.round((r.minutes / 60) * 100) / 100,
-      })),
-    [rows],
+  // The day the entries are narrowed to (none in the day view, which is one day anyway).
+  const dayFilter = periodType === 'day' ? null : selectedDay;
+  const shownEntries = useMemo(
+    () => (dayFilter ? sortedEntries.filter((e) => entryDay(e) === dayFilter) : sortedEntries),
+    [sortedEntries, dayFilter],
   );
+  // Picking a day narrows the entries to it and, like "Add entry" on the work time page, puts it into the entry form.
+  const pickDay = (day: string) => {
+    const next = selectedDay === day ? null : day;
+    setSelectedDay(next);
+    if (next) setEntryDate(next);
+  };
+
+  /** One entry's row; in a day group without its date (the group's heading says it). */
+  const entryRow = (e: Entry, showDate: boolean) => {
+                const entryLocked = lockOf(e.project_id, splitLocal(e.start_time).date) !== null;
+                return (
+                  <TableRow key={e.id} hover>
+                    <TableCell>{showDate ? new Date(e.start_time).toLocaleDateString(swissLocale(locale)) : ''}</TableCell>
+                    <TableCell>{timeOf(e.start_time, locale)} – {timeOf(e.end_time, locale)}</TableCell>
+                    <TableCell align="right">{formatDurationMinutes(minutes(e))}</TableCell>
+                    <TableCell>{e.project_name ?? '—'}</TableCell>
+                    <TableCell>{e.subproject_name ?? '—'}</TableCell>
+                    <TableCell>{e.description || '—'}</TableCell>
+                    <TableCell>{e.comment || '—'}</TableCell>
+                    <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                      {canEdit && (
+                      <>
+                      <Tooltip title={t('time.duplicate')}>
+                        <IconButton size="small" aria-label={t('time.duplicate')} onClick={() => duplicateEntry(e)}>
+                          <ContentCopyIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title={t('time.edit')}>
+                        <span>
+                          <IconButton
+                            size="small"
+                            disabled={entryLocked}
+                            aria-label={t('time.edit')}
+                            onClick={() => {
+                              const { date, time } = splitLocal(e.start_time);
+                              setOverlapConfirm((prev) => (prev?.kind === 'draft' ? null : prev));
+                              setDraft({
+                                id: e.id,
+                                date,
+                                startTime: time,
+                                durationMinutes: minutesBetween(e.start_time, e.end_time),
+                                projectId: e.project_id ?? '',
+                                subprojectId: e.subproject_id ?? '',
+                                comment: e.comment ?? '',
+                                description: e.description ?? '',
+                              });
+                            }}
+                          >
+                            <EditIcon fontSize="small" />
+                          </IconButton>
+                        </span>
+                      </Tooltip>
+                      <Tooltip title={t('time.remove')}>
+                        <span>
+                          <IconButton
+                            size="small"
+                            color="error"
+                            disabled={entryLocked}
+                            aria-label={t('time.remove')}
+                            onClick={() => setConfirmRemoveId(e.id)}
+                          >
+                            <DeleteIcon fontSize="small" />
+                          </IconButton>
+                        </span>
+                      </Tooltip>
+                      </>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                );
+  };
 
   return (
     <Box sx={{ display: 'grid', gap: 2 }}>
@@ -413,16 +494,14 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
       )}
 
       {canEdit && (
-      <Paper
-        id="project-time-entry"
+      <CollapsibleCard id="project-time-entry" title={t('time.logProjectTime')} collapseId="entry" storageKey={FOLD_KEY} openSignal={pickSignal}>
+      <Box
         component="form"
         onSubmit={(e) => {
           e.preventDefault();
           if (!addDurationInvalid && !isEntryDateLocked) void addEntry();
         }}
-        sx={{ p: 2 }}
       >
-        <Typography variant="h6" sx={{ mb: 1 }}>{t('time.logProjectTime')}</Typography>
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'flex-start' }}>
           <DatePicker
             label={t('time.date')}
@@ -507,7 +586,8 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
             {t('time.add')}
           </Button>
         </Box>
-      </Paper>
+      </Box>
+      </CollapsibleCard>
       )}
 
       <Paper sx={{ p: 2 }}>
@@ -562,57 +642,92 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
             anchor={periodAnchor}
             refreshKey={entriesVersion}
             authHeaders={authHeaders}
+            collapseKey={FOLD_KEY}
+            onSelectDay={pickDay}
             onPick={(date, pid, sid) => {
               setEntryDate(date);
               const bookable = !pid || bookableProjects.some((p) => p.id === pid);
               setProjectId(bookable ? pid ?? '' : '');
               setSubprojectId(bookable ? sid ?? '' : '');
+              setPickSignal((n) => n + 1);
               document.getElementById('project-time-entry')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }}
           />
         )}
 
-        {periodType !== 'week' && chartData.length > 0 && (
-          <Box sx={{ mt: 2 }}>
-            <Typography variant="subtitle2" sx={{ mb: 0.5 }}>{t('time.chartTitle')}</Typography>
-            <BarChart
-              height={190}
-              dataset={chartData}
-              xAxis={[{ scaleType: 'band', dataKey: 'day' }]}
-              yAxis={[{ min: 0, max: chartData.some((d) => d.hours > 0) ? undefined : 8 }]}
-              series={[{ dataKey: 'hours', color: theme.palette.primary.main, valueFormatter: (v) => (v == null ? '' : `${v}h`) }]}
-              margin={{ top: 12, right: 16, bottom: 28, left: 40 }}
+        <Box sx={{ display: 'grid', gap: 2, mt: 2, alignItems: 'start', gridTemplateColumns: periodType === 'month' ? { xs: '1fr', lg: 'minmax(0, 1fr) 300px' } : '1fr' }}>
+          {periodType !== 'day' && (
+            <Box sx={{ display: 'grid', gap: 2, minWidth: 0 }}>
+              <CollapsibleCard variant="outlined" collapseId="chart" storageKey={FOLD_KEY} title={t('time.chartTitle')}>
+                <HoursByDayChart rows={rows} weekdays={periodType === 'week'} onPickDay={pickDay} />
+              </CollapsibleCard>
+              <CollapsibleCard variant="outlined" collapseId="period" storageKey={FOLD_KEY} defaultCollapsed title={t('time.period')}>
+                <TableContainer>
+                  <Table size="small">
+                    <TableHead>
+                      <TableRow>
+                        <TableCell>{t('time.date')}</TableCell>
+                        <TableCell align="right">{t('approvals.duration')}</TableCell>
+                        <TableCell align="right">{t('time.minutes')}</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {rows.map((r) => (
+                        <TableRow
+                          key={r.label}
+                          hover
+                          selected={r.label === dayFilter}
+                          sx={{ cursor: 'pointer' }}
+                          title={t('weekReport.selectDayHint')}
+                          onClick={() => pickDay(r.label)}
+                        >
+                          <TableCell>{formatWeekdayDate(r.label, locale)}</TableCell>
+                          <TableCell align="right">{formatDurationMinutes(r.minutes)}</TableCell>
+                          <TableCell align="right">{Math.round(r.minutes)}</TableCell>
+                        </TableRow>
+                      ))}
+                      {rows.length === 0 && (
+                        <TableEmptyRow colSpan={3} icon={<ScheduleIcon fontSize="inherit" />} title={t('time.noEntries')} />
+                      )}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              </CollapsibleCard>
+            </Box>
+          )}
+          {/* Balance and vacation: in the week report's side column in the week view, here otherwise. */}
+          {periodType !== 'week' && (
+            <BalanceOverview orgId={orgId} authHeaders={authHeaders} userId={isSelf ? undefined : personId} showToday={false} layout={periodType === 'day' ? 'row' : 'column'} collapseKey={FOLD_KEY} foldedByDefault refreshKey={entriesVersion} />
+          )}
+        </Box>
+      </Paper>
+
+      <CollapsibleCard
+        collapseId="entries"
+        storageKey={FOLD_KEY}
+        title={<>{t('time.entries')} <Typography component="span" variant="body2" color="text.secondary">({shownEntries.length})</Typography></>}
+        end={(
+          <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
+            {dayFilter && (
+              <Chip color="primary" label={t('time.onlyDay', { date: formatWeekdayDate(dayFilter, locale) })} onDelete={() => setSelectedDay(null)} title={t('time.showAllDays')} />
+            )}
+            <FormControlLabel
+              sx={{ mr: 0 }}
+              control={(
+                <Checkbox
+                  size="small"
+                  checked={groupDays}
+                  onChange={(e) => {
+                    setGroupDays(e.target.checked);
+                    try { localStorage.setItem(GROUP_KEY, e.target.checked ? '1' : '0'); } catch { /* this visit only */ }
+                  }}
+                />
+              )}
+              label={<Typography variant="body2">{t('time.groupByDay')}</Typography>}
             />
           </Box>
         )}
-
-        {periodType !== 'week' && (
-        <TableContainer sx={{ mt: 2 }}>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell>{t('time.period')}</TableCell>
-                <TableCell align="right">{t('approvals.duration')}</TableCell>
-                <TableCell align="right">{t('time.minutes')}</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {rows.map((r) => (
-                <TableRow key={r.label}>
-                  <TableCell>{r.label}</TableCell>
-                  <TableCell align="right">{formatDurationMinutes(r.minutes)}</TableCell>
-                  <TableCell align="right">{Math.round(r.minutes)}</TableCell>
-                </TableRow>
-              ))}
-              {rows.length === 0 && (
-                <TableEmptyRow colSpan={3} icon={<ScheduleIcon fontSize="inherit" />} title={t('time.noEntries')} />
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
-        )}
-
-        <Typography variant="subtitle1" sx={{ mt: 3, mb: 1 }}>{t('time.entries')}</Typography>
+      >
         <TableContainer>
           <Table size="small">
             <TableHead>
@@ -628,76 +743,25 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
               </TableRow>
             </TableHead>
             <TableBody>
-              {sortedEntries.map((e) => {
-                const entryLocked = lockOf(e.project_id, splitLocal(e.start_time).date) !== null;
-                return (
-                  <TableRow key={e.id} hover>
-                    <TableCell>{new Date(e.start_time).toLocaleDateString(swissLocale(locale))}</TableCell>
-                    <TableCell>{timeOf(e.start_time, locale)} – {timeOf(e.end_time, locale)}</TableCell>
-                    <TableCell align="right">{formatDurationMinutes(minutes(e))}</TableCell>
-                    <TableCell>{e.project_name ?? '—'}</TableCell>
-                    <TableCell>{e.subproject_name ?? '—'}</TableCell>
-                    <TableCell>{e.description || '—'}</TableCell>
-                    <TableCell>{e.comment || '—'}</TableCell>
-                    <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                      {canEdit && (
-                      <>
-                      <Tooltip title={t('time.duplicate')}>
-                        <IconButton size="small" aria-label={t('time.duplicate')} onClick={() => duplicateEntry(e)}>
-                          <ContentCopyIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                      <Tooltip title={t('time.edit')}>
-                        <span>
-                          <IconButton
-                            size="small"
-                            disabled={entryLocked}
-                            aria-label={t('time.edit')}
-                            onClick={() => {
-                              const { date, time } = splitLocal(e.start_time);
-                              setOverlapConfirm((prev) => (prev?.kind === 'draft' ? null : prev));
-                              setDraft({
-                                id: e.id,
-                                date,
-                                startTime: time,
-                                durationMinutes: minutesBetween(e.start_time, e.end_time),
-                                projectId: e.project_id ?? '',
-                                subprojectId: e.subproject_id ?? '',
-                                comment: e.comment ?? '',
-                                description: e.description ?? '',
-                              });
-                            }}
-                          >
-                            <EditIcon fontSize="small" />
-                          </IconButton>
-                        </span>
-                      </Tooltip>
-                      <Tooltip title={t('time.remove')}>
-                        <span>
-                          <IconButton
-                            size="small"
-                            color="error"
-                            disabled={entryLocked}
-                            aria-label={t('time.remove')}
-                            onClick={() => setConfirmRemoveId(e.id)}
-                          >
-                            <DeleteIcon fontSize="small" />
-                          </IconButton>
-                        </span>
-                      </Tooltip>
-                      </>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-              {sortedEntries.length === 0 && (
+              {groupDays
+                ? groupByDay(shownEntries).map((g) => (
+                  <Fragment key={g.day}>
+                    <TableRow sx={{ bgcolor: 'action.hover' }}>
+                      <TableCell colSpan={2} sx={{ fontWeight: 600 }}>{formatWeekdayDate(g.day, locale)}</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 600 }}>{formatDurationMinutes(g.minutes)}</TableCell>
+                      <TableCell colSpan={5} />
+                    </TableRow>
+                    {g.entries.map((e) => entryRow(e, false))}
+                  </Fragment>
+                ))
+                : shownEntries.map((e) => entryRow(e, true))}
+              {shownEntries.length === 0 && (
                 <TableEmptyRow colSpan={8} icon={<ScheduleIcon fontSize="inherit" />} title={t('time.noEntries')} />
               )}
             </TableBody>
           </Table>
         </TableContainer>
-      </Paper>
+      </CollapsibleCard>
 
       <Dialog open={!!draft} onClose={closeDraft} fullWidth maxWidth="sm">
         <Box

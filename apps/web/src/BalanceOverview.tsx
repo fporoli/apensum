@@ -35,8 +35,8 @@ function Line({ label, value, strong, negative, hint }: { label: string; value: 
   );
 }
 
-function Card({ title, children, collapse }: { title: string; children: ReactNode; collapse?: { id: string; storageKey: string } }) {
-  if (collapse) return <CollapsibleCard title={title} collapseId={collapse.id} storageKey={collapse.storageKey}>{children}</CollapsibleCard>;
+function Card({ title, children, collapse }: { title: string; children: ReactNode; collapse?: { id: string; storageKey: string; folded?: boolean } }) {
+  if (collapse) return <CollapsibleCard title={title} collapseId={collapse.id} storageKey={collapse.storageKey} defaultCollapsed={collapse.folded}>{children}</CollapsibleCard>;
   return (
     <Paper sx={{ p: 2 }}>
       <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>{title}</Typography>
@@ -58,6 +58,7 @@ export default function BalanceOverview({
   userId,
   showToday = true,
   collapseKey,
+  foldedByDefault = false,
 }: {
   orgId: string;
   authHeaders: () => Promise<Record<string, string>>;
@@ -69,6 +70,8 @@ export default function BalanceOverview({
   showToday?: boolean;
   /** The cards fold (CollapsibleCard), remembered under this page's storage key (e.g. the HR dashboard's). */
   collapseKey?: string;
+  /** With `collapseKey`: the cards start folded until someone opens them (e.g. on the project time page). */
+  foldedByDefault?: boolean;
 }) {
   const { t, locale } = useI18n();
   const [data, setData] = useState<Overview | null>(null);
@@ -123,7 +126,7 @@ export default function BalanceOverview({
 
   return (
     <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: layout === 'row' ? { xs: '1fr', md: `repeat(${showToday ? 3 : 2}, 1fr)` } : '1fr', alignItems: 'start' }}>
-      {showToday && <Card title={t('overview.today')} collapse={collapseKey ? { id: 'today', storageKey: collapseKey } : undefined}>
+      {showToday && <Card title={t('overview.today')} collapse={collapseKey ? { id: 'today', storageKey: collapseKey, folded: foldedByDefault } : undefined}>
         <Line label={t('overview.worked')} value={formatDurationMinutes(today?.worked ?? 0)} />
         <Line label={t('overview.target')} value={formatDurationMinutes(today?.target ?? 0)} />
         <Line
@@ -134,7 +137,7 @@ export default function BalanceOverview({
         />
       </Card>}
 
-      <Card title={t('overview.balance')} collapse={collapseKey ? { id: 'balance', storageKey: collapseKey } : undefined}>
+      <Card title={t('overview.balance')} collapse={collapseKey ? { id: 'balance', storageKey: collapseKey, folded: foldedByDefault } : undefined}>
         <Line label={t('balances.type.overtime')} value={formatSignedMinutes(regular)} negative={regular < 0} />
         <Line
           label={t('balances.type.legal_overtime')}
@@ -163,7 +166,7 @@ export default function BalanceOverview({
         />
       </Card>
 
-      <Card title={t('overview.vacation')} collapse={collapseKey ? { id: 'vacation', storageKey: collapseKey } : undefined}>
+      <Card title={t('overview.vacation')} collapse={collapseKey ? { id: 'vacation', storageKey: collapseKey, folded: foldedByDefault } : undefined}>
         <Line
           label={t('overview.entitlement', { year: String(data.year) })}
           value={formatDays(allowance, locale)}
