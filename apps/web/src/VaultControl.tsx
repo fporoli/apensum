@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Alert, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Stack, TextField } from '@mui/material';
+import { Alert, Box, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Stack, TextField } from '@mui/material';
 import { Button } from './Button';
 import { LockIcon } from './icons';
 import { useI18n } from './i18n';
+import { loadSession } from './Login';
 import {
   KeyringError,
   WrongPassphraseError,
@@ -42,6 +43,22 @@ export function VaultDialog({ orgId, authHeaders, mode, onClose }: { orgId: stri
   }, [mode]);
 
   const creating = mode === 'setUp' || mode === 'change';
+  // Non-production instances only (where the demo accounts are shown): the seeded passphrase of the signed-in person,
+  // `<name>-cases-demo` (the cases plugin's scripts/generate-demo-seed.mts), to unlock with one click.
+  const local = (loadSession()?.email ?? '').split('@')[0].toLowerCase();
+  const demoPass = SHOW_DEMO_HINTS && local ? `${local}-cases-demo` : null;
+  const unlockWith = async (passphrase: string) => {
+    setError(null);
+    setBusy(true);
+    try {
+      await unlockKeyring(passphrase);
+      onClose();
+    } catch (e) {
+      setError(e instanceof WrongPassphraseError ? t('vault.demoWrong', { passphrase }) : e instanceof KeyringError ? e.message : t('vault.failed'));
+    } finally {
+      setBusy(false);
+    }
+  };
   const submit = async () => {
     setError(null);
     if (creating) {
@@ -69,7 +86,16 @@ export function VaultDialog({ orgId, authHeaders, mode, onClose }: { orgId: stri
           <DialogContentText>{creating ? t('vault.setUpHelp') : t('vault.unlockHelp', { min: String(idleMinutes()) })}</DialogContentText>
           {creating && <Alert severity="warning">{t('vault.noRecovery')}</Alert>}
           {/* Demo instances only: the seeded passphrases (the cases plugin's scripts/generate-demo-seed.mts). */}
-          {SHOW_DEMO_HINTS && mode !== 'setUp' && <Alert severity="info">{t('vault.demoHint')}</Alert>}
+          {SHOW_DEMO_HINTS && mode !== 'setUp' && (
+            <Alert severity="info">
+              {t('vault.demoHint')}
+              {mode === 'unlock' && demoPass && (
+                <Box sx={{ mt: 1 }}>
+                  <Button size="small" variant="outlined" disabled={busy} onClick={() => void unlockWith(demoPass)}>{t('vault.demoUnlock')}</Button>
+                </Box>
+              )}
+            </Alert>
+          )}
           {error && <Alert severity="error">{error}</Alert>}
           {mode === 'change' && <TextField type="password" label={t('vault.current')} value={oldPass} onChange={(e) => setOldPass(e.target.value)} autoComplete="current-password" />}
           <TextField autoFocus type="password" label={mode === 'change' ? t('vault.new') : t('vault.passphrase')} value={pass} onChange={(e) => setPass(e.target.value)} autoComplete={creating ? 'new-password' : 'current-password'} />
