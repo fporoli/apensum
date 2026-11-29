@@ -30,6 +30,7 @@ import { OrgRolesController } from './roles.controller';
 import { LocationsController } from './locations.controller';
 import { EmploymentController } from './employment.controller';
 import { BasicDataController } from './basicdata.controller';
+import { DEMO_AVATARS } from './demo-avatars';
 import { StaticDataController } from './static-data.controller';
 import { TeamsController } from './teams.controller';
 import { ProjectsController } from './projects.controller';
@@ -356,7 +357,7 @@ class DemoCompany {
     // operator, and the address is a demo one): the same rows as `auth.register`, with the address proven.
     const hashOf = (pw: string) => bcrypt.hash(pw, 10);
     const now = clock.now().toISOString();
-    const [u] = await this.q(`INSERT INTO users (email, display_name, first_name, last_name, locale, email_verified_at) VALUES ($1, $2, $3, $4, 'de', $5) RETURNING id`, [email, alice.display, alice.first, alice.last, now]);
+    const [u] = await this.q(`INSERT INTO users (email, display_name, first_name, last_name, locale, email_verified_at, avatar_url) VALUES ($1, $2, $3, $4, 'de', $5, $6) RETURNING id`, [email, alice.display, alice.first, alice.last, now, DEMO_AVATARS[alice.key] ?? null]);
     await this.q(`INSERT INTO user_identities (user_id, provider, provider_user_id, password_hash) VALUES ($1, 'password', $2, $3)`, [u.id, email, await hashOf(alice.key)]);
     const [org] = await this.q(`INSERT INTO organizations (slug, name, type, created_by_user_id) VALUES ($1, $2, 'enterprise', $3) RETURNING id`, [this.options.name.toLowerCase(), this.options.name, u.id]);
     this.org = org.id;
@@ -467,7 +468,8 @@ class DemoCompany {
     const userId = account.id as string;
     // SQL: the demo password is the name before the @ (shorter than the service allows), as the demo seed's.
     await this.q(`UPDATE user_identities SET password_hash = $1 WHERE user_id = $2 AND provider = 'password'`, [await bcrypt.hash(spec.key, 10), userId]);
-    await this.q(`UPDATE users SET first_name = $2, last_name = $3, locale = 'de' WHERE id = $1`, [userId, spec.first, spec.last]);
+    // SQL: the fantasy portrait, as Acme's in the seed (an upload through users/me/avatar takes only PNG, JPEG or WebP).
+    await this.q(`UPDATE users SET first_name = $2, last_name = $3, locale = 'de', avatar_url = COALESCE(avatar_url, $4) WHERE id = $1`, [userId, spec.first, spec.last, DEMO_AVATARS[spec.key] ?? null]);
     const [m] = await this.q(`SELECT id FROM organization_memberships WHERE organization_id = $1 AND user_id = $2`, [this.org, userId]);
     const p: Person = { ...spec, email, userId, membershipId: m.id, start: iso, hired: true };
     this.people.push(p);

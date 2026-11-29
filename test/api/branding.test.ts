@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { validateBranding } from '@worktime3/shared/branding';
 import { OrgsController, brandingForLog } from '../../apps/api/src/orgs.controller';
+import { DEMO_AVATARS } from '../../apps/api/src/demo-avatars';
 import type { DbService } from '../../apps/api/src/db.service';
 import type { AuditService } from '../../apps/api/src/audit.service';
 import type { VersionsService } from '../../apps/api/src/versions.service';
@@ -117,4 +118,17 @@ test('seeded demo avatars match infra/postgres/seeds/avatars/*.svg and fit users
     const svg = readFileSync(join(seedDir, 'avatars', f), 'utf8').trim();
     assert.ok(seeded.has(`data:image/svg+xml,${svg.replace(/%/g, '%25').replace(/#/g, '%23')}`), `${f} changed: regenerate its data URL in seed.sql`);
   }
+});
+
+test('demo companies give every person the same portrait as the seed (demo-avatars.ts)', () => {
+  const seedDir = join(__dirname, '../../infra/postgres/seeds');
+  const files = readdirSync(join(seedDir, 'avatars')).filter((f) => f.endsWith('.svg'));
+  assert.deepEqual(Object.keys(DEMO_AVATARS).sort(), files.map((f) => f.slice(0, -4)).sort(), 'one portrait per file');
+  for (const f of files) {
+    const svg = readFileSync(join(seedDir, 'avatars', f), 'utf8').trim();
+    assert.equal(DEMO_AVATARS[f.slice(0, -4)], `data:image/svg+xml,${svg.replace(/%/g, '%25').replace(/#/g, '%23')}`, `${f} changed: regenerate demo-avatars.ts`);
+  }
+  const people = [...readFileSync(join(__dirname, '../../apps/api/src/demo-company.ts'), 'utf8').matchAll(/\{ key: '(\w+)', display:/g)].map((m) => m[1]);
+  assert.ok(people.length >= 10, 'the demo company\'s people');
+  for (const key of people) assert.ok(DEMO_AVATARS[key], `${key} has no portrait in infra/postgres/seeds/avatars`);
 });
