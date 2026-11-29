@@ -21,14 +21,16 @@ on:
       contact_url: { description: 'Contact form target: an Apensum API''s public/contact (empty = e-mail link only)', default: 'https://api.apensum.ch/api/v1/public/contact' }
 permissions:
   contents: read
-# Same group as the vps workflow: both reload the shared edge Caddy.
+# One run per website at a time; with the vps workflow's runs on the same server it shares a lock there
+# (infra/site/remote.sh, both reload the shared edge Caddy), not a GitHub group, where a newer waiting run cancels an older one.
 concurrency:
-  group: worktime3-vps
+  group: worktime3-site-${{ inputs.domain }}
   cancel-in-progress: false
 jobs:
   site:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Waiting for another job's lock on the server (up to 20 min) comes on top.
+    timeout-minutes: 40
     environment: ${{ inputs.environment }}
     steps:
       - uses: actions/checkout@v7
@@ -64,7 +66,7 @@ jobs:
           username: ${{ vars.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           source: site-release.tgz
-          target: /tmp/apensum-site-release
+          target: /tmp/apensum-site-release-${{ github.run_id }}
       - name: Run on VPS
         uses: appleboy/ssh-action@v1
         env:
@@ -75,11 +77,14 @@ jobs:
           host: ${{ vars.VPS_HOST }}
           username: ${{ vars.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
+          # The default is 10 min; another job may hold the server's lock for up to 20.
+          command_timeout: 30m
           envs: ACTION,SITE_DOMAIN,SITE_CONTACT_URL
           script: |
             set -eu
-            rm -rf /tmp/apensum-site-release/src
-            mkdir -p /tmp/apensum-site-release/src
-            tar xzf /tmp/apensum-site-release/site-release.tgz -C /tmp/apensum-site-release/src
-            bash /tmp/apensum-site-release/src/infra/site/remote.sh "$ACTION"
-            rm -rf /tmp/apensum-site-release
+            dir="/tmp/apensum-site-release-${{ github.run_id }}"
+            trap 'rm -rf "$dir"' EXIT
+            rm -rf "$dir/src"
+            mkdir -p "$dir/src"
+            tar xzf "$dir/site-release.tgz" -C "$dir/src"
+            bash "$dir/src/infra/site/remote.sh" "$ACTION"

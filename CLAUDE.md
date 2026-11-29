@@ -24,7 +24,7 @@ npm run dev:status         # read-only: does the DB hold exactly this checkout's
 npm run dev:psql           # psql into the dev database; dev:down / dev:logs
 npm run dev:resetdb        # drop + recreate schema public, migrate, seed (also local:resetdb)
 npm run local:up           # whole stack in Docker (.env.local); local:down / local:seed / local:psql
-npm run stack -- <env> <push|build|reset|start|stop|all> [--reset]   # all excludes reset unless opted in; push includes the plugin repos; VPS start+reset = one deploy-reset run
+npm run stack -- <env> <push|build|reset|start|stop|all> [--reset] [--skip-ci]   # all excludes reset unless opted in; push includes the plugin repos; VPS start+reset = one deploy-reset run; a VPS deploy waits for green CI (--skip-ci: emergencies)
 node scripts/plugins.mjs build # build all plugins (plugins/*/api -> dist/api)
 node scripts/plugins.mjs test  # run all plugin test suites
 ```

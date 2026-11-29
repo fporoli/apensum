@@ -43,6 +43,18 @@ jobs:
             echo "::error::Public images:$public. Make these GHCR packages private (package settings -> Danger Zone) before building with private plugins."
             exit 1
           fi
+      # The public CI never sees the private plugins: their tests run here, and a failing one builds no image (so
+      # vps.yml has nothing new to deploy). The core's own tests are CI's (ci.yml), which vps.yml waits for.
+      - uses: actions/setup-node@v7
+        if: steps.plugins.outputs.ids != ''
+        with: { node-version: 24 }
+      - name: Test the private plugins
+        if: steps.plugins.outputs.ids != ''
+        run: |
+          npm install --workspaces || npm install
+          npm run build --workspaces
+          node scripts/plugins.mjs build
+          node scripts/plugins.mjs test
       # What the Information screen reports. A tag names its own image and leaves `latest` alone,
       # so tagging an older commit can't roll `latest` back.
       - name: Release metadata

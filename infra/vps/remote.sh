@@ -552,6 +552,16 @@ destroy() {
   echo "Instance $PREFIX removed."
 }
 
+# One job at a time on this server: every instance's deploys and resets, the website and the demo's scheduled reset
+# share the edge Caddy and /opt/edge. GitHub no longer queues them in one group (a newer waiting run there cancels
+# an older one), so the server does: the next waits for the lock, at most 20 minutes.
+if command -v flock >/dev/null 2>&1; then
+  exec 9>>/tmp/apensum-server.lock
+  if ! flock -w 1200 9; then echo "Another job on this server held the lock for 20 minutes; not run." >&2; exit 1; fi
+else
+  echo "flock not found: running without the server lock." >&2
+fi
+
 case "${1:-}" in
   destroy) destroy ;;
   portainer) portainer_up ;;

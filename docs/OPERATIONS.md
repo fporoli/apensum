@@ -161,6 +161,12 @@ On servers `PUBLIC_API_URL` (the API host, set by the VPS compose file) keeps th
 The `vps` and `azure` workflows are manual (`workflow_dispatch`) and take all their config from GitHub Environments (Settings > Environments), not from files on a server or laptop.\
 `dev` and `local` keep using `.env.dev` / `.env.local`.
 
+What guards a deploy:
+- **Green CI:** `vps.yml` `deploy` and `deploy-reset` wait (up to 25 minutes) for the `ci` run of the commit they ship and refuse one that failed or never started; `skip_ci` (`npm run stack -- <env> start --skip-ci`) is for emergencies only and says so in the run's summary.\
+  The private plugins, which the public CI never sees, are tested in `build-push` before their images are built: a failing test leaves nothing new to deploy.
+- **One job at a time per server:** each workflow has its own GitHub queue (`worktime3-vps-<environment>`, `worktime3-site-<domain>`), since GitHub keeps one waiting run per group and a newer one cancels it; on the server `infra/vps/remote.sh` and `infra/site/remote.sh` take a lock (`flock`, `/tmp/apensum-server.lock`, up to 20 minutes) before they touch the edge Caddy or an instance, as does the demo's scheduled reset.\
+  Each run ships its files to a directory of its own (`/tmp/apensum-release-<run id>`), so one waiting for the lock is not overwritten.
+
 ### VPS
 
 **One GitHub Environment = one instance.**\

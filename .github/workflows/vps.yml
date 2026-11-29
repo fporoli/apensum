@@ -24,15 +24,20 @@ on:
       environment: { description: 'GitHub Environment = instance (prod, preprod, test, ...)', default: 'prod' }
       image_tag: { description: 'Image tag (prefer a sha-xxxxxxx tag over latest)', default: 'latest' }
       confirmation: { description: 'seed: type SEED <environment name>. reset-seed, deploy-reset: type RESET worktime3 public schema. destroy: type DESTROY <environment name>' }
+      skip_ci: { description: 'Emergency only: deploy without a green CI run of this commit', type: boolean, default: false }
 permissions:
   contents: read
+  actions: read
+# One run per instance at a time; GitHub keeps one waiting run per group (a newer one cancels it), so runs on the
+# same server (other instances, the website) are not in this group: remote.sh takes a lock on the server instead.
 concurrency:
-  group: worktime3-vps
+  group: worktime3-vps-${{ inputs.environment }}
   cancel-in-progress: false
 jobs:
   vps:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Waiting for CI (up to 25 min) and for another job's lock on the server (up to 20 min) come on top.
+    timeout-minutes: 60
     environment: ${{ inputs.environment }}
     steps:
       # Inputs go through env, never straight into the script, so they can't inject shell.
@@ -77,6 +82,33 @@ jobs:
       - name: Require explicit destroy confirmation
         if: inputs.action == 'destroy' && inputs.confirmation != format('DESTROY {0}', inputs.environment)
         run: echo "Destroy not run. Type DESTROY followed by the environment name." && exit 1
+      # A deploy ships only a commit whose CI passed (build, tests, migrations and seed on a fresh Postgres); a CI run
+      # still going is waited for. The private plugins' tests run before their images are built (build-push.yml).
+      - name: Wait for a green CI run of this commit
+        if: (inputs.action == 'deploy' || inputs.action == 'deploy-reset') && !inputs.skip_ci
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          for i in $(seq 1 100); do
+            run="$(gh run list -R "$REPO" --workflow ci.yml --commit "$GITHUB_SHA" --event push --limit 1 --json status,conclusion,url --jq '.[0] // empty')"
+            status="$(printf '%s' "$run" | jq -r '.status // empty')"
+            conclusion="$(printf '%s' "$run" | jq -r '.conclusion // empty')"
+            if [ "$status" = completed ]; then
+              if [ "$conclusion" = success ]; then echo "CI passed: $(printf '%s' "$run" | jq -r .url)"; exit 0; fi
+              echo "CI of ${GITHUB_SHA::7} ended '$conclusion': not deployed. $(printf '%s' "$run" | jq -r .url)" | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+            # No run yet a few minutes after the push: CI did not start for this commit.
+            if [ -z "$run" ] && [ "$i" -gt 12 ]; then echo "No CI run for ${GITHUB_SHA::7}: not deployed." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; fi
+            echo "CI of ${GITHUB_SHA::7}: ${status:-not started yet}, waiting..."
+            sleep 15
+          done
+          echo "CI of ${GITHUB_SHA::7} still not done after 25 minutes: not deployed." | tee -a "$GITHUB_STEP_SUMMARY"
+          exit 1
+      - name: Deploying without CI
+        if: (inputs.action == 'deploy' || inputs.action == 'deploy-reset') && inputs.skip_ci
+        run: echo "Deployed WITHOUT checking CI (skip_ci), by $GITHUB_ACTOR." | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v7
       # Private plugins' changelogs and seeds go to the server like the bundled ones' (their code
       # is in the api/web images).
@@ -97,7 +129,8 @@ jobs:
           username: ${{ vars.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           source: release.tgz
-          target: /tmp/apensum-release
+          # Its own directory per run: another job on the server may be waiting for the lock with its files.
+          target: /tmp/apensum-release-${{ github.run_id }}
       # Dex's connectors (secret DEX_CONNECTORS, a YAML list, used with SSO_PROVIDER=dex) span several lines: they
       # travel base64-encoded and masked, and remote.sh writes them into the instance's Dex config.
       - name: SSO connectors
@@ -170,17 +203,18 @@ jobs:
           host: ${{ vars.VPS_HOST }}
           username: ${{ vars.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          # The default is 10 min; a deploy pulls images and waits for migrations.
-          command_timeout: 25m
+          # The default is 10 min; a deploy pulls images and waits for migrations, and maybe for the server's lock.
+          command_timeout: 45m
           envs: ACTION,ENVIRONMENT,DOMAIN,MAIL_SUB,PORTAINER_SUB,OPERATOR_EMAIL,OPERATOR_PASSWORD,WEB_SUB,API_SUB,AUTH_SUB,SSO_PROVIDER,DEX_CONNECTORS_B64,SHOW_DEMO_ACCOUNTS,RESET_BACKUP,DEMO_RESET_EVERY_HOURS,DEMO_AUTO_LOGIN,WORKFLOW_RECALL_DAYS,TWO_FACTOR,EMAIL_VERIFY,DEMO_POOL,GHCR_USERNAME,GHCR_TOKEN,IMAGE_TAG,REPO,POSTGRES_PASSWORD,KEYCLOAK_ADMIN,KEYCLOAK_ADMIN_PASSWORD,API_JWT_SECRET,DOCUMENTS_KEY,DOCUMENTS_KEY_PREVIOUS,PG_PORT,MAILPIT_ADMIN_PASSWORD,SMTP_HOST,SMTP_PORT,SMTP_FROM,SMTP_USER,SMTP_PASSWORD,SMTP_SECURE,CONTACT_SITE_ORIGINS,CONTACT_EMAIL,NTFY_TOPIC_URL,AZURE_OPENAI_KEY,AZURE_OPENAI_ENDPOINT,AZURE_OPENAI_DEPLOYMENT,AZURE_OPENAI_TRANSCRIBE_DEPLOYMENT,AI_MONTHLY_BUDGET_CHF,AI_AZURE_ENABLED,AZURE_TRANSCRIBE_CHF_PER_HOUR,AZURE_OPENAI_CHF_PER_1M_INPUT,AZURE_OPENAI_CHF_PER_1M_OUTPUT
           script: |
             set -eu
             echo "remote.sh $ACTION, environment $ENVIRONMENT, image tag $IMAGE_TAG"
-            rm -rf /tmp/apensum-release/src
-            mkdir -p /tmp/apensum-release/src
-            tar xzf /tmp/apensum-release/release.tgz -C /tmp/apensum-release/src
-            bash /tmp/apensum-release/src/infra/vps/remote.sh "$ACTION"
-            rm -rf /tmp/apensum-release
+            dir="/tmp/apensum-release-${{ github.run_id }}"
+            trap 'rm -rf "$dir"' EXIT
+            rm -rf "$dir/src"
+            mkdir -p "$dir/src"
+            tar xzf "$dir/release.tgz" -C "$dir/src"
+            bash "$dir/src/infra/vps/remote.sh" "$ACTION"
       - name: Verify seeded demo login
         if: inputs.action == 'seed' || inputs.action == 'reset-seed' || inputs.action == 'deploy-reset'
         run: |

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // One command line for every environment:
 //
-//   npm run stack -- <env> <steps...> [--reset] [--yes]
+//   npm run stack -- <env> <steps...> [--reset] [--yes] [--skip-ci]
 //
 //   env    dev | local            this machine (.env.dev / .env.local, scripts/with-env.mjs)
 //          prod | preprod | test  a VPS instance (any GitHub Environment except azure)
@@ -20,6 +20,7 @@
 //          all    push build start (add --reset to also reset and seed)
 //   --reset  include the destructive reset when using "all"
 //   --yes  skip the typed confirmation of a remote reset (for scripts; dev/local never ask)
+//   --skip-ci  emergency only: a VPS deploy without waiting for a green CI run of the commit (vps.yml skip_ci)
 //
 // Steps always run in the order push, build, reset, start (stop alone), whatever order they are
 // given in. On remote environments start comes before reset, so the reset runs the new
@@ -81,7 +82,8 @@ async function ask(question) {
 const args = process.argv.slice(2);
 const yes = args.includes('--yes');
 const includeReset = args.includes('--reset');
-const [env, ...rest] = args.filter((a) => a !== '--yes' && a !== '--reset');
+const skipCi = args.includes('--skip-ci');
+const [env, ...rest] = args.filter((a) => a !== '--yes' && a !== '--reset' && a !== '--skip-ci');
 if (!env) usage();
 if (includeReset && !rest.includes('all')) usage('"--reset" requires "all"; use "reset" as a step directly.');
 const requested = new Set(rest.flatMap((s) => (
@@ -252,14 +254,15 @@ async function remoteStart() {
   // Dispatched on the current branch, so the migrations and seed shipped match the images.
   const { tag, branch } = headInfo();
   if (env === 'azure') await dispatch('azure-deploy.yml', { image_tag: tag }, 'azure-deploy', branch);
-  else await dispatch('vps.yml', { action: 'deploy', environment: env, image_tag: tag }, `vps deploy ${env}`, branch);
+  // vps.yml waits for the commit's CI run and refuses a red one (--skip-ci: emergency only).
+  else await dispatch('vps.yml', { action: 'deploy', environment: env, image_tag: tag, ...(skipCi ? { skip_ci: 'true' } : {}) }, `vps deploy ${env}`, branch);
 }
 
 /** VPS: deploy and reset in one run (the migrations run once, on the emptied database). */
 async function remoteDeployReset() {
   const { tag, branch } = headInfo();
   await confirmReset(`This deploys ${tag} to ${env} and drops its public schema (backed up on the server first unless RESET_BACKUP=false), then loads the demo seed.`);
-  await dispatch('vps.yml', { action: 'deploy-reset', environment: env, image_tag: tag, confirmation: 'RESET worktime3 public schema' }, `vps deploy-reset ${env}`, branch);
+  await dispatch('vps.yml', { action: 'deploy-reset', environment: env, image_tag: tag, confirmation: 'RESET worktime3 public schema', ...(skipCi ? { skip_ci: 'true' } : {}) }, `vps deploy-reset ${env}`, branch);
 }
 
 async function remoteReset() {
