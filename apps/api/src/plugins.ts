@@ -113,9 +113,18 @@ export function pluginNames(manifest: PluginManifest, plugin: ApiPlugin | undefi
   return names;
 }
 
+/** The plugins loaded at startup (AppModule), for code that looks a plugin's controller up by name (demo-company.ts). */
+let LAST_LOADED: LoadedPlugins | null = null;
+
+/** A loaded plugin's controller class by its name, or null (the plugin not installed): no import of plugin code. */
+export function loadedPluginController(name: string): Type<unknown> | null {
+  return LAST_LOADED?.controllers.find((c) => c.name === name) ?? null;
+}
+
 export function loadApiPlugins(dir = pluginsDir()): LoadedPlugins {
   const logger = new Logger('Plugins');
   const loaded: LoadedPlugins = { ids: [], plugins: [], controllers: [], providers: [] };
+  LAST_LOADED = loaded;
   for (const { dir: pluginDir, manifest } of readPluginManifests(dir)) {
     const mismatch = pluginApiMismatch(manifest.id, manifest.apensumApi);
     if (mismatch) throw new Error(mismatch);
