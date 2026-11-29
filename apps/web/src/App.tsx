@@ -55,6 +55,7 @@ import {
 } from './icons';
 import type { FlowFocus } from './flowRows';
 import { markSessionEnded, SESSION_ENDED_EVENT, watchSession } from './sessionWatch';
+import { useLive } from './liveEvents';
 import { demoCompaniesEnabled, demoNameOfHash, loadDemoPeopleOf, resumeDemo } from './demoCompanies';
 import DemoStart, { DemoWelcome } from './DemoStart';
 
@@ -298,9 +299,12 @@ export default function App() {
     } catch { /* offline fallback */ }
   }, [session, authHeaders]);
 
+  // The navbar's counts load again on a new notification, on a page change, and whenever a record that concerns the
+  // person changed (the API's live pushes, as the lists use them: e.g. a payment run just paid, a step decided).
   useEffect(() => {
     void refreshBadges();
-  }, [refreshBadges, liveNotification]);
+  }, [refreshBadges, liveNotification, section]);
+  useLive(() => void refreshBadges(), session ? true : null);
 
   useEffect(() => {
     void refreshWorkStatus();
