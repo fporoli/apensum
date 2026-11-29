@@ -388,6 +388,13 @@ export default function App() {
       navigate('flows');
       return;
     }
+    // A record with a page of its own (a plugin's kind, e.g. a payment run): that page with the record, whatever
+    // the notification says (approved, sent back, done).
+    const recordPage = PLUGIN_WORKFLOW_KINDS.find((k) => k.page?.sourceTable === n.source_table)?.page;
+    if (recordPage && n.source_table_uuid) {
+      window.location.hash = recordPage.hash(n.source_table_uuid);
+      return;
+    }
     const pluginSection = PLUGIN_NOTIFICATION_SECTIONS[n.source_table];
     if (pluginSection) navigate(pluginSection);
     else if (n.source_table === 'timesheet_periods') navigate('timesheet');
@@ -401,6 +408,11 @@ export default function App() {
     else if (n.source_table === 'organizations') navigate('superAdminLicenses');
     // Operators: a finding of the inside monitor (monitor.service.ts) opens the instance overview.
     else if (n.source_table === 'operator_monitor') navigate('superAdminInstance');
+    // Anything else that came from a flow: the Flows page with it open, rather than nothing.
+    else if (n.workflow_id) {
+      setFlowFocus({ source: 'workflow', id: n.workflow_id, at: Date.now() });
+      navigate('flows');
+    }
   }
 
   function switchOrg(newOrgId: string) {
