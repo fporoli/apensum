@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Req } from '@nestjs/common';
 import { keepingFeed, withoutFeed } from './membership-settings';
 import { lapsedLicenses, validLicenses } from './licenses';
+import { CORE_LICENSE, seatLimit, seatRefusal, seatState } from './seats';
 import { randomUUID } from 'node:crypto';
 import { alias } from 'drizzle-orm/pg-core';
 import { and, asc, eq, sql } from 'drizzle-orm';
@@ -170,9 +171,15 @@ export class OrgsController {
     const canManage = id !== OPERATOR_ORG_ID && (await can(db, id, callerId, 'nav.orgSettings', 'edit'));
     // A module whose license ended stays on, read only (readOnlyModules), until it is ordered or switched off.
     const lapsed = await lapsedLicenses(db, id);
+    // A hosted instance's free test (seats.ts): how many people it allows, has, and whether the `core` license lifts it.
+    const s = await seatState(db, id);
+    const seats = s.limit === null ? null : {
+      limit: s.limit, active: s.active, pending: s.pending, licensed: s.licensed, readOnly: !s.licensed && s.active > s.limit,
+      until: licenses[CORE_LICENSE] ?? null, trialUntil: trials[CORE_LICENSE] ?? null,
+    };
     return {
       ok: true, modules: resolveModules(settings.modules, Object.keys(licenses), lapsed), catalogue, licenses, trials,
-      readOnly: readOnlyModules(settings.modules, Object.keys(licenses), lapsed), canManage,
+      readOnly: readOnlyModules(settings.modules, Object.keys(licenses), lapsed), canManage, seats,
     };
   }
 
@@ -457,6 +464,9 @@ export class OrgsController {
     // The same rule as granting it.
     const refused = await this.refusal(db, id, callerId, body.roleId);
     if (refused) return { ok: false, error: refused };
+    // A hosted instance's free test: the invitations sent count against its people too (seats.ts).
+    const seats = await seatRefusal(db, id, 1, true);
+    if (seats) return seats;
     const [org] = await db.select({ name: organizations.name }).from(organizations).where(eq(organizations.id, id));
     if (!org) return { ok: false, error: 'unknown-organization' };
     const token = randomUUID();

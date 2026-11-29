@@ -31,6 +31,7 @@
  * `twofactor reset` takes an account's two-step login away (a lost phone and no recovery code left; check
  * who is asking first). If an organization requires it, the person sets it up again at the next login.
  */
+import { CORE_LICENSE, seatLimit } from '../seats';
 import * as bcrypt from 'bcryptjs';
 import { Pool } from 'pg';
 import { isIsoDate } from '@worktime3/shared/worktime';
@@ -178,7 +179,9 @@ async function operators(action: string | undefined, email: string | undefined, 
 
 /** The licensed modules of the plugins installed here: a typo must not pass as a license. */
 function licensableModules(): string[] {
-  return readPluginManifests(pluginsDir()).flatMap((p) => (p.manifest.module?.licensed ? [p.manifest.module.id] : []));
+  const plugins = readPluginManifests(pluginsDir()).flatMap((p) => (p.manifest.module?.licensed ? [p.manifest.module.id] : []));
+  // With a hosted instance's free test (HOSTED_SEAT_LIMIT), more people than the limit is the license `core` (seats.ts).
+  return seatLimit() !== null ? [CORE_LICENSE, ...plugins] : plugins;
 }
 
 async function listLicenses(pool: Pool, orgId: string): Promise<string[]> {

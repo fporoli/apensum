@@ -4,10 +4,10 @@ import { forgetAccess } from './access';
 
 /**
  * The controllers whose writes change who may do what (roles and their permissions, memberships and invitations,
- * modules, licences, operators, a new account, an import): after any of their non-GET requests the cached roles and
+ * modules, licences and trials, operators, a new account, an import): after any of their non-GET requests the cached roles and
  * permissions are forgotten (access.ts `cachedAccess`; whatever else changes them is right after ACCESS_TTL_MS).
  */
-export const ACCESS_WRITERS = new Set(['OrgsController', 'OrgRolesController', 'RolesController', 'OperatorController', 'AuthController', 'SetupController', 'ImportExportController']);
+export const ACCESS_WRITERS = new Set(['OrgsController', 'OrgRolesController', 'RolesController', 'OperatorController', 'AuthController', 'SetupController', 'ImportExportController', 'ModuleLicensesController']);
 
 @Injectable()
 export class AccessCacheInterceptor implements NestInterceptor {

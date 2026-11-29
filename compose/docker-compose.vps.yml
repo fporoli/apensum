@@ -141,6 +141,8 @@ services:
       DEMO_RESET_EVERY_HOURS: ${DEMO_RESET_EVERY_HOURS:-}
       # Demo companies of their own (docs/dev/DEMO_DATA.md): how many the pool keeps ready; their mailbox reads this Mailpit.
       DEMO_POOL: ${DEMO_POOL:-}
+      # A hosted instance's free test: active people per organization without the license `core` (apps/api/src/seats.ts); unset = no limit.
+      HOSTED_SEAT_LIMIT: ${HOSTED_SEAT_LIMIT:-}
       MAILPIT_URL: http://${CONTAINER_PREFIX:?required}-mailpit:8025
       # Which instance (the GitHub Environment's name) and when remote.sh last deployed it (not a scheduled reset):
       # the app bar's box on every instance but prod (health.controller.ts instanceInfo).

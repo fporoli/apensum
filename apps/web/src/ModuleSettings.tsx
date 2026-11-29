@@ -9,6 +9,9 @@ import { errorText } from './errorText';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
+/** More people than a hosted instance's free test: the license `core` (no module of its own), tried and ordered like one. */
+const CORE: ModuleEntry = { id: 'core', caption: 'modules.seats', defaultEnabled: true, licensed: true };
+
 interface ModuleEntry {
   id: string;
   caption: string;
@@ -43,6 +46,8 @@ export default function ModuleSettings({
   /** Trials taken: module id -> their last day (one per module, ever). */
   const [trials, setTrials] = useState<Record<string, string>>({});
   const [canManage, setCanManage] = useState(false);
+  /** A hosted instance's free test (seats.ts): its limit of people and whether the `core` license lifts it; null = none. */
+  const [seats, setSeats] = useState<{ limit: number; active: number; pending: number; licensed: boolean; readOnly: boolean; until: string | null; trialUntil: string | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -61,6 +66,7 @@ export default function ModuleSettings({
         setTrials(data?.trials ?? {});
         setReadOnly(Array.isArray(data?.readOnly) ? data.readOnly : []);
         setCanManage(data?.canManage === true);
+        setSeats(data?.seats ?? null);
       } catch {
         setError(t('common.cannotReachApi'));
       }
@@ -139,6 +145,24 @@ export default function ModuleSettings({
     <SectionPaper title={t('modules.title')} subtitle={t('modules.subtitle')}>
       {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
       {notice && <Alert severity="success" onClose={() => setNotice(null)}>{notice}</Alert>}
+      {seats && (
+        <Alert severity={seats.readOnly ? 'warning' : 'info'} sx={{ alignItems: 'center' }}
+          action={canManage && (!seats.licensed || seats.until !== null) ? (
+            <Stack direction="row" spacing={1}>
+              {!seats.licensed && seats.trialUntil === null && (
+                <Button size="small" variant="outlined" disabled={busy} onClick={() => void startTrial(CORE)}>{t('seats.trial')}</Button>
+              )}
+              <Button size="small" variant="contained" disabled={busy} onClick={() => setOrdering(CORE)}>{t('modules.order.request')}</Button>
+            </Stack>
+          ) : undefined}>
+          {seats.licensed
+            ? (seats.until === null ? t('seats.licensed', { count: seats.active })
+              : seats.trialUntil === seats.until ? t('seats.trialUntil', { count: seats.active, date: day(seats.until) })
+                : t('seats.licensedUntil', { count: seats.active, date: day(seats.until) }))
+            : seats.readOnly ? t('seats.readOnly', { count: seats.active, limit: seats.limit })
+              : t('seats.free', { count: seats.active, limit: seats.limit })}
+        </Alert>
+      )}
       {catalogue.map((m) => { const state = m.licensed ? licenseState(m) : null; return (
         <FormControlLabel
           key={m.id}

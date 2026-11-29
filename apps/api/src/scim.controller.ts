@@ -1,3 +1,4 @@
+import { seatLimit, seatState, seatsFit } from './seats';
 import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { sql } from 'drizzle-orm';
@@ -315,6 +316,10 @@ export class ScimController {
     const active = input.active !== false;
     const displayName = input.displayName || [input.firstName, input.lastName].filter(Boolean).join(' ').trim() || email.split('@')[0];
 
+    if (active && (await this.seatsFull(auth.db, orgId, { email }))) {
+      this.sendScim(res, 403, scimError(403, `This organization's free test allows ${seatLimit()} active people; order a license in Apensum (Organization settings -> Modules).`));
+      return;
+    }
     const createdId = await auth.db.transaction(async (tx) => {
       let [user] = (await tx.execute(sql`SELECT id FROM users WHERE lower(email) = ${email} LIMIT 1`)).rows as { id: string }[];
       if (!user) {
@@ -358,6 +363,19 @@ export class ScimController {
     this.sendScim(res, 201, toScimUser(record, this.scimBase(req, orgId)));
   }
 
+  /**
+   * Whether making this person active would go beyond a hosted instance's free test (seats.ts): not when they are
+   * active in the organization already.
+   */
+  private async seatsFull(db: Db, orgId: string, who: { email?: string; userId?: string }): Promise<boolean> {
+    if (seatLimit() === null) return false;
+    const rows = (await db.execute(sql`
+      SELECT m.status::text AS status FROM organization_memberships m JOIN users u ON u.id = m.user_id
+      WHERE m.organization_id = ${orgId}::uuid AND ${who.userId ? sql`u.id = ${who.userId}::uuid` : sql`lower(u.email) = ${who.email ?? ''}`}`)).rows as { status: string }[];
+    if (rows[0]?.status === 'active') return false;
+    return !seatsFit(await seatState(db, orgId), 1);
+  }
+
   private async updateUserDelta(db: Db, orgId: string, userId: string, delta: ParsedScimUserInput): Promise<ScimUserRecord | null> {
     const [current] = await this.loadUsers(db, orgId, { userId });
     if (!current) return null;
@@ -398,6 +416,10 @@ export class ScimController {
     if (!UUID.test(id)) { this.sendScim(res, 404, scimError(404, 'User not found')); return; }
     const input = parseScimUserBody(body);
     if (!input) { this.sendScim(res, 400, scimError(400, 'Invalid SCIM User body', 'invalidSyntax')); return; }
+    if (input.active !== false && (await this.seatsFull(auth.db, orgId, { userId: id }))) {
+      this.sendScim(res, 403, scimError(403, `This organization's free test allows ${seatLimit()} active people; order a license in Apensum (Organization settings -> Modules).`));
+      return;
+    }
     const updated = await this.updateUserDelta(auth.db, orgId, id, input);
     if (!updated) { this.sendScim(res, 404, scimError(404, 'User not found')); return; }
     this.sendScim(res, 200, toScimUser(updated, this.scimBase(req, orgId)));
@@ -411,6 +433,10 @@ export class ScimController {
     if (!UUID.test(id)) { this.sendScim(res, 404, scimError(404, 'User not found')); return; }
     const delta = parseScimPatchBody(body);
     if (!delta) { this.sendScim(res, 400, scimError(400, 'Invalid SCIM PatchOp body', 'invalidSyntax')); return; }
+    if (delta.active === true && (await this.seatsFull(auth.db, orgId, { userId: id }))) {
+      this.sendScim(res, 403, scimError(403, `This organization's free test allows ${seatLimit()} active people; order a license in Apensum (Organization settings -> Modules).`));
+      return;
+    }
     const updated = await this.updateUserDelta(auth.db, orgId, id, delta);
     if (!updated) { this.sendScim(res, 404, scimError(404, 'User not found')); return; }
     this.sendScim(res, 200, toScimUser(updated, this.scimBase(req, orgId)));

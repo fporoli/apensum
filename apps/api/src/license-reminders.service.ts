@@ -8,6 +8,7 @@ import { DbService, type Db } from './db.service';
 import { sendMail } from './mailer';
 import { NotificationsService } from './notifications.service';
 import { pushToOperator } from './operator-push';
+import { CORE_LICENSE, coreLicenseEntry } from './seats';
 
 /** Days before a license's last day that its reminder goes. */
 export const LICENSE_REMINDER_DAYS = 7;
@@ -85,6 +86,8 @@ export class LicenseRemindersService implements OnModuleInit, OnModuleDestroy {
         AND l.reminded_for IS DISTINCT FROM l.valid_until
       ORDER BY l.organization_id, l.valid_until`)).rows as unknown as Ending[];
     const known = new Set(MODULES.filter((m) => m.licensed).map((m) => m.id));
+    // More people than a hosted instance's free test (seats.ts) is a license that ends too.
+    if (coreLicenseEntry()) known.add(CORE_LICENSE);
     // One mail per organization and day, naming its modules.
     const groups = new Map<string, Ending[]>();
     for (const e of ending.filter((x) => known.has(x.module_id))) {
@@ -106,7 +109,7 @@ export class LicenseRemindersService implements OnModuleInit, OnModuleDestroy {
     const managers: typeof members = [];
     for (const m of members) if (await can(db, orgId, m.id, 'nav.orgSettings', 'edit')) managers.push(m);
     for (const e of list) {
-      const caption = MODULES.find((m) => m.id === e.module_id)?.caption ?? e.module_id;
+      const caption = e.module_id === CORE_LICENSE ? 'modules.seats' : MODULES.find((m) => m.id === e.module_id)?.caption ?? e.module_id;
       if (managers.length) {
         await this.notifications.notifyMany({
           organizationId: orgId,

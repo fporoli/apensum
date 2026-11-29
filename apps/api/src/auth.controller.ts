@@ -13,6 +13,7 @@ import { invitationNeedsOwner, isOrgOwner, pickPrimaryRole } from './access';
 import { VersionsService } from './versions.service';
 import { NotificationsService } from './notifications.service';
 import { noticeRegistration } from './registration-notice';
+import { seatRefusal } from './seats';
 import { demoPeople, withAvatarUrls } from './demo-switch';
 import { publicApiRoot } from './news-newsletter';
 import {
@@ -529,6 +530,15 @@ export class AuthController {
       !(await isOrgOwner(db, invitation.organization_id, invitation.invited_by_user_id))
     ) {
       return { ok: false, error: 'invitation-needs-owner' };
+    }
+    // A hosted instance's free test is full (seats.ts): the organization orders more first (its owner is told how).
+    const alreadyIn = existingUser
+      ? (await db.select({ status: organization_memberships.status }).from(organization_memberships)
+          .where(and(eq(organization_memberships.organization_id, invitation.organization_id), eq(organization_memberships.user_id, existingUser.id))))[0]?.status === 'active'
+      : false;
+    if (!alreadyIn) {
+      const seats = await seatRefusal(db, invitation.organization_id, 1);
+      if (seats) return seats;
     }
     const passwordHash = setsPassword ? await bcrypt.hash(body.password, 10) : null;
     const displayName = existingUser?.display_name ?? body.displayName.trim();

@@ -12,6 +12,7 @@ import { demoResetEveryHours, STARTED_AT } from './health.controller';
 import { diskFacts } from './monitor.service';
 import { lastSmtpStatus } from './mailer';
 import { VersionsService } from './versions.service';
+import { coreLicenseEntry } from './seats';
 import { DbService } from './db.service';
 import type { AuthenticatedRequest } from './jwt.guard';
 
@@ -28,7 +29,9 @@ import type { AuthenticatedRequest } from './jwt.guard';
 
 /** The licensed modules of this instance (core and installed plugins). */
 export function licensableModules(): { id: string; caption: string }[] {
-  return MODULES.filter((m) => m.licensed).map((m) => ({ id: m.id, caption: m.caption }));
+  // With a hosted instance's free test (HOSTED_SEAT_LIMIT), more people than the limit is a license too (seats.ts).
+  const core = coreLicenseEntry();
+  return [...(core ? [core] : []), ...MODULES.filter((m) => m.licensed).map((m) => ({ id: m.id, caption: m.caption }))];
 }
 
 /** `{ validUntil: 'YYYY-MM-DD' | null }`: null = open-ended. */

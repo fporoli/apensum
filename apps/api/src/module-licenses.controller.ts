@@ -11,13 +11,15 @@ import { validLicenses } from './licenses';
 import { NotificationsService } from './notifications.service';
 import { pushToOperator } from './operator-push';
 import { SUPPORT_CONVERSATIONS_PER_HOUR, SupportService } from './support.service';
+import { CORE_LICENSE, coreLicenseEntry } from './seats';
 
 /** How long a trial lasts, in days (today included). */
 export const TRIAL_DAYS = 30;
 const MAX_ORDER_NOTE = 2000;
 
-/** A licensed module of this instance, or null. */
-export function licensedModule(moduleId: string) {
+/** A licensed module of this instance, or null; with a seat limit also `core`, more people than the limit (seats.ts). */
+export function licensedModule(moduleId: string): { id: string; caption: string } | null {
+  if (moduleId === CORE_LICENSE) return coreLicenseEntry();
   return MODULES.find((m) => m.id === moduleId && m.licensed) ?? null;
 }
 
@@ -70,10 +72,13 @@ export class ModuleLicensesController {
       await tx.execute(sql`
         INSERT INTO organization_licenses (organization_id, module_id, valid_until) VALUES (${orgId}::uuid, ${moduleId}, ${day}::date)
         ON CONFLICT (organization_id, module_id) DO UPDATE SET valid_until = EXCLUDED.valid_until`);
-      await tx.execute(sql`
-        UPDATE organizations SET settings = COALESCE(settings, '{}'::jsonb)
-          || jsonb_build_object('modules', COALESCE(settings->'modules', '{}'::jsonb) || jsonb_build_object(${moduleId}::text, true))
-        WHERE id = ${orgId}::uuid`);
+      // `core` (more people than the free test) is no module to switch on.
+      if (moduleId !== CORE_LICENSE) {
+        await tx.execute(sql`
+          UPDATE organizations SET settings = COALESCE(settings, '{}'::jsonb)
+            || jsonb_build_object('modules', COALESCE(settings->'modules', '{}'::jsonb) || jsonb_build_object(${moduleId}::text, true))
+          WHERE id = ${orgId}::uuid`);
+      }
       return day;
     });
     if (!until) return { ok: false, error: 'trial-used' };

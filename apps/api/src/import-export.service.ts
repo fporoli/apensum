@@ -1,3 +1,4 @@
+import { seatState, seatsFit } from './seats';
 import { Injectable } from '@nestjs/common';
 import { and, eq, isNull, lte, ne, or } from 'drizzle-orm';
 import { mergedBasicdata } from './basicdata.service';
@@ -192,6 +193,9 @@ export function latestAssignmentPerUser<T extends { userId: string; validFrom: s
 }
 
 @Injectable()
+/** The free test of a hosted instance is full (seats.ts): the employee import stops as a whole. */
+class SeatLimitReached extends Error {}
+
 export class ImportExportService {
   constructor(
     private readonly balances: BalancesService,
@@ -655,6 +659,7 @@ export class ImportExportService {
     let namesKept = 0;
     const invitations: { email: string; token: string }[] = [];
 
+    try {
     await db.transaction(async (tx) => {
       // The member role: the organization's own copy when it has one (as an invitation does), else the system role.
       const memberCandidates = await tx
@@ -738,6 +743,8 @@ export class ImportExportService {
         )[0]?.id;
 
         if (!membershipId) {
+          // A hosted instance's free test is full (seats.ts): the whole import stops, nothing of it is kept.
+          if (!seatsFit(await seatState(tx as unknown as Db, orgId), 1)) throw new SeatLimitReached();
           const [newMem] = await tx
             .insert(organization_memberships)
             .values({
@@ -828,6 +835,10 @@ export class ImportExportService {
         }
       }
     });
+    } catch (err) {
+      if (err instanceof SeatLimitReached) return { ok: false, created: 0, updated: 0, errors: ['seat-limit'] };
+      throw err;
+    }
 
     await this.audit
       .record(orgId, callerId, 'employees.bulk_import', 'organization', orgId, {

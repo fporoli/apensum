@@ -201,6 +201,7 @@ It resets the instance first (`vps.yml` `reset-seed`, the demo seed), then plays
 | `SHOW_DEMO_ACCOUNTS` | Optional, `true`/`false` |
 | `TWO_FACTOR` | Optional, `off` turns two-step login off on the instance (set on demo and test; never on prod or preprod) |
 | `EMAIL_VERIFY` | Optional, `off`: no address is proven by a link (the instance's mail goes to its Mailpit), registrations and new invited accounts sign in at once (set on demo and test; never on prod or preprod) |
+| `HOSTED_SEAT_LIMIT` | Optional, the operator's hosted production only: an organization's free test allows that many active people (e.g. 5); beyond them it needs the license `core` (the operator's, or a 30-day trial it takes itself; docs/dev/FEATURES.md "Licenses"). Unset: no limit (self-hosted, demo, test). Set it only once the website says so. |
 | `DEMO_POOL` | Optional, demo only: how many demo companies of their own the instance keeps ready for visitors (docs/dev/DEMO_DATA.md "Demo companies"); with it the instance never resets and the web shows the demo start page |
 | `RESET_BACKUP` | Optional, `false` skips the backup before `reset-seed` (set on demo, preprod, test; only prod is backed up) |
 | `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_REGION`, `BACKUP_PATH`, `BACKUP_AGE_RECIPIENT` | Optional, the nightly backup (see Backups); secrets `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY`, `BACKUP_AGE_KEY` |
