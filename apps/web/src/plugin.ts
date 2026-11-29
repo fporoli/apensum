@@ -359,3 +359,4 @@ export {
   rememberObjectKey, setUpKeyring, shareObjectKey, unlockKeyring, useKeyringState, type KeyringState,
 } from './vaultKeyring';
 export { VaultControl } from './VaultControl';
+export { EsignDialog, type EsignQuality, type EsignRequest, type EsignStatus } from './EsignDialog';

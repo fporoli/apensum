@@ -25,7 +25,8 @@ import { staticValueLabel } from '@worktime3/shared/staticData';
 import { addMonthsIso, categoryKeys, categoryRules, personnelDocError } from '@worktime3/shared/personnelDocs';
 import { useI18n } from './i18n';
 import { ConfirmDialog, EmptyState } from './components';
-import { DeleteIcon, DescriptionIcon, DownloadIcon, EditIcon, VisibilityIcon } from './icons';
+import { EsignDialog } from './EsignDialog';
+import { DeleteIcon, DescriptionIcon, DownloadIcon, EditIcon, VerifiedUserIcon, VisibilityIcon } from './icons';
 import { DropZone, useAttachmentDraft } from './attachments';
 import { formatFileSize, formatLocaleDate } from './localeFormat';
 import { DateInput } from './ConfigField';
@@ -110,6 +111,7 @@ export default function PersonnelDocumentsPanel({ orgId, userId, authHeaders, on
   const [draft, setDraft] = useState<Draft | null>(null);
   const [editing, setEditing] = useState<{ doc: PersonnelDocument; draft: Draft } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<PersonnelDocument | null>(null);
+  const [esignDoc, setEsignDoc] = useState<PersonnelDocument | null>(null);
   const onDraftError = useCallback((m: string) => setError(m), []);
   const files = useAttachmentDraft(onDraftError, { max: 1 });
 
@@ -392,6 +394,13 @@ export default function PersonnelDocumentsPanel({ orgId, userId, authHeaders, on
                       </IconButton>
                     </Tooltip>
                   )}
+                  {doc.mime_type === 'application/pdf' && (
+                    <Tooltip title={t('esign.action')}>
+                      <IconButton aria-label={t('esign.action')} onClick={() => setEsignDoc(doc)}>
+                        <VerifiedUserIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  )}
                   <Tooltip title={t('documents.download')}>
                     <IconButton aria-label={t('documents.download')} onClick={() => void download(doc)}>
                       <DownloadIcon fontSize="small" />
@@ -465,6 +474,27 @@ export default function PersonnelDocumentsPanel({ orgId, userId, authHeaders, on
           setConfirmDelete(null);
         }}
       />
+
+      {esignDoc && (
+        <EsignDialog
+          open
+          onClose={() => setEsignDoc(null)}
+          orgId={orgId}
+          sourceTable="personnel_documents"
+          sourceId={esignDoc.id}
+          title={esignDoc.title}
+          authHeaders={authHeaders}
+          canInitiate={canEdit}
+          onSubmit={async (payload) => {
+            const res = await fetch(`${API}/organizations/${orgId}/esign/personnel-documents/${esignDoc.id}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
+              body: JSON.stringify(payload),
+            });
+            return res.json();
+          }}
+        />
+      )}
     </Box>
   );
 }

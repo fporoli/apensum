@@ -216,4 +216,10 @@ export {
   AiBudgetService, azureAllowed, azureOpenAiAvailable, azurePrices, chatChf, chatParams, estimateChatChf, estimateTranscribeChf, instanceBudgetChf,
   targetChf, targetClient, targetEstimateChf, transcribeChf, type AiUsageKind, type AzurePrices, type ChatTarget,
 } from './ai-budget.service';
+// Swiss E-Signature BYOK (Skribble / DeepSign)
+export { EsignService, type EsignRequestRow, type EsignPublicConfig } from './esign.service';
+export {
+  ESIGN_PROVIDERS, ESIGN_QUALITIES, ESIGN_STATUSES,
+  type EsignProvider, type EsignQuality, type EsignStatus, type EsignSourceTable,
+} from './esign';
 export { extractPdfText, isPdf, tidyExtractedText } from './case-document-text';

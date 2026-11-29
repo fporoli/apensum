@@ -29,6 +29,8 @@ import { AiSettingsPanel } from './AiSettingsPanel';
 import { VaultSettingsPanel } from './VaultSettingsPanel';
 import ExchangeRateSettings from './ExchangeRateSettings';
 import { TwoFactorPolicyPanel } from './TwoFactor';
+import { ScimSettingsPanel } from './ScimSettingsPanel';
+import { EsignSettingsPanel } from './EsignSettingsPanel';
 import { SettingsSection } from './SettingsSection';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
@@ -365,6 +367,14 @@ export default function OrganizationSettings({ orgId, authHeaders, onModulesChan
           <Button type="submit" variant="outlined" size="small" disabled={!ssoEntityId.trim() || !ssoUrl.trim()}>{t('common.save')}</Button>
         </Box>
       </Box>
+      </SettingsSection>
+
+      <SettingsSection id="org.scim" title={t('scim.title')} subtitle={t('scim.subtitle')}>
+        <ScimSettingsPanel orgId={orgId} authHeaders={authHeaders} />
+      </SettingsSection>
+
+      <SettingsSection id="org.esign" title={t('esign.title')} subtitle={t('esign.subtitle')}>
+        <EsignSettingsPanel orgId={orgId} authHeaders={authHeaders} />
       </SettingsSection>
     </Box>
   );

@@ -97,6 +97,9 @@ import { OperatorController } from './operator.controller';
 import { OperatorStaticDataController } from './operator-static-data.controller';
 import { TwoFactorController } from './two-factor.controller';
 import { ExchangeRatesController } from './exchange-rates.controller';
+import { ScimController } from './scim.controller';
+import { EsignController } from './esign.controller';
+import { EsignService } from './esign.service';
 import { MonitorService } from './monitor.service';
 import { AiBudgetService } from './ai-budget.service';
 import { loadApiPlugins } from './plugins';
@@ -160,9 +163,12 @@ const plugins = loadApiPlugins();
     OperatorStaticDataController,
     TwoFactorController,
     ExchangeRatesController,
+    ScimController,
+    EsignController,
     ...plugins.controllers,
   ],
   providers: [
+    EsignService,
     FlowSteps,
     FlowComposeService,
     DbService,

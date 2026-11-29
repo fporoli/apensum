@@ -1,4 +1,4 @@
-import { pgTable, foreignKey, uuid, text, index, unique, varchar, jsonb, timestamp, check, char, boolean, integer, date, uniqueIndex, inet, numeric, bigint, primaryKey, pgView, pgEnum, customType } from "drizzle-orm/pg-core"
+import { pgTable, index, foreignKey, unique, uuid, varchar, timestamp, check, text, jsonb, char, boolean, integer, date, uniqueIndex, inet, numeric, bigint, primaryKey, pgView, pgEnum, customType } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 const citext = customType<{ data: string }>({
@@ -18,6 +18,99 @@ export const subproject_type = pgEnum("subproject_type", ['phase', 'work_package
 export const timesheet_status = pgEnum("timesheet_status", ['open', 'submitted', 'approved', 'rejected'])
 export const user_status = pgEnum("user_status", ['active', 'suspended', 'deactivated'])
 
+
+export const scim_tokens = pgTable("scim_tokens", {
+	id: uuid().default(sql`uuid_generate_v4()`).primaryKey().notNull(),
+	organization_id: uuid().notNull(),
+	name: varchar({ length: 100 }).notNull(),
+	token_hash: varchar({ length: 128 }).notNull(),
+	token_prefix: varchar({ length: 24 }).notNull(),
+	created_by_user_id: uuid(),
+	created_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	last_used_at: timestamp({ withTimezone: true, mode: 'string' }),
+	revoked_at: timestamp({ withTimezone: true, mode: 'string' }),
+}, (table) => [
+	index("idx_scim_tokens_org").using("btree", table.organization_id.asc().nullsLast(), table.created_at.desc().nullsFirst()),
+	foreignKey({
+			columns: [table.created_by_user_id],
+			foreignColumns: [users.id],
+			name: "scim_tokens_created_by_user_id_fkey"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.organization_id],
+			foreignColumns: [organizations.id],
+			name: "scim_tokens_organization_id_fkey"
+		}).onDelete("cascade"),
+	unique("scim_tokens_token_hash_key").on(table.token_hash),
+]);
+
+export const organization_esign_keys = pgTable("organization_esign_keys", {
+	organization_id: uuid().primaryKey().notNull(),
+	provider: varchar({ length: 32 }).notNull(),
+	api_user: varchar({ length: 200 }),
+	base_url: varchar({ length: 500 }),
+	signature_quality: varchar({ length: 16 }).default('FES').notNull(),
+	webhook_secret: varchar({ length: 128 }).notNull(),
+	sealed_secret: text().notNull(),
+	key_id: varchar({ length: 64 }).notNull(),
+	key_hint: varchar({ length: 16 }),
+	updated_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updated_by: uuid(),
+}, (table) => [
+	foreignKey({
+			columns: [table.organization_id],
+			foreignColumns: [organizations.id],
+			name: "organization_esign_keys_organization_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.updated_by],
+			foreignColumns: [users.id],
+			name: "organization_esign_keys_updated_by_fkey"
+		}).onDelete("set null"),
+	check("organization_esign_keys_provider_check", sql`(provider)::text = ANY ((ARRAY['skribble'::character varying, 'deepsign'::character varying])::text[])`),
+	check("organization_esign_keys_signature_quality_check", sql`(signature_quality)::text = ANY ((ARRAY['FES'::character varying, 'QES'::character varying])::text[])`),
+]);
+
+export const esign_requests = pgTable("esign_requests", {
+	id: uuid().default(sql`uuid_generate_v4()`).primaryKey().notNull(),
+	organization_id: uuid().notNull(),
+	source_table: varchar({ length: 64 }).notNull(),
+	source_id: uuid().notNull(),
+	provider: varchar({ length: 32 }).notNull(),
+	quality: varchar({ length: 16 }).notNull(),
+	external_id: varchar({ length: 200 }),
+	signing_url: text(),
+	signer_email: varchar({ length: 320 }).notNull(),
+	signer_name: varchar({ length: 200 }).notNull(),
+	title: varchar({ length: 300 }).notNull(),
+	status: varchar({ length: 32 }).default('pending').notNull(),
+	signed_document_id: uuid(),
+	requested_by_user_id: uuid(),
+	created_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	completed_at: timestamp({ withTimezone: true, mode: 'string' }),
+}, (table) => [
+	index("idx_esign_requests_external").using("btree", table.external_id.asc().nullsLast()).where(sql`(external_id IS NOT NULL)`),
+	index("idx_esign_requests_source").using("btree", table.organization_id.asc().nullsLast(), table.source_table.asc().nullsLast(), table.source_id.asc().nullsLast(), table.created_at.desc().nullsFirst()),
+	foreignKey({
+			columns: [table.organization_id],
+			foreignColumns: [organizations.id],
+			name: "esign_requests_organization_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.requested_by_user_id],
+			foreignColumns: [users.id],
+			name: "esign_requests_requested_by_user_id_fkey"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.signed_document_id],
+			foreignColumns: [documents.id],
+			name: "esign_requests_signed_document_id_fkey"
+		}).onDelete("set null"),
+	check("esign_requests_provider_check", sql`(provider)::text = ANY ((ARRAY['skribble'::character varying, 'deepsign'::character varying])::text[])`),
+	check("esign_requests_quality_check", sql`(quality)::text = ANY ((ARRAY['FES'::character varying, 'QES'::character varying])::text[])`),
+	check("esign_requests_source_table_check", sql`(source_table)::text = ANY ((ARRAY['personnel_documents'::character varying, 'cases.assessments'::character varying])::text[])`),
+	check("esign_requests_status_check", sql`(status)::text = ANY ((ARRAY['pending'::character varying, 'signed'::character varying, 'declined'::character varying, 'cancelled'::character varying, 'expired'::character varying])::text[])`),
+]);
 
 export const organization_ai_keys = pgTable("organization_ai_keys", {
 	organization_id: uuid().primaryKey().notNull(),
