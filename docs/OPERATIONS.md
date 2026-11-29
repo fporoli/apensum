@@ -194,6 +194,7 @@ It resets the instance first (`vps.yml` `reset-seed`, the demo seed), then plays
 | `KEYCLOAK_ADMIN` | Only with `SSO_PROVIDER=keycloak` |
 | `SHOW_DEMO_ACCOUNTS` | Optional, `true`/`false` |
 | `TWO_FACTOR` | Optional, `off` turns two-step login off on the instance (set on demo and test; never on prod or preprod) |
+| `EMAIL_VERIFY` | Optional, `off`: no address is proven by a link (the instance's mail goes to its Mailpit), registrations and new invited accounts sign in at once (set on demo and test; never on prod or preprod) |
 | `RESET_BACKUP` | Optional, `false` skips the backup before `reset-seed` (set on demo, preprod, test; only prod is backed up) |
 | `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_REGION`, `BACKUP_PATH`, `BACKUP_AGE_RECIPIENT` | Optional, the nightly backup (see Backups); secrets `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY`, `BACKUP_AGE_KEY` |
 | `DEMO_RESET_EVERY_HOURS` | Optional, demo only (`2`): each deploy puts an entry into the deploy user's crontab that resets the instance every that many hours at minute 7 UTC, skipped within an hour of the last reset (`remote.sh` `demo_reset_timer`, log `/opt/apensum-<env>/demo-reset.log`; without the variable the entry is removed), and the app warns before and waits through the reset; `demo-reset.yml` resets by hand |

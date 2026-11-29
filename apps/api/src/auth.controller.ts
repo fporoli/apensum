@@ -44,6 +44,13 @@ export const HR_ROLE_ID = '00000000-0000-0000-0000-000000000007';
  * Roles of a new registration in its own workspace: owner only governs, so admin and HR come as roles
  * of their own, which a larger company moves to other people.
  */
+/**
+ * `EMAIL_VERIFY=off` (test and demo only, never prod or preprod; docs/OPERATIONS.md): no address is proven by a link,
+ * because the instance's mail goes to its Mailpit and would never reach the person: a registration or a new invited
+ * account signs in at once, and accounts not proven yet may sign in.
+ */
+export const emailVerifyOff = (): boolean => (process.env.EMAIL_VERIFY ?? '').trim().toLowerCase() === 'off';
+
 export function registrationRoleIds(): string[] {
   return [OWNER_ROLE_ID, ADMIN_ROLE_ID, HR_ROLE_ID];
 }
@@ -205,7 +212,7 @@ export class AuthController {
     const { u: user, orgId, membershipId, slug } = await db.transaction(async (tx) => {
       const [u] = await tx
         .insert(users)
-        .values({ email, display_name: body.displayName.trim() })
+        .values({ email, display_name: body.displayName.trim(), ...(emailVerifyOff() ? { email_verified_at: clock.now().toISOString() } : {}) })
         .returning({ id: users.id, email: users.email, display_name: users.display_name });
       const uid = u.id;
       await tx
@@ -237,11 +244,13 @@ export class AuthController {
     void this.versions.record('organizations', orgId, 'insert', userId, { id: orgId, slug, name: `${body.displayName.trim()}'s workspace`, type: 'personal' }).catch(() => {});
     void this.versions.record('organization_memberships', membershipId, 'insert', userId, { id: membershipId, organization_id: orgId, user_id: userId, status: 'active' }).catch(() => {});
 
+    // The instance's operators hear of every registration (registration is open), by mail and in the Admin organization.
+    void noticeRegistration(db, this.notifications, { name: body.displayName.trim(), email, workspace: `${body.displayName.trim()}'s workspace`, orgId }).catch(() => {});
+    // Without proving addresses (test and demo): signed in at once.
+    if (emailVerifyOff()) return { ok: true, ...(await issueSession(db, user)) };
     // No session yet: the address is proven first, by the link mailed to it (which signs in). Until then the account
     // cannot sign in, so registering with someone else's address gets nobody in.
     void this.sendVerifyLink(db, userId, Date.now()).catch(() => {}); // real time: rate limits, tokens, invitation expiry
-    // The instance's operators hear of every registration (registration is open), by mail and in the Admin organization.
-    void noticeRegistration(db, this.notifications, { name: body.displayName.trim(), email, workspace: `${body.displayName.trim()}'s workspace`, orgId }).catch(() => {});
     return { ok: true, verify: true, email };
   }
 
@@ -352,7 +361,7 @@ export class AuthController {
     const match = row.password_hash ? await bcrypt.compare(body.password, row.password_hash) : false;
     if (!match) return failed();
     // The address not proven yet (its registration link not opened): no sign-in (the page offers to send the link again).
-    if (!row.verified) return { ok: false, error: 'email-unconfirmed' };
+    if (!row.verified && !emailVerifyOff()) return { ok: false, error: 'email-unconfirmed' };
     // Two-step login on: the password only earns a short token for the second step (bound to this password).
     if (!twoFactorOff() && (await twoFactorRow(db, row.id))?.enabled) {
       const challenge = mintResetToken(twoFactorChallengeKey(), row.id, row.password_hash, Math.floor(Date.now() / 1000), TWO_FACTOR_CHALLENGE_SEC); // real time: rate limits, tokens, invitation expiry
@@ -574,7 +583,9 @@ export class AuthController {
     // nothing (the inviter knows it), so it signs in through the link mailed to the address, as a registration does.
     if (passwordHash) {
       const [u] = await db.select({ verified: users.email_verified_at }).from(users).where(eq(users.id, userId));
-      if (!u?.verified) {
+      if (!u?.verified && emailVerifyOff()) {
+        await db.update(users).set({ email_verified_at: clock.now().toISOString() }).where(eq(users.id, userId));
+      } else if (!u?.verified) {
         void this.sendVerifyLink(db, userId, Date.now()).catch(() => {}); // real time: rate limits, tokens, invitation expiry
         return { ok: true, verify: true, email };
       }
