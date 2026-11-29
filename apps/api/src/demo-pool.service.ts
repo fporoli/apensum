@@ -35,11 +35,12 @@ export class DemoPoolService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit() {
     if (!demoPoolSize() || !this.db.getPool()) return;
-    // A minute after the start, then every ten minutes.
+    // Soon after the start (an empty pool after a reset fills at once, the first company in some 20 seconds), then
+    // every ten minutes.
     this.timer = setTimeout(() => {
       void this.tick();
       this.timer = setInterval(() => void this.tick(), TICK_MS);
-    }, 60_000);
+    }, 5_000);
   }
 
   onModuleDestroy() {
