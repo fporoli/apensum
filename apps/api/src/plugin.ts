@@ -15,6 +15,7 @@ import type { ApiPayrollItem } from './import-export.service';
 import type { FormDef } from '@worktime3/shared/fields';
 import type { Db } from './db.service';
 import type { AuditService } from './audit.service';
+import type { TriggerRunner } from './trigger-runner';
 import type { VersionsService } from './versions.service';
 import type { NotificationsService } from './notifications.service';
 import type { PersonalDocumentSource } from './documents.service';
@@ -33,6 +34,11 @@ export interface PluginCore {
   audit: AuditService;
   /** The bell (and its live push): e.g. telling people what a workflow step did to their records. */
   notifications: NotificationsService;
+  /**
+   * The Auslöser: whether one is enabled for an event, and running the organization's now (a module whose record just
+   * became due, e.g. billing's work reported ready to bill, opens its flow at once instead of within the hour).
+   */
+  triggers?: TriggerRunner;
 }
 
 /**
@@ -190,6 +196,8 @@ export { notRecordingUserIds } from './time-recording';
 // and resolves the ones that no longer apply (`closeTasks`); past its due date an open task alerts its
 // handlers by e-mail. 'flows-off' when the organization has the flows module off.
 export { FlowsService, type SystemTaskInput, type SystemTaskResult } from './flows.service';
+// The Auslöser, for a module that runs them when one of its records became due (enabledFor, run).
+export { triggerRunner, type TriggerRunner } from './trigger-runner';
 // Projects for plugins: customers with their projects, a new customer project or subproject (e.g. one case), a subproject's summary.
 export { ProjectsService, type CustomerProjects, type ProjectRecord, type SubprojectSummary } from './projects.service';
 // The core's data for plugins, instead of its tables (docs/PLUGINS.md): people, customers.

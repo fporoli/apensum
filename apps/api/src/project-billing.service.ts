@@ -5,6 +5,7 @@ import { AuditService } from './audit.service';
 import { NotificationsService } from './notifications.service';
 import type { PluginCore } from './plugin';
 import { VersionsService } from './versions.service';
+import { triggerRunner } from './trigger-runner';
 
 /** How far a subproject's work is billed (docs/PLUGINS.md "Billing state"). */
 export type ProjectBillingState = 'nothing' | 'open' | 'partly' | 'billed' | 'paid';
@@ -75,7 +76,7 @@ export class ProjectBillingService {
     const source = await this.source(db, orgId);
     if (!source?.closed || !this.versions || !this.audit || !this.notifications) return;
     try {
-      await source.closed(db, { orgId, subprojectId, actorId }, { versions: this.versions, audit: this.audit, notifications: this.notifications });
+      await source.closed(db, { orgId, subprojectId, actorId }, { versions: this.versions, audit: this.audit, notifications: this.notifications, triggers: triggerRunner() ?? undefined });
     } catch (err) {
       this.log.error(`billing closed failed: ${err instanceof Error ? err.message : err}`);
     }

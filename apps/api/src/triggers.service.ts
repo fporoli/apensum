@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, Optional, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import { modulesOf } from './modules-of';
+import { setTriggerRunner } from './trigger-runner';
 import { DbService, type Db } from './db.service';
 import { FlowsService } from './flows.service';
 import { actingManagerId } from './access';
@@ -73,6 +74,8 @@ export class TriggersService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit(): void {
+    // Modules reach the Auslöser through the plain registry (trigger-runner.ts), even with the hourly job off.
+    setTriggerRunner(this);
     if (process.env.TRIGGERS === 'off' || !this.db.getDb()) return;
     const first = setTimeout(() => void this.runAll(), 60_000);
     const every = setInterval(() => void this.runAll(), HOUR);
@@ -105,6 +108,12 @@ export class TriggersService implements OnModuleInit, OnModuleDestroy {
       for (const tpl of source.templates ?? []) if (source.events.some((e) => e.id === tpl.event) && !out.has(tpl.event)) out.set(tpl.event, tpl);
     }
     return out;
+  }
+
+  /** Whether the organization has an enabled trigger for `event` (a module asks before it runs them, e.g. billing's). */
+  async enabledFor(db: Db, orgId: string, event: string): Promise<boolean> {
+    const rows = await db.execute(sql`SELECT 1 FROM flow_triggers WHERE organization_id = ${orgId}::uuid AND event = ${event} AND enabled LIMIT 1`);
+    return rows.rows.length > 0;
   }
 
   /** Whether an event's module is on in the organization (the core's always are). */
