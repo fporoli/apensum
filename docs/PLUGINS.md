@@ -45,6 +45,7 @@ plugins/<id>/
   `PLUGIN_API_VERSION`). The API's start, the web build and `scripts/plugins.mjs` refuse a plugin with
   none or another one. The core bumps it when a change can break a plugin built against the previous
   version (something removed or renamed, a type or behavior changed), not for additions.
+- A permission object may say `"owner": ["see", "edit"]` (with the scope `all`): the `owner` role, which has no rows, holds it on `all` (`ownerPermissions()`); only for what tells nothing about people, e.g. the cases plugin's archive register (case numbers and dates, restoring).
 - `requires` (optional) lists the ids of the plugins this one needs, e.g. Billing's `["expenses"]` (it bills expenses and reads their tables).\
   The plugin then loads, migrates and seeds after them (otherwise every step goes by id), and the API's start, the web build and `scripts/plugins.mjs` stop with a clear message when one is not installed or when plugins require each other in a circle (`pluginOrder` in `packages/shared/src/pluginApi.ts`).\
   The order reaches the migrate image and the VPS seeder as an `ORDER` file written by `stage-changelogs` / `stage-seeds`.\

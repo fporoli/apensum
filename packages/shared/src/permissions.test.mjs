@@ -43,3 +43,13 @@ test('a plugin adds its objects to the catalogue; a clash with an existing objec
   registerPermissionObjects([{ id: 'section.pluginTest.notes', kind: 'section', scopes: ['all'], caption: 'x', parent: { own: 'nav.pluginTest', others: 'nav.pluginTest' } }]);
   assert.ok(PLUGIN_SECTION_OBJECTS.some((o) => o.id === 'section.pluginTest.notes'));
 });
+
+test("a plugin's object may give the owner its own grant on all; nothing else does", async () => {
+  const { registerPermissionObjects, ownerPermissions, OWNER_PERMISSIONS } = await import('./permissions.ts');
+  assert.deepEqual(ownerPermissions().slice(0, OWNER_PERMISSIONS.length), [...OWNER_PERMISSIONS]);
+  registerPermissionObjects([{ id: 'section.ownertest.register', kind: 'section', scopes: ['all'], caption: 'x', parent: { own: 'nav.admin', others: 'nav.admin' }, owner: ['see', 'edit'] }]);
+  assert.ok(ownerPermissions().includes('section.ownertest.register:see:all'));
+  assert.ok(ownerPermissions().includes('section.ownertest.register:edit:all'));
+  assert.throws(() => registerPermissionObjects([{ id: 'section.ownertest.bad', kind: 'section', scopes: ['own'], caption: 'x', parent: { own: 'nav.admin', others: 'nav.admin' }, owner: ['see'] }]), /scope all/);
+  assert.throws(() => registerPermissionObjects([{ id: 'section.ownertest.bad2', kind: 'section', scopes: ['all'], caption: 'x', parent: { own: 'nav.admin', others: 'nav.admin' }, owner: ['delete'] }]), /owner must be/);
+});

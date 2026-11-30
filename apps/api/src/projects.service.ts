@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm';
 import { cleanReference } from '@worktime3/shared/customers';
 import type { Db } from './db.service';
 import { VersionsService } from './versions.service';
+import { sqlNow } from './clock';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -210,6 +211,20 @@ export class ProjectsService {
   }
 
   /** These subprojects of the organization with their project (by id). */
+  /**
+   * Closes a subproject of the organization for booking, or opens it again (`closed` false): no new project time goes
+   * on a closed one (projectBookingError `subproject-closed`). For a module whose work on it is over (the cases plugin
+   * archiving a case). False when there is no such subproject.
+   */
+  async setSubprojectClosed(db: Db, orgId: string, subprojectId: string, closed: boolean, actorId: string | null): Promise<boolean> {
+    if (!UUID.test(subprojectId)) return false;
+    const rows = (await db.execute(sql`UPDATE subprojects SET closed_at = ${closed ? sqlNow() : null}
+      WHERE id = ${subprojectId}::uuid AND organization_id = ${orgId}::uuid RETURNING id`)).rows;
+    if (!rows.length) return false;
+    void this.versions?.record('subprojects', subprojectId, 'update_delta', actorId, { closed }).catch(() => {});
+    return true;
+  }
+
   async subprojectsByIds(db: Db, orgId: string, ids: readonly string[]): Promise<{ id: string; projectId: string; name: string; ownerUserId: string | null; projectOwnerUserId: string | null; customerId: string | null }[]> {
     const ok = ids.filter((id) => UUID.test(id));
     if (!ok.length) return [];

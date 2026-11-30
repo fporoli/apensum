@@ -40,6 +40,11 @@ export interface PermissionObject {
    * Without the parent, the section is unreachable whatever its own grants say.
    */
   parent?: { own: string; others: string };
+  /**
+   * A plugin's object the `owner` role holds on `all` with these actions, as OWNER_PERMISSIONS (it has no rows): only
+   * for what tells nothing about people (e.g. the cases plugin's archive register: case numbers and dates, restoring).
+   */
+  owner?: readonly Action[];
 }
 
 /**
@@ -163,16 +168,24 @@ export function registerPermissionObjects(objects: readonly PermissionObject[]):
     if (o.kind === 'section' && !(o.parent && typeof o.parent.own === 'string' && typeof o.parent.others === 'string')) {
       throw new Error(`${o.id}: a section needs parent { own, others }`);
     }
+    if (o.owner !== undefined && (!Array.isArray(o.owner) || !o.owner.length || o.owner.some((a) => !(ACTIONS as readonly string[]).includes(a)) || !o.scopes.includes('all'))) {
+      throw new Error(`${o.id}: owner must be some of ${ACTIONS.join(', ')}, on an object with the scope all`);
+    }
     const existing = OBJECTS_BY_ID.get(o.id);
     if (existing) {
       if (JSON.stringify(existing) === JSON.stringify(o)) continue;
       throw new Error(`Permission object ${o.id} is already defined`);
     }
-    const object: PermissionObject = { ...o, scopes: [...o.scopes] };
+    const object: PermissionObject = { ...o, scopes: [...o.scopes], ...(o.owner ? { owner: [...o.owner] } : {}) };
     (object.kind === 'nav' ? NAV_OBJECTS : PLUGIN_SECTION_OBJECTS).push(object);
     PERMISSION_OBJECTS.push(object);
     OBJECTS_BY_ID.set(object.id, object);
   }
+}
+
+/** All the `owner` role holds: OWNER_PERMISSIONS and what plugins' objects give it (`PermissionObject.owner`). */
+export function ownerPermissions(): string[] {
+  return [...OWNER_PERMISSIONS, ...PERMISSION_OBJECTS.flatMap((o) => (o.owner ?? []).map((a) => permissionId(o.id, a, 'all')))];
 }
 
 export function permissionObject(id: string): PermissionObject | undefined {

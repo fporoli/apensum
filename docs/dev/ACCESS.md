@@ -50,7 +50,7 @@ Moved from CLAUDE.md as it was; CLAUDE.md keeps the rules that apply everywhere 
   1. Only an owner gives or takes owner, admin, hr, billing_admin and an organization's own roles (`ownerAppoints`, by name); manager, member, guest and developer also an admin (`canManageRole`, `owner-required`).\
   2. Only an owner changes what a role may do (`OWNER_ONLY_OBJECTS`); that is why rule 1 can go by name.\
   3. Only HR changes departments and reporting lines (`section.people.employment` edit on everyone).\
-  `owner` holds exactly `OWNER_PERMISSIONS`, never its rows; `admin` always keeps Admin settings.\
+  `owner` holds exactly `OWNER_PERMISSIONS`, never its rows, plus what a plugin's permission object gives it with `owner` (actions on `all`, only for what tells nothing about people, e.g. the cases plugin's archive register; `ownerPermissions()`); `admin` always keeps Admin settings.\
   A new object about other people's data is granted to HR and, by reporting line, to managers, never to admin, developer or owner; nor may anything an admin edits route such data to them.\
   The audit log says that something happened, never what it says (admins read it): no notes, reasons, file names or values of people's data in its metadata.\
   An invitation's link goes only to the invited address by mail, never into a response, log or history (`invitation-mail-failed` when it can't be sent).\

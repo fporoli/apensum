@@ -255,6 +255,7 @@ export const subprojects = pgTable("subprojects", {
 	type: subproject_type().default('phase').notNull(),
 	customer_reference: text(),
 	customer_contact_id: uuid(),
+	closed_at: timestamp({ withTimezone: true, mode: 'string' }),
 }, (table) => [
 	index("idx_subprojects_org").using("btree", table.organization_id.asc().nullsLast()),
 	index("idx_subprojects_project").using("btree", table.project_id.asc().nullsLast()),

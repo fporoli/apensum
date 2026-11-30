@@ -41,7 +41,7 @@ import { errorText } from './errorText';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 const DEFAULT_PROJECT_TIME_START = '08:00';
-const PROJECT_TIME_ERRORS = new Set(['description-required', 'period-locked', 'forbidden', 'not-found', 'unknown-user', 'project-not-allowed', 'unknown-project']);
+const PROJECT_TIME_ERRORS = new Set(['description-required', 'period-locked', 'forbidden', 'not-found', 'unknown-user', 'project-not-allowed', 'unknown-project', 'subproject-closed']);
 const DURATION_PRESETS = [15, 30, 60, 120, 240, 480];
 /** Which of the page's blocks are folded (CollapsibleCard), per browser. */
 const FOLD_KEY = 'projectTime.collapsed';
@@ -51,6 +51,8 @@ const GROUP_KEY = 'projectTime.groupByDay';
 interface Option {
   id: string;
   name: string;
+  /** Subprojects only: closed for booking (e.g. its case archived), offered only for an entry already on it. */
+  closed_at?: string | null;
   /** Projects only: whether the person shown may book on it (teams, project_teams). */
   bookable?: boolean;
   /** Projects only: the customer it bills; its time then needs an item text (the customer sees it). */
@@ -166,7 +168,7 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
   const rows = useMemo(() => bucket(entries, 'daily'), [entries]);
   const total = rows.reduce((s, r) => s + r.minutes, 0);
   const bookableProjects = projects.filter((p) => p.bookable !== false);
-  const draftSubprojects = draft ? (subprojectsByProject[draft.projectId] ?? []) : [];
+  const draftSubprojects = draft ? (subprojectsByProject[draft.projectId] ?? []).filter((s) => !s.closed_at || s.id === draft.subprojectId) : [];
 
   const lockOf = (pid: string | null | undefined, date: string) =>
     pid ? locks.find((l) => l.project_id === pid && l.period_start === `${date.slice(0, 7)}-01`) ?? null : null;

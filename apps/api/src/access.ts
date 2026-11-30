@@ -3,7 +3,7 @@ import type { Db } from './db.service';
 import type { AuthenticatedPrincipal } from './jwt';
 import {
   OWNER_ONLY_OBJECTS,
-  OWNER_PERMISSIONS,
+  ownerPermissions,
   allPermissionIds,
   grantedScopes,
   ownerAppoints,
@@ -354,11 +354,14 @@ export async function projectBookingError(
   if (!uuid.test(projectId) || (subprojectId && !uuid.test(subprojectId))) return 'unknown-project';
   const rows = await db.execute(
     sql`SELECT ${bookableProjectCondition(userId)} AS bookable,
-          ${subprojectId ? sql`EXISTS (SELECT 1 FROM subprojects s WHERE s.id = ${subprojectId}::uuid AND s.project_id = p.id)` : sql`TRUE`} AS sub_ok
+          ${subprojectId ? sql`EXISTS (SELECT 1 FROM subprojects s WHERE s.id = ${subprojectId}::uuid AND s.project_id = p.id)` : sql`TRUE`} AS sub_ok,
+          ${subprojectId ? sql`EXISTS (SELECT 1 FROM subprojects s WHERE s.id = ${subprojectId}::uuid AND s.closed_at IS NOT NULL)` : sql`FALSE`} AS sub_closed
         FROM projects p WHERE p.id = ${projectId}::uuid AND p.organization_id = ${organizationId}`,
   );
-  const row = rows.rows[0] as { bookable: boolean; sub_ok: boolean } | undefined;
+  const row = rows.rows[0] as { bookable: boolean; sub_ok: boolean; sub_closed: boolean } | undefined;
   if (!row || !row.sub_ok) return 'unknown-project';
+  // Closed for booking (e.g. its case archived): nothing new goes on it.
+  if (row.sub_closed) return 'subproject-closed';
   return row.bookable ? null : 'project-not-allowed';
 }
 
@@ -504,13 +507,14 @@ async function loadPermissionIdsOf(db: Executor, organizationId: string, userId:
 }
 
 /**
- * Folds `(role name, permission id)` rows into one set; an `owner` row means OWNER_PERMISSIONS only.
+ * Folds `(role name, permission id)` rows into one set; an `owner` row means ownerPermissions() only (OWNER_PERMISSIONS and
+ * what plugins' objects give the owner).
  * Only catalogue ids count: grants on objects nobody registered (a plugin that is not installed,
  * legacy ids like `data:read`) stay in the database but grant nothing.
  */
 export function mergePermissionRows(rows: { name: string; permission_id: string | null }[]): Set<string> {
   const catalogue = new Set(allPermissionIds());
-  const ids = new Set<string>(rows.some((r) => r.name === 'owner') ? OWNER_PERMISSIONS : []);
+  const ids = new Set<string>(rows.some((r) => r.name === 'owner') ? ownerPermissions() : []);
   for (const r of rows) {
     if (r.name === 'owner' || !r.permission_id || !catalogue.has(r.permission_id)) continue;
     if (!OWNER_ONLY_OBJECTS.includes(r.permission_id.split(':')[0])) ids.add(r.permission_id);
