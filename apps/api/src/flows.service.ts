@@ -380,10 +380,15 @@ export class FlowsService implements OnModuleInit, OnModuleDestroy {
         const [w] = (await db.execute(sql`SELECT w.step, COALESCE(w.steps, d.steps) AS steps FROM workflows w
           JOIN workflow_definitions d ON d.workflow_def_id = w.workflow_def_id
           WHERE w.source_table = 'flows' AND w.source_table_uuid = ${f.id}::uuid AND w.step_status = 'pending'
-          ORDER BY w.workflow_started DESC NULLS LAST LIMIT 1`)).rows as { step: string; steps: { key: string; action?: string }[] | null }[];
-        const action = w && Array.isArray(w.steps) ? w.steps.find((s) => s.key === w.step)?.action : undefined;
-        if (!action || !input.actions.includes(action)) break;
+          ORDER BY w.workflow_started DESC NULLS LAST LIMIT 1`)).rows as { step: string; steps: { key: string; action?: string; label?: string; labels?: unknown; blocks?: unknown }[] | null }[];
+        const step = w && Array.isArray(w.steps) ? w.steps.find((s) => s.key === w.step) : undefined;
+        if (!step?.action || !input.actions.includes(step.action)) break;
         if (!(await this.workflows.completeStep(db, 'flows', f.id, w.step, input.userId))) break;
+        // The thread says who did it, as a click on "Erledigt" would (the step's own action did not run): the steps'
+        // view shows it done by them, not skipped.
+        const event = { workflow: 'done', step: { key: step.key, label: step.label ?? step.key, ...(step.labels ? { labels: step.labels } : {}), ...(step.blocks ? { blocks: step.blocks } : {}) } };
+        await db.execute(sql`INSERT INTO flow_messages (flow_id, author_user_id, kind, data, posted_at)
+          VALUES (${f.id}::uuid, ${input.userId}::uuid, 'event', ${JSON.stringify(event)}::jsonb, ${sqlNow()})`);
         done++;
       }
     }
