@@ -85,7 +85,7 @@ export function build({
   // from the site-media release). Pages show only what is there.
   if (existsSync(mediaDir)) {
     mkdirSync(join(outDir, 'media'), { recursive: true });
-    for (const name of readdirSync(mediaDir).filter((f) => /^[\w.-]+\.(mp4|webm|jpg|png)$/.test(f))) {
+    for (const name of readdirSync(mediaDir).filter((f) => /^[\w.-]+\.(mp4|webm|jpg|png|pdf|m4a)$/.test(f))) {
       const data = readFileSync(join(mediaDir, name));
       writeFileSync(join(outDir, 'media', name), data);
       assets.media[name] = `/media/${name}?v=${createHash('sha256').update(data).digest('hex').slice(0, 10)}`;

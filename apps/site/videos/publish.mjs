@@ -13,7 +13,7 @@ const TAG = 'site-media';
 const gh = (args, opts = {}) => spawnSync('gh', args, { encoding: 'utf8', ...opts });
 
 const files = readdirSync(MEDIA)
-  .filter((f) => /^(demo|feature)-[\w-]+\.(mp4|jpg)$/.test(f))
+  .filter((f) => /^(demo|feature|story)-[\w-]+\.(mp4|jpg|pdf|m4a)$/.test(f))
   .map((f) => join(MEDIA, f));
 if (files.length === 0) {
   console.error('site:videos:publish: nothing in apps/site/media, record first (npm run site:videos)');

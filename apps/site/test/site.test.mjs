@@ -211,6 +211,47 @@ test('feature screenshots: sized, in the page language or German, the developer 
   }
 });
 
+test('story page: who does what, the steps with their screens in the page language or German, the material', () => {
+  const out = mkdtempSync(join(tmpdir(), 'apensum-site-'));
+  const media = join(out, 'media-src');
+  try {
+    mkdirSync(media);
+    writeFileSync(join(media, 'story-trigger-de.jpg'), fakeJpeg(900, 560));
+    writeFileSync(join(media, 'story-trigger-fr.jpg'), fakeJpeg(900, 560));
+    writeFileSync(join(media, 'story-draft-de.jpg'), fakeJpeg(900, 560));
+    writeFileSync(join(media, 'story-report-de.pdf'), '%PDF-1.4');
+    writeFileSync(join(media, 'story-interview-de.m4a'), 'audio');
+    build({ outDir: join(out, 'a'), config: fullConfig, log: { warn() {} }, mediaDir: media });
+    const de = readFileSync(join(out, 'a', 'de', 'beispiel-gutachten', 'index.html'), 'utf8');
+    // 21 steps with anchors, each linked once from its role's row in "who does what".
+    for (let n = 1; n <= 21; n++) {
+      assert.match(de, new RegExp(`<article class="story-step" id="s${n}">`));
+      assert.equal(de.match(new RegExp(`class="story-dot story-\\w+" href="#s${n}"`, 'g'))?.length, 1, `step ${n}`);
+    }
+    // A screen opens full size (zoom.js); a step without its screens has none.
+    assert.match(de, /<figure class="shot">\s*<a href="\/media\/story-trigger-de\.jpg\?v=[0-9a-f]{10}"[^>]*class="frame"><span class="window"><img[^>]* width="900" height="560">/);
+    assert.match(de, /<script src="[^"]*zoom\.js/);
+    assert.doesNotMatch(de, /<article class="story-step" id="s2">(?:(?!<\/article>)[\s\S])*<img/);
+    // The material beside the upload and the interview.
+    assert.match(de, /<article class="story-step" id="s6">(?:(?!<\/article>)[\s\S])*href="\/media\/story-report-de\.pdf/);
+    assert.match(de, /<article class="story-step" id="s7">(?:(?!<\/article>)[\s\S])*<audio controls preload="none" src="\/media\/story-interview-de\.m4a/);
+    // French: its own screen where there is one, else the German one.
+    const fr = readFileSync(join(out, 'a', 'fr', 'exemple-expertise', 'index.html'), 'utf8');
+    assert.match(fr, /story-trigger-fr\.jpg/);
+    assert.match(fr, /story-draft-de\.jpg/);
+    // Praxisbeispiele: first in the menu (accent), a button and its line on the home page, the overview's card.
+    const home = readFileSync(join(out, 'a', 'de', 'index.html'), 'utf8');
+    assert.match(home, /<nav class="nav"[^>]*><a class="nav-accent" href="\/de\/praxisbeispiele\/"/);
+    assert.match(home, /class="btn btn-primary"[^>]*>[\s\S]*?<a class="btn btn-accent" href="\/de\/beispiel-gutachten\/" title="[^"]+"/);
+    assert.match(home, /class="hero-showcase"/);
+    assert.match(readFileSync(join(out, 'a', 'de', 'praxisbeispiele', 'index.html'), 'utf8'), /<article class="card showcase-card">[\s\S]*href="\/de\/beispiel-gutachten\/"/);
+    // The Gutachten page links to it.
+    assert.match(readFileSync(join(out, 'a', 'de', 'faelle-gutachten', 'index.html'), 'utf8'), /href="\/de\/beispiel-gutachten\/"/);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
 test('references page: no references yet, first customers contact us under their own topic', () => {
   const out = mkdtempSync(join(tmpdir(), 'apensum-site-'));
   try {

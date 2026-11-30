@@ -209,8 +209,10 @@ export function home(ctx) {
       <p class="lead">${t('hero.lead')}</p>
       <div class="actions">
         <a class="btn btn-primary" href="${ctx.demo}">${t('cta.demo')}${icon('arrow')}</a>
+        <a class="btn btn-accent" href="${link('story')}" title="${t('showcases.story.hint')}">${icon('sparkle')}${t('nav.showcase')}</a>
         <a class="btn btn-ghost" href="${link('features')}">${t('hero.secondary')}</a>
       </div>
+      <p class="hero-showcase"><b>${t('nav.showcase')}:</b> ${t('showcases.story.hint')}</p>
       <p class="note">${icon('globe')}${t('hero.note')}</p>
     </div>
     ${mockup(ctx)}
@@ -978,6 +980,7 @@ export function cases(ctx) {
       <a class="btn btn-primary" href="${ctx.demo}">${t('cta.demo')}${icon('arrow')}</a>
       <a class="btn btn-ghost" href="${ctx.contactLink('demo')}">${icon('mail')}${t('cta.contact')}</a>
     </div>
+    <p style="margin-top: 16px;"><a class="link-arrow" href="${ctx.link('story')}">${t('cases.storyLink')}${icon('arrow')}</a></p>
   </div>
 </section>
 
@@ -1251,6 +1254,7 @@ function licensedModule(ctx, id) {
       <a class="btn btn-primary" href="${ctx.demo}">${t('cta.demo')}${icon('arrow')}</a>
       <a class="btn btn-ghost" href="${ctx.contactLink('demo')}">${icon('mail')}${t('cta.contact')}</a>
     </div>
+    ${id === 'billing' ? `<p style="margin-top: 16px;"><a class="link-arrow" href="${ctx.link('story')}">${t('billing.storyLink')}${icon('arrow')}</a></p>` : ''}
   </div>
 </section>
 
@@ -1625,4 +1629,143 @@ export function newsResult(ctx, kind) {
   return layout(ctx, { title: `${t(`news.${kind}.title`)} – Apensum`, description: t('news.meta.description'), body, noindex: true });
 }
 
-export const RENDER = { home, features, platform, opensource, cases, expenses, roster, hr, hrplus, billing, whistle, plugins, brochures: brochuresPage, support, pricing, security, law, about, references, contact, news, impressum, privacy };
+/** Praxisbeispiele: the showcases, one card each (so far the story), with a screen of it when there is one. */
+export function showcases(ctx) {
+  const { t } = ctx;
+  const card = (page, shot, key) => {
+    const { assets, lang } = ctx;
+    const name = [`story-${shot}-${lang}.jpg`, `story-${shot}-de.jpg`].find((n) => assets.media?.[n]);
+    const picture = name ? `<a class="frame showcase-picture" href="${ctx.link(page)}" tabindex="-1" aria-hidden="true"><span class="window"><img src="${assets.media[name]}" alt="" loading="lazy" decoding="async"></span></a>` : '';
+    return `<article class="card showcase-card">
+        ${picture}
+        <div>
+          <p class="eyebrow">${t(`showcases.${key}.eyebrow`)}</p>
+          <h2><a href="${ctx.link(page)}">${t(`showcases.${key}.title`)}</a></h2>
+          <p>${t(`showcases.${key}.text`)}</p>
+          <a class="btn btn-accent" href="${ctx.link(page)}">${t('showcases.open')}${icon('arrow')}</a>
+        </div>
+      </article>`;
+  };
+  const body = `
+<section class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">${t('nav.showcases')}</p>
+    <h1>${t('showcases.title')}</h1>
+    <p class="lead">${t('showcases.lead')}</p>
+  </div>
+</section>
+
+<section class="section tight">
+  <div class="wrap">
+    ${card('story', 'draft', 'story')}
+    <p class="story-note">${t('showcases.more')}</p>
+  </div>
+</section>
+${ctaBand(ctx)}`;
+  return layout(ctx, { title: t('showcases.meta.title'), description: t('showcases.meta.description'), body });
+}
+
+// ---------------------------------------------------------------------------------------------
+/**
+ * The story page: one assessment from the mandate to the invoice and the archive, who does what, each step with
+ * its screens (media/story-<shot>-<lang>.jpg, taken by videos/story.mjs) and the source material (the school
+ * report and the interview, story-report-<lang>.pdf / story-interview-<lang>.m4a). Text only without the media.
+ */
+const STORY_ROLES = ['owner', 'marta', 'adam', 'fido', 'client'];
+const STORY_STEPS = [
+  ['owner', ['trigger']], ['owner', ['client']], ['owner', ['template']], ['marta', ['case', 'case-created']], ['fido', ['rate']],
+  ['marta', ['document']], ['marta', ['interview', 'transcript']], ['marta', ['assessment-new', 'draft']], ['marta', ['questions']],
+  ['marta', ['time']], ['marta', ['expense']], ['marta', ['expense-report', 'project-report']], ['adam', ['approve']],
+  ['marta', ['flow']], ['marta', ['invoice-what', 'invoice-check']], ['fido', ['invoice-pdf', 'invoice-send']],
+  ['client', ['mail', 'invoice-0-p1', 'invoice-0-p2', 'invoice-0-p3']], ['marta', ['flow-done']], ['marta', ['archive']],
+  ['owner', ['register']], ['owner', ['client-overview']],
+];
+/** The steps with points under their text (story.s<n>.points). */
+const STORY_POINTS = [1, 3, 4, 7, 8, 19];
+/** The second chapter starts with this step (1-based): the work done, on to the invoice. */
+const STORY_CHAPTER_2 = 10;
+
+/** A story screen in the page's language, else German; null when not taken. */
+function storyShot(ctx, id, alt) {
+  const { assets, lang } = ctx;
+  const name = [`story-${id}-${lang}.jpg`, `story-${id}-de.jpg`].find((n) => assets.media?.[n]);
+  if (!name) return null;
+  const size = assets.mediaSize?.[name];
+  const dims = size ? ` width="${size.width}" height="${size.height}"` : '';
+  return `<figure class="shot">
+            <a href="${assets.media[name]}" title="${ctx.t('features.shot.enlarge')}" class="frame"><span class="window"><img src="${assets.media[name]}" alt="${alt}" loading="lazy" decoding="async"${dims}></span></a>
+          </figure>`;
+}
+
+export function story(ctx) {
+  const { t } = ctx;
+  const steps = STORY_STEPS.map(([role, shots], i) => {
+    const n = i + 1;
+    const points = STORY_POINTS.includes(n) ? t.list(`story.s${n}.points`) : [];
+    const figures = shots.map((id) => storyShot(ctx, id, t(`story.s${n}.title`))).filter(Boolean);
+    const many = figures.length > 2 ? ' three' : figures.length > 1 ? ' two' : '';
+    const material = n === 6 ? storyMaterial(ctx, 'report') : n === 7 ? storyMaterial(ctx, 'interview') : '';
+    const chapter = n === 1 || n === STORY_CHAPTER_2
+      ? `<h2 class="story-chapter">${t(`story.chapter.${n === 1 ? 1 : 2}`)}</h2>`
+      : '';
+    return `${chapter}
+      <article class="story-step" id="s${n}">
+        <div class="story-text">
+          <p class="story-who story-${role}"><b>${n}</b>${t(`story.role.${role}`)}</p>
+          <h3>${t(`story.s${n}.title`)}</h3>
+          <p>${t(`story.s${n}.text`)}</p>
+          ${points.length ? checklist(points) : ''}
+          ${material}
+        </div>
+        ${figures.length ? `<div class="shots${many}">${figures.join('')}</div>` : ''}
+      </article>`;
+  }).join('\n');
+
+  // Who does what: one row per role, a dot (link to the step) in the column of each of its steps.
+  const lanes = `<div class="story-lanes" role="table" aria-label="${t('story.lanes.title')}">
+      ${STORY_ROLES.map((role) => `<div class="story-lane" role="row">
+        <span class="story-lane-name story-${role}" role="rowheader">${t(`story.role.${role}`)}</span>
+        ${STORY_STEPS.map(([r], i) => `<span role="cell">${r === role ? `<a class="story-dot story-${role}" href="#s${i + 1}" aria-label="${t('story.lanes.step')} ${i + 1}: ${t(`story.s${i + 1}.title`)}">${i + 1}</a>` : ''}</span>`).join('')}
+      </div>`).join('\n      ')}
+    </div>`;
+
+  const body = `
+<section class="page-head">
+  <div class="wrap">
+    <p class="eyebrow"><a href="${ctx.link('showcases')}">${t('nav.showcases')}</a> › ${t('showcases.story.eyebrow')}</p>
+    <h1>${t('story.hero.title')}</h1>
+    <p class="lead">${t('story.hero.lead')}</p>
+    <p class="story-note">${t('story.note')}</p>
+  </div>
+</section>
+
+<section class="section tight">
+  <div class="wrap">
+    <h2 class="story-lanes-title">${t('story.lanes.title')}</h2>
+    ${lanes}
+    ${steps}
+    <div class="card story-try">
+      <h2>${t('story.try.title')}</h2>
+      <p>${t('story.try.text')}</p>
+      <div class="actions"><a class="btn btn-primary" href="${ctx.demo}">${t('cta.demo')}${icon('arrow')}</a>
+      <a class="btn btn-ghost" href="${ctx.link('cases')}">${t('nav.cases')}${icon('arrow')}</a></div>
+    </div>
+  </div>
+</section>
+${ctaBand(ctx)}`;
+  return layout(ctx, { title: t('story.meta.title'), description: t('story.meta.description'), body });
+}
+
+/** The source material beside its step: the school report to open, the interview to play. */
+function storyMaterial(ctx, kind) {
+  const { t, assets, lang } = ctx;
+  const ext = kind === 'report' ? 'pdf' : 'm4a';
+  const name = [`story-${kind}-${lang}.${ext}`, `story-${kind}-de.${ext}`].find((n) => assets.media?.[n]);
+  if (!name) return '';
+  const label = t(`story.material.${kind}`);
+  return kind === 'report'
+    ? `<p class="story-material">${icon('doc')}<a href="${assets.media[name]}" target="_blank" rel="noopener">${label}</a></p>`
+    : `<div class="story-material"><p>${icon('chat')}${label}</p><audio controls preload="none" src="${assets.media[name]}"></audio></div>`;
+}
+
+export const RENDER = { home, showcases, features, platform, opensource, cases, story, expenses, roster, hr, hrplus, billing, whistle, plugins, brochures: brochuresPage, support, pricing, security, law, about, references, contact, news, impressum, privacy };
