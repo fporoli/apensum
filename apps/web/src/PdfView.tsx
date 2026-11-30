@@ -216,7 +216,7 @@ export default function PdfView({ data, quote, onQuoteFound, notes, focusNote, o
               const focused = m.note === focusNote;
               return (
                 <Box key={`l${j}`} component="button" type="button" data-note-label={m.note} onClick={() => onNoteClick?.(m.note!)}
-                  aria-label={t('notes.open', { n: labels.get(m.note) ?? '' })}
+                  aria-label={t('preview.openNote', { n: labels.get(m.note) ?? '' })}
                   sx={{
                     position: 'absolute', left: 6 + n * 24, top: m.top + m.height / 2 - 10, zIndex: 2, minWidth: 20, height: 20, px: 0.5,
                     borderRadius: 10, border: 0, cursor: 'pointer', font: '700 11px/20px system-ui, sans-serif', color: '#fff',
@@ -233,7 +233,7 @@ export default function PdfView({ data, quote, onQuoteFound, notes, focusNote, o
         <Button size="small" variant="contained" onMouseDown={(e) => e.preventDefault()}
           onClick={() => { const { x, y, ...passage } = selection; onSelectPassage(passage); window.getSelection()?.removeAllRanges(); setSelection(null); }}
           sx={{ position: 'absolute', left: Math.max(8, selection.x - 60), top: selection.y, zIndex: 3, bgcolor: '#7c3aed', '&:hover': { bgcolor: '#5b21b6' } }}>
-          {selectLabel ?? t('notes.add')}
+          {selectLabel ?? t('preview.addNote')}
         </Button>
       )}
     </Box>
