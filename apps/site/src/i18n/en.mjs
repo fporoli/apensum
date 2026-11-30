@@ -881,6 +881,7 @@ export default {
     "Managers have the right “My invoice drafts”; the owner can give it to other roles.",
     "A flow stays the same until the invoice is sent; the next month's new hours open a new one.",
     "Match payments with the bank statement (camt.053/054) under Invoices.",
+    "At month end, Invoices → “To bill” shows everything up to the cut-off date, per project or per case with its own lead: tick the rows, then “Create drafts”, “Issue” and “Send by e-mail” for all at once; each row shows how it went.",
   ],
   'support.roster.title': "Setting up shift planning",
   'support.roster.summary': "Enter qualifications, shift types, demand and planning data, then plan automatically and publish.",

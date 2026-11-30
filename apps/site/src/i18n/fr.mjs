@@ -881,6 +881,7 @@ export default {
     "Les managers ont le droit « Mes projets de facture » ; l’owner peut le donner à d’autres rôles.",
     "Un flow reste le même jusqu’à l’envoi de la facture ; les nouvelles heures du mois suivant en ouvrent un nouveau.",
     "Rapprochez les paiements avec le relevé bancaire (camt.053/054) sous Factures.",
+    "En fin de mois, Factures → « À facturer » montre tout jusqu’à la date limite, par projet ou par dossier avec sa propre direction : cochez les lignes, puis « Créer les projets », « Émettre » et « Envoyer par e-mail » pour toutes à la fois ; chaque ligne indique le résultat.",
   ],
   'support.roster.title': "Mettre en place le planning des services",
   'support.roster.summary': "Saisir qualifications, types de services, besoins et données de planification, puis planifier automatiquement et publier.",

@@ -880,6 +880,7 @@ export default {
     "I manager hanno il diritto «Le mie bozze di fattura»; l’owner può darlo ad altri ruoli.",
     "Un flow resta lo stesso fino all’invio della fattura; le nuove ore del mese successivo ne aprono uno nuovo.",
     "Riconcili i pagamenti con l’estratto bancario (camt.053/054) in Fatture.",
+    "A fine mese, Fatture → «Da fatturare» mostra tutto fino alla data limite, per progetto o per caso con una propria direzione: spunti le righe, poi «Creare le bozze», «Emettere» e «Inviare per e-mail» per tutte in una volta; ogni riga mostra com’è andata.",
   ],
   'support.roster.title': "Impostare il piano turni",
   'support.roster.summary': "Inserire qualifiche, tipi di turno, fabbisogno e dati di pianificazione, poi pianificare automaticamente e pubblicare.",

@@ -880,6 +880,7 @@ export default {
     "Das Recht «Meine Rechnungsentwürfe» haben Manager; der Owner kann es weiteren Rollen geben.",
     "Ein Flow bleibt derselbe, bis die Rechnung versendet ist; neue Stunden des nächsten Monats öffnen einen neuen.",
     "Zahlungen gleichen Sie mit dem Bank-Auszug (camt.053/054) unter Rechnungen ab.",
+    "Am Monatsende zeigt Rechnungen → «Zu verrechnen» alles bis zum Stichtag, je Projekt oder Fall mit eigener Leitung: Zeilen ankreuzen, dann «Entwürfe erstellen», «Ausstellen» und «Per E-Mail versenden» für alle auf einmal; jede Zeile zeigt, wie es ging.",
   ],
   'support.roster.title': "Dienstplan einrichten",
   'support.roster.summary': "Qualifikationen, Schichtarten, Bedarf und Planungsdaten erfassen, dann automatisch planen und veröffentlichen.",
