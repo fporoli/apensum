@@ -139,6 +139,13 @@ const day = (d: Date) => d.toISOString().slice(0, 10);
 const addDays = (iso: string, n: number) => day(new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000));
 const monthStart = (y: number, m: number) => `${y}-${String(m).padStart(2, '0')}-01`;
 const monthEnd = (y: number, m: number) => day(new Date(Date.UTC(y, m, 0)));
+/** The same day `n` months later or earlier (the month's last day when it has fewer days). */
+const shiftMonths = (iso: string, n: number) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  const t = y * 12 + (m - 1) + n;
+  const last = new Date(Date.UTC(Math.floor(t / 12), (t % 12) + 1, 0)).getUTCDate();
+  return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`;
+};
 const addMonths = (iso: string, n: number) => {
   const [y, m] = iso.split('-').map(Number);
   const t = y * 12 + (m - 1) + n;
@@ -483,6 +490,7 @@ class DemoCompany {
     for (const x of this.people.filter((y) => y.manager === p.key && y !== p)) await this.assign(x, iso);
     // The first HR person takes over: the founder gives HR away.
     if (p.key === 'ulla') await this.call('org.revokeRole', () => orgs.revokeRole(this.org, alice.membershipId, this.roles.hr, as(alice.userId)));
+    if (p.key === 'ulla') await this.setupHrplus(p);
     if (p.key === 'fido') await this.setupBilling(p);
     await this.structure(p);
     if (this.hired('ulla') && !['alice', 'super', 'admin', 'ulla'].includes(p.key)) await this.onboarding(p);
@@ -545,6 +553,10 @@ class DemoCompany {
     }));
     this.billingReady = true;
     for (const p of this.projects.filter((x) => x.customer)) await this.billProject(p, p.customer === 'bank' ? 170 : 150);
+    // The owner sets up the Auslöser "Kundenrechnung" (Flow-Designer -> Auslöser -> Vorlagen): work to bill opens a
+    // flow for the project's lead, who prepares the draft, and Finance, who issues and sends it (billing's triggers.ts).
+    const founder = this.person('alice');
+    await this.call('triggers.template', () => (this.c(FlowTriggersController) as any).template(this.org, { event: 'billing.toBill' }, as(founder.userId)));
   }
 
   /** A customer project's rate (Marco's own on the relaunch), and how its subprojects are billed. */
@@ -893,11 +905,59 @@ class DemoCompany {
     }
   }
 
+  /** HR+'s inventory items by kind (the laptops handed out in turn), set up by HR. */
+  inventory: { laptops: string[]; key?: string; car?: string } = { laptops: [] };
+
+  /**
+   * HR sets up HR+ when the first HR person starts: the certificate kinds (the data protection training required),
+   * the inventory (laptops, the office key, the company car), and laptops for those already working.
+   */
+  async setupHrplus(hr: Person) {
+    const hrplus = this.p('HrplusController');
+    if (!hrplus) return;
+    await this.call('hrplus.settings', () => hrplus.putSettings(this.org, as(hr.userId), {
+      reminderDays: 60,
+      kinds: [
+        { key: 'privacy', name: 'Datenschutzschulung', validityMonths: 24, required: true },
+        { key: 'firstAid', name: 'Erste Hilfe', validityMonths: 24, required: false },
+        { key: 'forklift', name: 'Staplerausweis', validityMonths: 60, required: false },
+      ],
+    }));
+    const add = async (type: string, name: string, serial: string) => (await this.call('hrplus.item', () => hrplus.addItem(this.org, as(hr.userId), { type, name, serial })))?.id as string | undefined;
+    for (let i = 1; i <= 12; i++) {
+      const id = await add('laptop', i <= 8 ? 'Laptop 14"' : 'Laptop 16"', `NB-${this.current.slice(0, 4)}-${String(i).padStart(3, '0')}`);
+      if (id) this.inventory.laptops.push(id);
+    }
+    this.inventory.key = await add('key', 'Schlüssel Büro 2. OG', 'S-204');
+    this.inventory.car = await add('vehicle', 'Geschäftsauto', 'ZH 123 456');
+    for (const p of this.working(this.current).filter((x) => x.key !== 'alice')) await this.equip(p);
+  }
+
+  /** A person's things and certificates from HR+: a laptop on the first day, the data protection training a month in. */
+  async equip(p: Person) {
+    const hrplus = this.p('HrplusController');
+    if (!hrplus) return;
+    const hr = this.hrFor(p);
+    const issue = (item: string | undefined) => item && this.call('hrplus.issue', () => hrplus.issue(this.org, item, as(hr), { userId: p.userId, issuedOn: this.current }));
+    await issue(this.inventory.laptops.shift());
+    if (p.key === 'uma') await issue(this.inventory.key);
+    if (p.key === 'marco') await issue(this.inventory.car);
+    const certificate = (kind: string, issuedOn: string, validUntil?: string, notes?: string) =>
+      this.call('hrplus.certificate', () => hrplus.addCertificate(this.org, as(hr), { userId: p.userId, kind, issuedOn, ...(validUntil ? { validUntil } : {}), ...(notes ? { notes } : {}) }));
+    // Brought along from before: Ueli's first aid course ends soon, Marta's has ended, Uma drives the forklift.
+    if (p.key === 'ueli') await certificate('firstAid', shiftMonths(this.today, -23), addDays(this.today, 30), 'Samariter Zürich');
+    if (p.key === 'marta') await certificate('firstAid', shiftMonths(this.today, -25), addDays(this.today, -30));
+    if (p.key === 'uma') await certificate('forklift', shiftMonths(this.today, -24));
+    const training = this.workdayFrom(addDays(this.current, 30));
+    if (training < this.today) this.schedule(training, () => certificate('privacy', training));
+  }
+
   /** HR's onboarding checklist for a newcomer: ticked off in the first weeks (the newest's last items still open). */
   async onboarding(p: Person) {
     const hrplus = this.p('HrplusController');
     const ulla = this.hired('ulla');
     if (!hrplus || !ulla) return;
+    await this.equip(p);
     const r = await this.call('hrplus.onboarding', () => hrplus.startChecklist(this.org, as(this.hrFor(p)), { userId: p.userId, kind: 'onboarding' }));
     if (!r.ok) return;
     const list = await this.call('hrplus.checklists', () => hrplus.checklists(this.org, as(this.hrFor(p))));
