@@ -31,8 +31,12 @@ export interface CalendarItem {
 /** An answer to a module's entry: given in the app (`itemId`, without the module's prefix) or by a mail calendar (`uid`, the part after `<module>-`). */
 export interface CalendarAnswer {
   orgId: string;
-  /** Who answers: the caller, or the active member the mail came from (its calendar's attendee). */
-  userId: string;
+  /**
+   * Who answers: the caller, or the active member the mail came from (its calendar's attendee); null for a mail from an
+   * address that is no member's (e.g. a mailbox the invitation was forwarded to): the module may then go by `uid`, when
+   * that names one person's own invitation.
+   */
+  userId: string | null;
   answer: 'yes' | 'maybe' | 'no';
   reason: string;
   via: 'app' | 'mail';

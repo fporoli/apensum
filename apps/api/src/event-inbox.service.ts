@@ -185,18 +185,25 @@ export class EventInboxService implements OnModuleInit, OnModuleDestroy {
         if (await this.save(db, slug, sender, id, r.recurrenceId, answer, r.comment)) saved = true;
         continue;
       }
-      // A module's entry (`<module>-<uid>@apensum.ch`, e.g. a shift): the module saves it as if given in the app.
+      // A module's entry (`<module>-<uid>@apensum.ch`, e.g. a shift): the module saves it as if given in the app. From an
+      // address that is no member's (an invitation forwarded to another mailbox), the module goes by the UID alone.
       const item = moduleOfUid(r.uid);
-      const who = item ? await this.memberOf(db, slug, sender) : null;
-      if (item && who) {
+      const orgId = item ? (await this.memberOf(db, slug, sender))?.orgId ?? (await this.orgOf(db, slug)) : null;
+      if (item && orgId) {
+        const who = await this.memberOf(db, slug, sender);
         const res = await answerCalendarItem(db, item.module, {
-          orgId: who.orgId, userId: who.userId, answer, reason: answer === 'yes' ? '' : r.comment.slice(0, 500), via: 'mail', uid: item.rest,
+          orgId, userId: who?.userId ?? null, answer, reason: answer === 'yes' ? '' : r.comment.slice(0, 500), via: 'mail', uid: item.rest,
         }, { notifications: this.notifications });
         if (res.ok) saved = true;
       }
     }
     if (saved) return 'saved';
     return (await this.memberOf(db, slug, sender)) ? 'no-event' : 'unknown-sender';
+  }
+
+  private async orgOf(db: Db, slug: string): Promise<string | null> {
+    const [row] = (await db.execute(sql`SELECT id FROM organizations WHERE slug = ${slug}`)).rows as { id: string }[];
+    return row?.id ?? null;
   }
 
   /**
