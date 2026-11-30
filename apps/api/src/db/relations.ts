@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { users, scim_tokens, organizations, organization_esign_keys, esign_requests, documents, organization_ai_keys, user_identities, organization_domains, customers, customer_contacts, roles, projects, subprojects, organization_invitations, audit_logs, organization_memberships, teams, timesheet_periods, project_times, support_conversations, support_messages, versions, workflow_definitions, static_data, workflows, notifications, work_times, absences, field_config, locations, org_holidays, balance_adjustments, vacation_entitlements, work_schedules, project_time_periods, work_time_months, departments, employee_assignments, vault_user_keys, timesheet_documents, flow_messages, flows, saved_reports, report_schedules, report_runs, personnel_documents, ai_usage, exchange_rates, news_posts, assistant_prompts, balance_years, user_two_factor, flow_triggers, flow_trigger_runs, customer_notes, demo_companies, permissions, role_permissions, project_teams, team_members, newsletter_deliveries, newsletter_subscribers, membership_roles, news_post_reads, organization_licenses, organization_module_trials, vault_object_escrow, vault_object_keys } from "./schema";
+import { users, scim_tokens, organizations, organization_esign_keys, esign_requests, documents, organization_ai_keys, user_identities, organization_domains, customers, customer_contacts, roles, projects, subprojects, organization_invitations, audit_logs, organization_memberships, teams, timesheet_periods, project_times, support_conversations, support_messages, versions, workflow_definitions, static_data, workflows, notifications, work_times, absences, field_config, locations, org_holidays, balance_adjustments, vacation_entitlements, work_schedules, project_time_periods, work_time_months, departments, employee_assignments, vault_user_keys, timesheet_documents, flow_messages, flows, saved_reports, report_schedules, report_runs, personnel_documents, events, ai_usage, exchange_rates, news_posts, assistant_prompts, balance_years, user_two_factor, flow_triggers, flow_trigger_runs, customer_notes, demo_companies, permissions, role_permissions, project_teams, event_teams, team_members, newsletter_deliveries, newsletter_subscribers, membership_roles, news_post_reads, organization_licenses, organization_module_trials, vault_object_escrow, event_responses, vault_object_keys } from "./schema";
 
 export const scim_tokensRelations = relations(scim_tokens, ({one}) => ({
 	user: one(users, {
@@ -100,6 +100,7 @@ export const usersRelations = relations(users, ({many}) => ({
 		relationName: "flows_requester_user_id_users_id"
 	}),
 	support_conversations: many(support_conversations),
+	events: many(events),
 	ai_usages: many(ai_usage),
 	news_posts: many(news_posts),
 	assistant_prompts: many(assistant_prompts),
@@ -116,6 +117,7 @@ export const usersRelations = relations(users, ({many}) => ({
 	membership_roles: many(membership_roles),
 	news_post_reads: many(news_post_reads),
 	organization_module_trials: many(organization_module_trials),
+	event_responses: many(event_responses),
 	vault_object_keys_granted_by: many(vault_object_keys, {
 		relationName: "vault_object_keys_granted_by_users_id"
 	}),
@@ -175,6 +177,7 @@ export const organizationsRelations = relations(organizations, ({one, many}) => 
 	personnel_documents: many(personnel_documents),
 	flows: many(flows),
 	support_conversations: many(support_conversations),
+	events: many(events),
 	ai_usages: many(ai_usage),
 	exchange_rates: many(exchange_rates),
 	news_posts: many(news_posts),
@@ -393,6 +396,7 @@ export const teamsRelations = relations(teams, ({one, many}) => ({
 	}),
 	workflows: many(workflows),
 	project_teams: many(project_teams),
+	event_teams: many(event_teams),
 	team_members: many(team_members),
 }));
 
@@ -823,6 +827,19 @@ export const personnel_documentsRelations = relations(personnel_documents, ({one
 	}),
 }));
 
+export const eventsRelations = relations(events, ({one, many}) => ({
+	user: one(users, {
+		fields: [events.created_by],
+		references: [users.id]
+	}),
+	organization: one(organizations, {
+		fields: [events.organization_id],
+		references: [organizations.id]
+	}),
+	event_teams: many(event_teams),
+	event_responses: many(event_responses),
+}));
+
 export const ai_usageRelations = relations(ai_usage, ({one}) => ({
 	organization: one(organizations, {
 		fields: [ai_usage.organization_id],
@@ -963,6 +980,17 @@ export const project_teamsRelations = relations(project_teams, ({one}) => ({
 	}),
 }));
 
+export const event_teamsRelations = relations(event_teams, ({one}) => ({
+	event: one(events, {
+		fields: [event_teams.event_id],
+		references: [events.id]
+	}),
+	team: one(teams, {
+		fields: [event_teams.team_id],
+		references: [teams.id]
+	}),
+}));
+
 export const team_membersRelations = relations(team_members, ({one}) => ({
 	organization_membership: one(organization_memberships, {
 		fields: [team_members.membership_id],
@@ -1041,6 +1069,17 @@ export const vault_object_escrowRelations = relations(vault_object_escrow, ({one
 	organization: one(organizations, {
 		fields: [vault_object_escrow.organization_id],
 		references: [organizations.id]
+	}),
+}));
+
+export const event_responsesRelations = relations(event_responses, ({one}) => ({
+	event: one(events, {
+		fields: [event_responses.event_id],
+		references: [events.id]
+	}),
+	user: one(users, {
+		fields: [event_responses.user_id],
+		references: [users.id]
 	}),
 }));
 

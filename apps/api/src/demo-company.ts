@@ -45,6 +45,7 @@ import { BalancesController } from './balances.controller';
 import { FlowsController } from './flows.controller';
 import { WorkflowConfigsController } from './workflow-configs.controller';
 import { FlowTriggersController } from './flow-triggers.controller';
+import { EventsController } from './events.controller';
 import { VaultController } from './vault.controller';
 import { createCaseKey, createUserKeys, encryptJson, wrapCaseKey } from '@worktime3/shared/vault';
 
@@ -386,7 +387,7 @@ class DemoCompany {
 
     const orgs = this.c(OrgsController) as any;
     await this.must('org.update', () => orgs.update(this.org, { name: this.options.name, defaultCurrency: 'CHF' }, as(founder.userId)));
-    await this.call('org.setModules', () => orgs.setModules(this.org, { flows: true, billing: true, expenses: true, hr: true, hrplus: true, roster: true, whistle: true, notes: true, cases: true }, as(founder.userId)));
+    await this.call('org.setModules', () => orgs.setModules(this.org, { flows: true, billing: true, expenses: true, hr: true, hrplus: true, roster: true, whistle: true, notes: true, cases: true, events: true }, as(founder.userId)));
     const employment = this.c(EmploymentController) as any;
 
     const finance = await this.must('roles.create', () => (this.c(OrgRolesController) as any).create(this.org, {
@@ -977,7 +978,8 @@ class DemoCompany {
 
   /**
    * What happens in the last weeks, by days before today: performance reviews at different steps, a report to the
-   * reporting office, notes, the shift plan, the encrypted KESB case with its time, and Marco's permit (the Auslöser).
+   * reporting office, notes, the dates (Termine), the shift plan, the encrypted KESB case with its time, and Marco's
+   * permit (the Auslöser).
    */
   planStory() {
     const at = (daysAgo: number, fn: () => Promise<unknown>) => this.schedule(this.workdayFrom(addDays(this.today, -daysAgo)), fn, 'org');
@@ -991,11 +993,41 @@ class DemoCompany {
     at(40, () => this.whistleReport());
     at(30, () => this.reviewStart('marco', 'adam'));
     at(27, () => this.reviewStep('marco', 'self'));
+    at(21, () => this.events());
     at(20, () => this.note('marta', 'Ideen Kundenanlass', 'Apéro im Frühling mit KESB und Banque Exemple; Einladung im Januar verschicken.'));
     at(16, () => this.reviewStart('ueli', 'marco'));
     at(12, () => this.note('ulla', 'Feedback Onboarding Ueli', 'Badge kam spät, sonst alles gut. Checkliste anpassen.'));
     at(5, () => this.roster());
     at(2, () => this.permitTrigger());
+  }
+
+  /**
+   * Termine: the weekly team meeting on Mondays (for everyone, no answers asked; some already past) and the Christmas
+   * dinner on a Friday ahead, which most have answered (Uma maybe, Fido no: he has left by then, Marco not yet).
+   */
+  async events() {
+    const alice = this.person('alice');
+    const ctrl = this.c(EventsController) as any;
+    const weekday = (d: string) => new Date(`${d}T12:00:00Z`).getUTCDay();
+    const next = (from: string, dow: number) => { let d = from; while (weekday(d) !== dow) d = addDays(d, 1); return d; };
+    await this.call('events.meeting', () => ctrl.create(this.org, {
+      title: 'Teamsitzung', description: 'Wochenstart: Prioritäten, Abwesenheiten, Kundentermine.', location: 'Sitzungszimmer 2. OG',
+      date: next(this.current, 1), start: '09:00', end: '09:30', allDay: false, teamIds: [], askResponse: false, repeatUntil: addDays(this.today, 56),
+    }, as(alice.userId)));
+    const dinner = await this.call('events.dinner', () => ctrl.create(this.org, {
+      title: 'Weihnachtsessen', description: 'Apéro ab 18:30, Essen um 19:15. Partnerinnen und Partner sind willkommen.', location: 'Zunfthaus zur Waag, Zürich',
+      date: next(addDays(this.today, 16), 5), start: '18:30', end: '23:00', allDay: false, teamIds: [], askResponse: true, repeatUntil: '',
+    }, as(alice.userId)));
+    const id = dinner?.ids?.[0];
+    if (!id) return;
+    const answers: [string, string, string, number][] = [
+      ['alice', 'yes', '', 0], ['marta', 'yes', '', 2], ['ueli', 'yes', '', 3], ['adam', 'yes', '', 6],
+      ['uma', 'maybe', 'Kinderbetreuung noch offen', 8], ['fido', 'no', 'Bin dann schon weg.', 9],
+    ];
+    for (const [key, answer, reason, after] of answers) {
+      const p = this.hired(key);
+      if (p) this.schedule(this.workdayFrom(addDays(this.current, after)), () => this.call('events.answer', () => ctrl.respond(this.org, id, { answer, reason }, as(p.userId))));
+    }
   }
 
   async note(key: string, title: string, text: string) {

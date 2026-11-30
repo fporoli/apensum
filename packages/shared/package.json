@@ -67,6 +67,11 @@
       "types": "./dist/modules.d.ts",
       "default": "./dist/modules.js"
     },
+    "./events": {
+      "source": "./src/events.ts",
+      "types": "./dist/events.d.ts",
+      "default": "./dist/events.js"
+    },
     "./vacation": {
       "source": "./src/vacation.ts",
       "types": "./dist/vacation.d.ts",

@@ -26,6 +26,7 @@ import { ConfirmDialog, PageHeader, TableEmptyRow } from './components';
 import SetupChecklist from './SetupChecklist';
 import NewsHomeCard from './NewsHomeCard';
 import { HomeCards } from './HomeCards';
+import EventsHomeCard from './EventsHomeCard';
 import { ReviewQueue } from './BasicDataPanel';
 import { errorText } from './errorText';
 import {
@@ -268,6 +269,7 @@ export default function Home({
 
       <SetupChecklist orgId={orgId} authHeaders={authHeaders} />
       <NewsHomeCard orgId={orgId} authHeaders={authHeaders} />
+      {sees('nav.events') && <EventsHomeCard orgId={orgId} authHeaders={authHeaders} onNavigate={onNavigate} />}
       <HomeCards orgId={orgId} userId={userId} authHeaders={authHeaders} navigate={onNavigate} sees={sees} />
 
       {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}

@@ -42,6 +42,9 @@ export const MODULES: ModuleDefinition[] = [
   { id: 'reports', caption: 'modules.reports', defaultEnabled: true, objects: ['nav.reports'] },
   // News: posts by admin or HR to the organization or some departments, with optional read confirmation.
   { id: 'news', caption: 'modules.news', defaultEnabled: true, objects: ['nav.news'] },
+  // Termine: dates for everyone or some teams (trainings, matches, meetings), with yes/no/maybe. Off by default (a
+  // club switches it on, Organization settings -> Modules).
+  { id: 'events', caption: 'modules.events', defaultEnabled: false, objects: ['nav.events'] },
 ];
 
 /**
@@ -111,7 +114,7 @@ export function switchKind(
 }
 
 /** What a club keeps (everything else off). */
-export const CLUB_KEEPS: readonly string[] = ['news', 'notes', 'roster'];
+export const CLUB_KEEPS: readonly string[] = ['news', 'events', 'notes', 'roster'];
 
 export type ModuleSettings = Record<string, boolean>;
 

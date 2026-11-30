@@ -35,6 +35,7 @@ import {
 import { OPERATOR_ORG_ID } from '@worktime3/shared/operator';
 
 const Home = lazy(() => import('./Home'));
+const Events = lazy(() => import('./Events'));
 const MyData = lazy(() => import('./MyData'));
 const ProjectTime = lazy(() => import('./ProjectTime'));
 const Management = lazy(() => import('./Management'));
@@ -220,6 +221,13 @@ export const CORE_PAGES: AppPage[] = [
   },
 
   // organization
+  {
+    section: 'events',
+    hash: '#/events',
+    object: 'nav.events',
+    nav: { group: 'myWork', label: 'nav.events', icon: <EventIcon fontSize="small" /> },
+    render: (c) => <Events orgId={c.orgId} authHeaders={c.authHeaders} />,
+  },
   {
     section: 'news',
     hash: '#/news',

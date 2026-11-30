@@ -35,6 +35,7 @@ import { EmploymentController } from './employment.controller';
 import { LocationsController } from './locations.controller';
 import { FlowsController } from './flows.controller';
 import { NewsController } from './news.controller';
+import { EventsController } from './events.controller';
 import { PublicNewsController } from './public-news.controller';
 import { DocumentsController } from './documents.controller';
 import { DirectoryController } from './directory.controller';
@@ -143,6 +144,7 @@ const plugins = loadApiPlugins();
     FlowsController,
     FlowTriggersController,
     NewsController,
+    EventsController,
     PublicNewsController,
     DocumentsController,
     DirectoryController,

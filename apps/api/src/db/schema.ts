@@ -1345,6 +1345,35 @@ export const support_conversations = pgTable("support_conversations", {
 	check("support_conversations_status_check", sql`status = ANY (ARRAY['open'::text, 'closed'::text])`),
 ]);
 
+export const events = pgTable("events", {
+	id: uuid().default(sql`uuid_generate_v4()`).primaryKey().notNull(),
+	organization_id: uuid().notNull(),
+	series_id: uuid(),
+	title: text().notNull(),
+	description: text().default('').notNull(),
+	location: text().default('').notNull(),
+	starts_at: timestamp({ withTimezone: true, mode: 'string' }).notNull(),
+	ends_at: timestamp({ withTimezone: true, mode: 'string' }),
+	all_day: boolean().default(false).notNull(),
+	ask_response: boolean().default(true).notNull(),
+	created_by: uuid(),
+	cancelled_at: timestamp({ withTimezone: true, mode: 'string' }),
+}, (table) => [
+	index("idx_events_org_start").using("btree", table.organization_id.asc().nullsLast(), table.starts_at.asc().nullsLast()),
+	index("idx_events_series").using("btree", table.series_id.asc().nullsLast()).where(sql`(series_id IS NOT NULL)`),
+	foreignKey({
+			columns: [table.created_by],
+			foreignColumns: [users.id],
+			name: "events_created_by_fkey"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.organization_id],
+			foreignColumns: [organizations.id],
+			name: "events_organization_id_fkey"
+		}).onDelete("cascade"),
+	check("chk_events_end", sql`(ends_at IS NULL) OR (ends_at >= starts_at)`),
+]);
+
 export const ai_usage = pgTable("ai_usage", {
 	id: uuid().default(sql`uuid_generate_v4()`).primaryKey().notNull(),
 	organization_id: uuid().notNull(),
@@ -1728,6 +1757,24 @@ export const project_teams = pgTable("project_teams", {
 	primaryKey({ columns: [table.project_id, table.team_id], name: "project_teams_pkey"}),
 ]);
 
+export const event_teams = pgTable("event_teams", {
+	event_id: uuid().notNull(),
+	team_id: uuid().notNull(),
+}, (table) => [
+	index("idx_event_teams_team").using("btree", table.team_id.asc().nullsLast()),
+	foreignKey({
+			columns: [table.event_id],
+			foreignColumns: [events.id],
+			name: "event_teams_event_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.team_id],
+			foreignColumns: [teams.id],
+			name: "event_teams_team_id_fkey"
+		}).onDelete("cascade"),
+	primaryKey({ columns: [table.event_id, table.team_id], name: "event_teams_pkey"}),
+]);
+
 export const team_members = pgTable("team_members", {
 	team_id: uuid().notNull(),
 	membership_id: uuid().notNull(),
@@ -1863,6 +1910,28 @@ export const vault_object_escrow = pgTable("vault_object_escrow", {
 		}).onDelete("cascade"),
 	primaryKey({ columns: [table.object_kind, table.object_id], name: "vault_object_escrow_pkey"}),
 	check("vault_object_escrow_object_kind_check", sql`object_kind ~ '^[a-z][a-z0-9]*\.[a-z][a-z0-9_]*$'::text`),
+]);
+
+export const event_responses = pgTable("event_responses", {
+	event_id: uuid().notNull(),
+	user_id: uuid().notNull(),
+	answer: text().notNull(),
+	reason: text().default('').notNull(),
+	answered_at: timestamp({ withTimezone: true, mode: 'string' }).notNull(),
+}, (table) => [
+	index("idx_event_responses_user").using("btree", table.user_id.asc().nullsLast()),
+	foreignKey({
+			columns: [table.event_id],
+			foreignColumns: [events.id],
+			name: "event_responses_event_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.user_id],
+			foreignColumns: [users.id],
+			name: "event_responses_user_id_fkey"
+		}).onDelete("cascade"),
+	primaryKey({ columns: [table.event_id, table.user_id], name: "event_responses_pkey"}),
+	check("event_responses_answer_check", sql`answer = ANY (ARRAY['yes'::text, 'no'::text, 'maybe'::text])`),
 ]);
 
 export const vault_object_keys = pgTable("vault_object_keys", {

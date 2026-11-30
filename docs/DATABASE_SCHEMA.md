@@ -779,6 +779,47 @@ erDiagram
     DOCUMENTS { uuid id PK }
 ```
 
+## Events (3 tables)
+
+```mermaid
+erDiagram
+    organizations ||--o{ events : "has"
+    events ||--o{ event_teams : "for"
+    teams ||--o{ event_teams : "invited"
+    events ||--o{ event_responses : "answered by"
+    users ||--o{ event_responses : "answers"
+
+    events {
+        uuid id PK
+        uuid organization_id FK
+        uuid series_id "weekly series: same id"
+        text title
+        text description
+        text location
+        timestamptz starts_at
+        timestamptz ends_at "nullable"
+        boolean all_day
+        boolean ask_response
+        uuid created_by FK
+        timestamptz cancelled_at "nullable"
+    }
+    event_teams {
+        uuid event_id PK,FK
+        uuid team_id PK,FK
+    }
+    event_responses {
+        uuid event_id PK,FK
+        uuid user_id PK,FK
+        text answer "yes | no | maybe"
+        text reason
+        timestamptz answered_at
+    }
+```
+
+Termine (145, module `events`, `events.controller.ts`): a date for everyone in the organization, or for the members and
+leads of its `event_teams`; a weekly series is its occurrences, one row each with the same `series_id` (changed, cancelled
+or deleted one at a time or from one on). `event_responses` is each invited person's yes / no / maybe with a reason.
+
 ## Versioning (1 table)
 
 Generic per-record version history: one row per tracked

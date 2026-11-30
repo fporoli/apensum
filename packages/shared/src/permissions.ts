@@ -65,6 +65,8 @@ export const NAV_OBJECTS: PermissionObject[] = [
   { id: 'nav.flows', kind: 'nav', scopes: ['own', 'all'], caption: 'nav.flows' },
   // News module (modules.ts, news.ts): `see:all` reads the organization's news, `edit:all` writes and publishes.
   { id: 'nav.news', kind: 'nav', scopes: ['all'], caption: 'nav.news' },
+  // Termine (module "events", events.controller.ts): see the dates one is invited to; edit own = for the teams one leads.
+  { id: 'nav.events', kind: 'nav', scopes: ['own', 'all'], caption: 'nav.events' },
   { id: 'nav.documents', kind: 'nav', scopes: ['own'], caption: 'nav.documents' },
   { id: 'nav.directory', kind: 'nav', scopes: ['all'], caption: 'nav.directory' },
   // Reports module (modules.ts, reports.ts): the Reports page. Whose rows a report shows is not this
@@ -130,6 +132,7 @@ export const OWNER_PERMISSIONS: readonly string[] = [
   'section.admin.roles:edit:all',
   'section.admin.workflows:edit:all',
   'nav.audit:see:all',
+  'nav.events:edit:all',
 ];
 
 /** Objects no role but `owner` holds, whatever its rows say: whoever edits the roles gets any right. */

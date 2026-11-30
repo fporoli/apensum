@@ -8,7 +8,7 @@ const catalogue = [...MODULES, plugin('billing', true), plugin('expenses'), plug
 test('a club switches off time recording, customers, flows, reports and the add-ons, and keeps news, notes, the shift plan', () => {
   const club = modulesForKind('club', catalogue);
   for (const off of ['workTime', 'absences', 'projectTime', 'customers', 'flows', 'reports', 'billing', 'expenses']) assert.equal(club[off], false, off);
-  for (const on of ['news', 'notes', 'roster']) assert.equal(club[on], true, on);
+  for (const on of ['news', 'events', 'notes', 'roster']) assert.equal(club[on], true, on);
 });
 
 test("a company switches the core's parts on and leaves the add-ons as they are", () => {
@@ -23,7 +23,7 @@ test('only modules of the catalogue are set', () => {
 
 test('becoming a club remembers the modules; becoming a company again brings them back', async () => {
   const { switchKind } = await import('./modules.ts');
-  const before = { workTime: true, absences: true, projectTime: true, customers: true, flows: true, reports: true, news: true, billing: true, expenses: true, notes: true, roster: true };
+  const before = { workTime: true, absences: true, projectTime: true, customers: true, flows: true, reports: true, news: true, events: false, billing: true, expenses: true, notes: true, roster: true };
   const club = switchKind('club', { kind: 'company', modules: before, before: null }, catalogue, ['billing', 'roster']);
   assert.equal(club.modules.billing, false);
   assert.equal(club.modules.workTime, false);
