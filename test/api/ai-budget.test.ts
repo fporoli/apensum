@@ -49,6 +49,10 @@ test('budget: the assistant is its own lane with its own hourly allowance', () =
   const base: BudgetState = { instanceSpent: 0, instanceBudget: 30, orgSpent: 0, orgLimit: 10, estimate: 0.01, userCallsLastHour: 0, userPending: 0 };
   assert.equal(callsPerHour('assistant'), ASSISTANT_CALLS_PER_HOUR);
   assert.equal(callsPerHour('transcribe'), USER_CALLS_PER_HOUR);
+  // An instance may set its own allowance for the other calls (not the assistant's); nonsense keeps the default.
+  assert.equal(callsPerHour('draft', { AI_USER_CALLS_PER_HOUR: '100' }), 100);
+  assert.equal(callsPerHour('assistant', { AI_USER_CALLS_PER_HOUR: '100' }), ASSISTANT_CALLS_PER_HOUR);
+  for (const v of ['', '0', '-5', '2.5', 'lots']) assert.equal(callsPerHour('draft', { AI_USER_CALLS_PER_HOUR: v }), USER_CALLS_PER_HOUR);
   assert.ok(ASSISTANT_CALLS_PER_HOUR > USER_CALLS_PER_HOUR);
   // The counts passed in are the lane's own (the reservation query filters by kind).
   assert.equal(budgetRefusal({ ...base, userCallsLastHour: USER_CALLS_PER_HOUR, callsPerHour: ASSISTANT_CALLS_PER_HOUR }), null);

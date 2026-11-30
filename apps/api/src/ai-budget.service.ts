@@ -65,9 +65,14 @@ export const ASSISTANT_KIND = 'assistant';
 /** Assistant questions per user and hour (each is one call, however many model rounds it takes). */
 export const ASSISTANT_CALLS_PER_HOUR = 60;
 
-/** The hourly allowance of a call's lane. */
-export function callsPerHour(kind: string): number {
-  return kind === ASSISTANT_KIND ? ASSISTANT_CALLS_PER_HOUR : USER_CALLS_PER_HOUR;
+/**
+ * The hourly allowance of a call's lane: the assistant's, or the other calls' (USER_CALLS_PER_HOUR, or
+ * AI_USER_CALLS_PER_HOUR where an instance sets it, e.g. local while the website's story is recorded).
+ */
+export function callsPerHour(kind: string, env: NodeJS.ProcessEnv = process.env): number {
+  if (kind === ASSISTANT_KIND) return ASSISTANT_CALLS_PER_HOUR;
+  const own = Number(env.AI_USER_CALLS_PER_HOUR?.trim());
+  return Number.isInteger(own) && own > 0 ? own : USER_CALLS_PER_HOUR;
 }
 /** A pending call older than this no longer blocks its user (the API restarted mid-call); it still counts as spent. */
 export const PENDING_BLOCKS_MINUTES = 10;
