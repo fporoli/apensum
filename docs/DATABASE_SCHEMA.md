@@ -802,6 +802,9 @@ erDiagram
         boolean ask_response
         uuid created_by FK
         timestamptz cancelled_at "nullable"
+        boolean mail_invite "calendar invitation by e-mail"
+        timestamptz original_start "RECURRENCE-ID"
+        integer ical_sequence
     }
     event_teams {
         uuid event_id PK,FK
@@ -819,6 +822,8 @@ erDiagram
 Termine (145, module `events`, `events.controller.ts`): a date for everyone in the organization, or for the members and
 leads of its `event_teams`; a weekly series is its occurrences, one row each with the same `series_id` (changed, cancelled
 or deleted one at a time or from one on). `event_responses` is each invited person's yes / no / maybe with a reason.
+`mail_invite` (147) sends it as a calendar invitation; `original_start` names an occurrence in the calendars after it
+moved, `ical_sequence` counts the changes sent (`event-mail.service.ts`).
 
 ## Versioning (1 table)
 

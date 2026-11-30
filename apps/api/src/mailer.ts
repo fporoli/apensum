@@ -25,6 +25,8 @@ export interface MailOptions {
   headers?: Record<string, string>;
   /** Files sent with it (e.g. a customer invoice's PDF). */
   attachments?: { filename: string; content: Buffer; contentType?: string }[];
+  /** A calendar invitation, cancellation or answer (iTIP), as the text/calendar part calendars act on (Termine). */
+  icalEvent?: { method: 'REQUEST' | 'CANCEL' | 'REPLY'; content: string };
 }
 
 export interface SmtpConfig {
@@ -110,6 +112,7 @@ export async function sendMail(options: MailOptions, timeoutMs = 5000): Promise<
       headers: options.headers,
       replyTo: options.replyTo,
       ...(options.attachments?.length ? { attachments: options.attachments } : {}),
+      ...(options.icalEvent ? { icalEvent: { method: options.icalEvent.method, filename: 'invite.ics', content: options.icalEvent.content } } : {}),
     });
     smtpStatus = 'ok';
   } catch (err) {

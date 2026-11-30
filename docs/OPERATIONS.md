@@ -186,6 +186,7 @@ It resets the instance first (`vps.yml` `reset-seed`, the demo seed), then plays
 | `DEX_CONNECTORS` | Optional, with `SSO_PROVIDER=dex`: Dex's connectors, a YAML list (see Single sign-on) |
 | `API_JWT_SECRET` | |
 | `SMTP_PASSWORD` | Optional |
+| `IMAP_PASSWORD` | Optional, prod: the password of the mailbox answers to Termine are read from (with the variables `IMAP_HOST`, `IMAP_USER`). |
 | `NTFY_TOPIC_URL` | Optional, prod: the operator's phone gets a short hint through ntfy (`https://ntfy.sh/<long random topic>`, or the topic alone for one on ntfy.sh; the ntfy app subscribed to it; `apps/api/src/operator-push.ts`) on a message through the website's contact form, a registration, a finding of the API's monitor and a support conversation (tapped, it opens the conversation on Super Admin → Support). A secret: whoever knows a public topic reads and writes it. The push carries no personal data, only what happened (the public server is not in Switzerland). |
 | `GHCR_TOKEN` | Optional, `read:packages`, only for private images |
 
@@ -213,6 +214,8 @@ It resets the instance first (`vps.yml` `reset-seed`, the demo seed), then plays
 | `SMTP_HOST/PORT/FROM/USER/SECURE` | Optional |
 | `MAIL_SUB` | Optional, publishes the instance's Mailpit inbox at `<MAIL_SUB>.<DOMAIN>` |
 | `PORTAINER_SUB` | Optional, Portainer hostname `<PORTAINER_SUB>.<DOMAIN>`, default `portainer`. Set it per server when servers share a `DOMAIN`, e.g. `portainerpp`. |
+| `EVENTS_MAILBOX`, `EVENTS_INBOX` | Optional, Termine by e-mail (docs/dev/FEATURES.md "Events"): calendar invitations come from `<EVENTS_MAILBOX>` with the tag `+<instance>_<organization's slug>` (e.g. `info+prod_acme@apensum.ch`; empty = `info@apensum.ch`, `off` = no invitations and no reading), and calendars answer there. `EVENTS_INBOX=off` stops reading answers only. |
+| `IMAP_HOST`, `IMAP_USER`, `IMAP_PORT`, `IMAP_SECURE`, `IMAP_FOLDER`, `IMAP_DONE_FOLDER` | Optional, prod: the mailbox the answers to Termine are read from every two minutes (`event-inbox.service.ts`, with the secret `IMAP_PASSWORD`; port 993 and TLS by default, folder `INBOX`); only mails to this instance's tag (`+prod_`) are read, then moved to `IMAP_DONE_FOLDER` (default `Apensum`), so several instances can share one mailbox. Without IMAP an instance reads its own Mailpit instead, where no real answer arrives; `node scripts/event-reply.mjs` sends one there as a calendar would. |
 
 **Workflow actions.**\
 Run the `vps` workflow from `main`, naming the environment and an `image_tag` (prefer a `sha-` tag over `latest`):

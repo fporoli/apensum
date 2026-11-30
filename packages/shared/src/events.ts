@@ -32,6 +32,8 @@ export interface EventInput {
   askResponse: boolean;
   /** yyyy-mm-dd: repeat weekly until this day (inclusive); '' = once. */
   repeatUntil: string;
+  /** Send it to those it is for as a calendar invitation by e-mail (and its changes). */
+  mailInvite: boolean;
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -61,7 +63,7 @@ export function cleanEvent(raw: unknown): { ok: true; value: EventInput } | { ok
     ok: true,
     value: {
       title, description: text(r.description, EVENT_TEXT_CHARS), location: text(r.location, EVENT_LOCATION_CHARS),
-      date, start, end, allDay, teamIds, askResponse: r.askResponse !== false, repeatUntil,
+      date, start, end, allDay, teamIds, askResponse: r.askResponse !== false, repeatUntil, mailInvite: r.mailInvite !== false,
     },
   };
 }

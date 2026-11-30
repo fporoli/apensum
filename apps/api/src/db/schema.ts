@@ -1358,6 +1358,9 @@ export const events = pgTable("events", {
 	ask_response: boolean().default(true).notNull(),
 	created_by: uuid(),
 	cancelled_at: timestamp({ withTimezone: true, mode: 'string' }),
+	mail_invite: boolean().default(true).notNull(),
+	original_start: timestamp({ withTimezone: true, mode: 'string' }).notNull(),
+	ical_sequence: integer().default(0).notNull(),
 }, (table) => [
 	index("idx_events_org_start").using("btree", table.organization_id.asc().nullsLast(), table.starts_at.asc().nullsLast()),
 	index("idx_events_series").using("btree", table.series_id.asc().nullsLast()).where(sql`(series_id IS NOT NULL)`),

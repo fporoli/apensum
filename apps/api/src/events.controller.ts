@@ -8,6 +8,8 @@ import { callerUserId, isOrgMember, permissionIdsOf } from './access';
 import type { AuthenticatedRequest } from './jwt.guard';
 import { VersionsService } from './versions.service';
 import { clock } from './clock';
+import { EventMailService, type Invitee } from './event-mail.service';
+import { eventsMailbox } from './ical';
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -23,6 +25,8 @@ export interface EventRow {
   endsAt: string | null;
   allDay: boolean;
   askResponse: boolean;
+  /** Sent as a calendar invitation by e-mail. */
+  mailInvite: boolean;
   cancelled: boolean;
   teams: { id: string; name: string }[];
   myAnswer: EventAnswer | null;
@@ -46,6 +50,33 @@ export function invitedTo(r: Rights, teamIds: string[]): boolean {
   return teamIds.length === 0 || teamIds.some((t) => r.myTeams.has(t));
 }
 
+/** The caller's rights on dates and the teams they are in or lead (also for answers by e-mail, event-inbox.service.ts). */
+export async function eventRights(db: Db, orgId: string, callerId: string): Promise<Rights> {
+  const held = await permissionIdsOf(db, orgId, callerId);
+  const see = grantedScopes(held, 'nav.events', 'see').size > 0;
+  const edit = grantedScopes(held, 'nav.events', 'edit');
+  const rows = (await db.execute(sql`
+    SELECT t.id, t.lead_user_id = ${callerId}::uuid AS leads
+    FROM teams t
+    WHERE t.organization_id = ${orgId}::uuid AND (t.lead_user_id = ${callerId}::uuid OR EXISTS (
+      SELECT 1 FROM team_members tm JOIN organization_memberships m ON m.id = tm.membership_id
+      WHERE tm.team_id = t.id AND m.user_id = ${callerId}::uuid AND m.status = 'active'))`)).rows as { id: string; leads: boolean }[];
+  return {
+    see,
+    all: edit.has('all'),
+    ownTeams: edit.has('own') ? new Set(rows.filter((r) => r.leads).map((r) => r.id)) : new Set(),
+    myTeams: new Set(rows.map((r) => r.id)),
+  };
+}
+
+/** Saves one's yes, no or maybe (and reason) to a date, as of now. */
+export async function saveAnswer(db: Db, eventId: string, userId: string, answer: EventAnswer, reason: string): Promise<void> {
+  const now = clock.now().toISOString();
+  await db.execute(sql`
+    INSERT INTO event_responses (event_id, user_id, answer, reason, answered_at) VALUES (${eventId}::uuid, ${userId}::uuid, ${answer}, ${reason}, ${now}::timestamptz)
+    ON CONFLICT (event_id, user_id) DO UPDATE SET answer = EXCLUDED.answer, reason = EXCLUDED.reason, answered_at = EXCLUDED.answered_at`);
+}
+
 /**
  * Termine (module "events", changeset 145, docs/dev/FEATURES.md "Events"): dates for everyone in the organization or
  * for some teams, e.g. a club's trainings, with yes / no / maybe from those they are for. Reading needs `nav.events`
@@ -54,25 +85,10 @@ export function invitedTo(r: Rights, teamIds: string[]): boolean {
  */
 @Controller('organizations/:orgId/events')
 export class EventsController {
-  constructor(private readonly db: DbService, private readonly versions: VersionsService) {}
+  constructor(private readonly db: DbService, private readonly versions: VersionsService, private readonly mail: EventMailService) {}
 
-  /** The caller's rights on dates and the teams they are in or lead. */
-  private async rights(db: Db, orgId: string, callerId: string): Promise<Rights> {
-    const held = await permissionIdsOf(db, orgId, callerId);
-    const see = grantedScopes(held, 'nav.events', 'see').size > 0;
-    const edit = grantedScopes(held, 'nav.events', 'edit');
-    const rows = (await db.execute(sql`
-      SELECT t.id, t.lead_user_id = ${callerId}::uuid AS leads
-      FROM teams t
-      WHERE t.organization_id = ${orgId}::uuid AND (t.lead_user_id = ${callerId}::uuid OR EXISTS (
-        SELECT 1 FROM team_members tm JOIN organization_memberships m ON m.id = tm.membership_id
-        WHERE tm.team_id = t.id AND m.user_id = ${callerId}::uuid AND m.status = 'active'))`)).rows as { id: string; leads: boolean }[];
-    return {
-      see,
-      all: edit.has('all'),
-      ownTeams: edit.has('own') ? new Set(rows.filter((r) => r.leads).map((r) => r.id)) : new Set(),
-      myTeams: new Set(rows.map((r) => r.id)),
-    };
+  private rights(db: Db, orgId: string, callerId: string): Promise<Rights> {
+    return eventRights(db, orgId, callerId);
   }
 
   private maySet(r: Rights, teamIds: string[]): boolean {
@@ -96,7 +112,7 @@ export class EventsController {
     const first = from && DATE.test(from) ? from : today;
     const last = to && DATE.test(to) ? to : new Date(Date.parse(`${first}T12:00:00Z`) + 92 * 86_400_000).toISOString().slice(0, 10);
     const rows = (await a.db.execute(sql`
-      SELECT e.id, e.series_id, e.title, e.description, e.location, e.starts_at, e.ends_at, e.all_day, e.ask_response, e.cancelled_at IS NOT NULL AS cancelled,
+      SELECT e.id, e.series_id, e.title, e.description, e.location, e.starts_at, e.ends_at, e.all_day, e.ask_response, e.mail_invite, e.cancelled_at IS NOT NULL AS cancelled,
         COALESCE((SELECT jsonb_agg(jsonb_build_object('id', t.id, 'name', t.name) ORDER BY t.name) FROM event_teams et JOIN teams t ON t.id = et.team_id WHERE et.event_id = e.id), '[]'::jsonb) AS teams,
         r.answer AS my_answer, r.reason AS my_reason,
         (SELECT count(*) FILTER (WHERE x.answer = 'yes') FROM event_responses x WHERE x.event_id = e.id)::int AS yes,
@@ -117,13 +133,16 @@ export class EventsController {
       events.push({
         id: e.id, seriesId: e.series_id, title: e.title, description: e.description, location: e.location,
         startsAt: new Date(e.starts_at).toISOString(), endsAt: e.ends_at ? new Date(e.ends_at).toISOString() : null,
-        allDay: e.all_day, askResponse: e.ask_response, cancelled: e.cancelled, teams, invited,
+        allDay: e.all_day, askResponse: e.ask_response, mailInvite: e.mail_invite, cancelled: e.cancelled, teams, invited,
         myAnswer: e.my_answer ?? null, myReason: e.my_reason ?? '', counts: { yes: e.yes, no: e.no, maybe: e.maybe }, editable,
       });
     }
     // The teams the caller may set dates for (all of the organization's, or the ones they lead).
     const teams = (await a.db.execute(sql`SELECT id, name FROM teams WHERE organization_id = ${orgId}::uuid ORDER BY name`)).rows as { id: string; name: string }[];
-    return { ok: true, events, teams: teams.filter((t) => a.r.all || a.r.ownTeams.has(t.id)), canCreate: a.r.all || a.r.ownTeams.size > 0 };
+    const canCreate = a.r.all || a.r.ownTeams.size > 0;
+    // The mailbox invitations come from and answers go to (for whoever sets dates).
+    const [org] = canCreate ? (await a.db.execute(sql`SELECT slug::text AS slug FROM organizations WHERE id = ${orgId}::uuid`)).rows as { slug: string }[] : [];
+    return { ok: true, events, teams: teams.filter((t) => a.r.all || a.r.ownTeams.has(t.id)), canCreate, mailbox: org ? eventsMailbox(org.slug) : null };
   }
 
   /** A new date, once or weekly until a day (each occurrence its own row, `series_id` the same). */
@@ -145,13 +164,14 @@ export class EventsController {
         const id = randomUUID();
         ids.push(id);
         await tx.execute(sql`
-          INSERT INTO events (id, organization_id, series_id, title, description, location, starts_at, ends_at, all_day, ask_response, created_by)
-          VALUES (${id}::uuid, ${orgId}::uuid, ${seriesId}::uuid, ${e.title}, ${e.description}, ${e.location}, ${o.startsAt}::timestamptz,
-                  ${o.endsAt}::timestamptz, ${e.allDay}, ${e.askResponse}, ${a.callerId}::uuid)`);
+          INSERT INTO events (id, organization_id, series_id, title, description, location, starts_at, original_start, ends_at, all_day, ask_response, mail_invite, created_by)
+          VALUES (${id}::uuid, ${orgId}::uuid, ${seriesId}::uuid, ${e.title}, ${e.description}, ${e.location}, ${o.startsAt}::timestamptz, ${o.startsAt}::timestamptz,
+                  ${o.endsAt}::timestamptz, ${e.allDay}, ${e.askResponse}, ${e.mailInvite}, ${a.callerId}::uuid)`);
         for (const t of e.teamIds) await tx.execute(sql`INSERT INTO event_teams (event_id, team_id) VALUES (${id}::uuid, ${t}::uuid)`);
       }
     });
     for (const id of ids) void this.versions.record('events', id, 'insert', a.callerId, { title: e.title, teams: e.teamIds, series_id: seriesId }).catch(() => {});
+    if (e.mailInvite) this.mail.send(a.db, orgId, a.callerId, 'new', await this.mail.load(a.db, orgId, ids));
     return { ok: true, ids, seriesId };
   }
 
@@ -168,13 +188,27 @@ export class EventsController {
     if (!this.maySet(a.r, e.teamIds)) return { ok: false, error: 'forbidden' };
     if (!(await this.teamsOf(a.db, orgId, e.teamIds))) return { ok: false, error: 'invalid-team' };
     const [o] = eventOccurrences(e) ?? [];
+    // Who it was for: whoever is no longer gets a cancellation.
+    const before = (await this.mail.invitees(a.db, orgId, [id])).get(id) ?? [];
+    const [wasMailed] = await this.mail.load(a.db, orgId, [id]);
     await a.db.transaction(async (tx) => {
       await tx.execute(sql`UPDATE events SET title = ${e.title}, description = ${e.description}, location = ${e.location}, starts_at = ${o.startsAt}::timestamptz,
-        ends_at = ${o.endsAt}::timestamptz, all_day = ${e.allDay}, ask_response = ${e.askResponse} WHERE id = ${id}::uuid`);
+        ends_at = ${o.endsAt}::timestamptz, all_day = ${e.allDay}, ask_response = ${e.askResponse}, mail_invite = ${e.mailInvite},
+        ical_sequence = ical_sequence + 1 WHERE id = ${id}::uuid`);
       await tx.execute(sql`DELETE FROM event_teams WHERE event_id = ${id}::uuid`);
       for (const t of e.teamIds) await tx.execute(sql`INSERT INTO event_teams (event_id, team_id) VALUES (${id}::uuid, ${t}::uuid)`);
     });
     void this.versions.record('events', id, 'update_delta', a.callerId, { title: e.title, starts_at: o.startsAt, teams: e.teamIds }).catch(() => {});
+    const now = await this.mail.load(a.db, orgId, [id]);
+    const after = (await this.mail.invitees(a.db, orgId, [id])).get(id) ?? [];
+    if (now[0]?.mailInvite) {
+      this.mail.send(a.db, orgId, a.callerId, 'changed', now, new Map([[id, after]]));
+      const stays = new Set(after.map((p) => p.userId));
+      this.mail.send(a.db, orgId, a.callerId, 'cancelled', now, new Map([[id, before.filter((p) => !stays.has(p.userId))]]));
+    } else if (wasMailed?.mailInvite && now[0]) {
+      // No longer sent by mail: out of the calendars it went to.
+      this.mail.send(a.db, orgId, a.callerId, 'cancelled', [{ ...now[0], mailInvite: true }], new Map([[id, before]]));
+    }
     return { ok: true };
   }
 
@@ -187,8 +221,9 @@ export class EventsController {
     if (!current) return { ok: false, error: 'forbidden' };
     const at = body?.undo === true ? null : clock.now().toISOString();
     const ids = await this.targets(a.db, orgId, current, body?.series === true);
-    await a.db.execute(sql`UPDATE events SET cancelled_at = ${at}::timestamptz WHERE id = ANY(${`{${ids.join(',')}}`}::uuid[])`);
+    await a.db.execute(sql`UPDATE events SET cancelled_at = ${at}::timestamptz, ical_sequence = ical_sequence + 1 WHERE id = ANY(${`{${ids.join(',')}}`}::uuid[])`);
     for (const x of ids) void this.versions.record('events', x, 'update_delta', a.callerId, { cancelled: at !== null }).catch(() => {});
+    this.mail.send(a.db, orgId, a.callerId, at === null ? 'changed' : 'cancelled', await this.mail.load(a.db, orgId, ids));
     return { ok: true, count: ids.length };
   }
 
@@ -200,8 +235,12 @@ export class EventsController {
     const current = await this.editableEvent(a, orgId, id);
     if (!current) return { ok: false, error: 'forbidden' };
     const ids = await this.targets(a.db, orgId, current, series === '1');
+    // Cancelled in the calendars it went to (what they were and who they were for, read before they go).
+    const gone = (await this.mail.load(a.db, orgId, ids)).filter((e) => !e.cancelled).map((e) => ({ ...e, sequence: e.sequence + 1 }));
+    const to: Map<string, Invitee[]> = await this.mail.invitees(a.db, orgId, gone.map((e) => e.id));
     await a.db.execute(sql`DELETE FROM events WHERE id = ANY(${`{${ids.join(',')}}`}::uuid[])`);
     for (const x of ids) void this.versions.record('events', x, 'delete', a.callerId, {}).catch(() => {});
+    this.mail.send(a.db, orgId, a.callerId, 'cancelled', gone, to);
     return { ok: true, count: ids.length };
   }
 
@@ -216,10 +255,7 @@ export class EventsController {
     if (!event) return { ok: false, error: 'not-found' };
     if (!invitedTo(a.r, event.teams)) return { ok: false, error: 'forbidden' };
     if (!event.askResponse || event.cancelled) return { ok: false, error: 'no-response-asked' };
-    const now = clock.now().toISOString();
-    await a.db.execute(sql`
-      INSERT INTO event_responses (event_id, user_id, answer, reason, answered_at) VALUES (${id}::uuid, ${a.callerId}::uuid, ${c.answer}, ${c.reason}, ${now}::timestamptz)
-      ON CONFLICT (event_id, user_id) DO UPDATE SET answer = EXCLUDED.answer, reason = EXCLUDED.reason, answered_at = EXCLUDED.answered_at`);
+    await saveAnswer(a.db, id, a.callerId, c.answer, c.reason);
     void this.versions.record('event_responses', id, 'update_delta', a.callerId, { answer: c.answer }).catch(() => {});
     return { ok: true, answer: c.answer, reason: c.reason };
   }

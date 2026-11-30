@@ -1012,11 +1012,11 @@ class DemoCompany {
     const next = (from: string, dow: number) => { let d = from; while (weekday(d) !== dow) d = addDays(d, 1); return d; };
     await this.call('events.meeting', () => ctrl.create(this.org, {
       title: 'Teamsitzung', description: 'Wochenstart: Prioritäten, Abwesenheiten, Kundentermine.', location: 'Sitzungszimmer 2. OG',
-      date: next(this.current, 1), start: '09:00', end: '09:30', allDay: false, teamIds: [], askResponse: false, repeatUntil: addDays(this.today, 56),
+      date: next(this.current, 1), start: '09:00', end: '09:30', allDay: false, teamIds: [], askResponse: false, mailInvite: false, repeatUntil: addDays(this.today, 56),
     }, as(alice.userId)));
     const dinner = await this.call('events.dinner', () => ctrl.create(this.org, {
       title: 'Weihnachtsessen', description: 'Apéro ab 18:30, Essen um 19:15. Partnerinnen und Partner sind willkommen.', location: 'Zunfthaus zur Waag, Zürich',
-      date: next(addDays(this.today, 16), 5), start: '18:30', end: '23:00', allDay: false, teamIds: [], askResponse: true, repeatUntil: '',
+      date: next(addDays(this.today, 16), 5), start: '18:30', end: '23:00', allDay: false, teamIds: [], askResponse: true, mailInvite: false, repeatUntil: '',
     }, as(alice.userId)));
     const id = dinner?.ids?.[0];
     if (!id) return;

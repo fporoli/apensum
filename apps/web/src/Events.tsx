@@ -26,6 +26,8 @@ export interface EventRow {
   endsAt: string | null;
   allDay: boolean;
   askResponse: boolean;
+  /** Sent as a calendar invitation by e-mail. */
+  mailInvite: boolean;
   cancelled: boolean;
   teams: { id: string; name: string }[];
   myAnswer: EventAnswer | null;
@@ -35,7 +37,7 @@ export interface EventRow {
   editable: boolean;
 }
 
-interface EventsAnswer { events: EventRow[]; teams: { id: string; name: string }[]; canCreate: boolean }
+interface EventsAnswer { events: EventRow[]; teams: { id: string; name: string }[]; canCreate: boolean; mailbox?: string | null }
 
 /** A local day (yyyy-mm-dd) `n` days from today, in Swiss time. */
 export function dayFromToday(n: number): string {
@@ -168,7 +170,7 @@ export default function Events({ orgId, authHeaders }: { orgId: string; authHead
       ))}
 
       {editing && (
-        <EventDialog orgId={orgId} authHeaders={authHeaders} event={editing === 'new' ? null : editing} teams={api.data?.teams ?? []}
+        <EventDialog orgId={orgId} authHeaders={authHeaders} event={editing === 'new' ? null : editing} teams={api.data?.teams ?? []} mailbox={api.data?.mailbox ?? null}
           onClose={() => setEditing(null)} onSaved={() => { setEditing(null); api.reload(); }} />
       )}
       {answering && (
@@ -245,8 +247,10 @@ function ResponsesDialog({ orgId, authHeaders, event, onClose }: { orgId: string
 }
 
 /** A new date (once or weekly) or a change to one occurrence. */
-function EventDialog({ orgId, authHeaders, event, teams, onClose, onSaved }: {
+function EventDialog({ orgId, authHeaders, event, teams, mailbox, onClose, onSaved }: {
   orgId: string; authHeaders: () => Promise<Record<string, string>>; event: EventRow | null; teams: { id: string; name: string }[];
+  /** Where invitations come from and answers go (null: no mails on this instance). */
+  mailbox: string | null;
   onClose: () => void; onSaved: () => void;
 }) {
   const { t } = useI18n();
@@ -255,7 +259,7 @@ function EventDialog({ orgId, authHeaders, event, teams, onClose, onSaved }: {
     title: event?.title ?? '', description: event?.description ?? '', location: event?.location ?? '',
     date: start.day, start: event?.allDay ? '18:00' : start.time, end: event?.endsAt && !event.allDay ? local(event.endsAt).time : '',
     allDay: event?.allDay ?? false, teamIds: event?.teams.map((x) => x.id) ?? [], askResponse: event?.askResponse ?? true,
-    weekly: false, repeatUntil: '',
+    weekly: false, repeatUntil: '', mailInvite: event ? event.mailInvite : !!mailbox,
   });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -295,6 +299,12 @@ function EventDialog({ orgId, authHeaders, event, teams, onClose, onSaved }: {
         </TextField>
         <TextField multiline minRows={3} label={t('events.field.description')} value={form.description} onChange={(e) => set({ description: e.target.value })} inputProps={{ maxLength: 4000 }} />
         <FormControlLabel control={<Switch checked={form.askResponse} onChange={(e) => set({ askResponse: e.target.checked })} />} label={t('events.field.askResponse')} />
+        {mailbox && (
+          <Box>
+            <FormControlLabel control={<Switch checked={form.mailInvite} onChange={(e) => set({ mailInvite: e.target.checked })} />} label={t('events.field.mailInvite')} />
+            {form.mailInvite && <Typography variant="body2" color="text.secondary" sx={{ ml: 6 }}>{t('events.field.mailInviteHint', { mailbox })}</Typography>}
+          </Box>
+        )}
         {!event && (
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
             <FormControlLabel control={<Switch checked={form.weekly} onChange={(e) => set({ weekly: e.target.checked })} />} label={t('events.field.weekly')} />

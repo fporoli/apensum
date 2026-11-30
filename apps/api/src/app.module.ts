@@ -36,6 +36,8 @@ import { LocationsController } from './locations.controller';
 import { FlowsController } from './flows.controller';
 import { NewsController } from './news.controller';
 import { EventsController } from './events.controller';
+import { EventMailService } from './event-mail.service';
+import { EventInboxService } from './event-inbox.service';
 import { PublicNewsController } from './public-news.controller';
 import { DocumentsController } from './documents.controller';
 import { DirectoryController } from './directory.controller';
@@ -222,6 +224,8 @@ const plugins = loadApiPlugins();
     NotificationsGateway,
     SupportService,
     LicenseRemindersService,
+    EventMailService,
+    EventInboxService,
     BasicDataService,
     FieldsService,
     { provide: API_PLUGINS, useValue: plugins.plugins },

@@ -179,6 +179,17 @@ services:
       CONTACT_EMAIL: ${CONTACT_EMAIL:-}
       # Hints on the operator's phone through ntfy (operator-push.ts); empty = none.
       NTFY_TOPIC_URL: ${NTFY_TOPIC_URL:-}
+      # Termine by e-mail (docs/OPERATIONS.md): invitations from EVENTS_MAILBOX+<instance>_<slug> (empty = info@apensum.ch,
+      # `off` = none); answers read from IMAP when IMAP_HOST/USER/PASSWORD are set, else from this instance's Mailpit.
+      EVENTS_MAILBOX: ${EVENTS_MAILBOX:-}
+      EVENTS_INBOX: ${EVENTS_INBOX:-}
+      IMAP_HOST: ${IMAP_HOST:-}
+      IMAP_PORT: ${IMAP_PORT:-}
+      IMAP_SECURE: ${IMAP_SECURE:-}
+      IMAP_USER: ${IMAP_USER:-}
+      IMAP_PASSWORD: ${IMAP_PASSWORD:-}
+      IMAP_FOLDER: ${IMAP_FOLDER:-}
+      IMAP_DONE_FOLDER: ${IMAP_DONE_FOLDER:-}
     depends_on:
       migrate: { condition: service_completed_successfully }
       mailpit: { condition: service_started }
