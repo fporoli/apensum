@@ -872,8 +872,8 @@ export default {
   'support.invoiceFlow.steps': [
     "À configurer une fois : Paramètres d’administration → Flow-Designer → Déclencheurs → « Modèles » : ajoutez « Projet à facturer » et « Facture client en retard ».",
     "Sous Factures → Paramètres, saisissez l’adresse e-mail de Finance : les réponses des clients y arrivent, et Finance reçoit une copie de chaque facture envoyée.",
-    "Quand des heures approuvées d’un projet client ne sont pas encore facturées, sa direction reçoit le flow « Préparer la facture ». Sous « Mes projets de facture », elle crée le projet, vérifie lignes et textes et clique « Envoyer à Finance ».",
-    "Finance voit le projet sous Factures marqué « Chez Finance », l’émet et clique « Envoyer » : par e-mail avec le PDF à l’adresse du client, ou comme « envoyée par la poste ».",
+    "Quand des heures approuvées d’un projet client ne sont pas encore facturées, sa direction reçoit le flow « Préparer la facture ». Dans le flow, « Créer le projet de facture » ouvre la facture par étapes : sous « Quoi » le projet, la période, les heures et les frais, sous « Lignes » les lignes et les textes, sous « Vérifier » ce qui manque et le PDF, puis « Envoyer à Finance ». Son étape est alors faite.",
+    "Finance reprend l’étape « Émettre et envoyer la facture » et clique « Ouvrir la facture » (ou ouvre le projet sous Factures, marqué « Chez Finance ») : sous « Vérifier » « Émettre la facture », puis sous « Envoi » par e-mail avec le PDF à l’adresse du client, ou « Marquer comme envoyée par la poste ».",
     "Le flow est alors terminé. Si la facture n’est pas payée à l’échéance, Finance reçoit le flow « Vérifier le paiement et relancer ».",
   ],
   'support.invoiceFlow.notes': [

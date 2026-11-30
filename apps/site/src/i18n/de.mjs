@@ -871,8 +871,8 @@ export default {
   'support.invoiceFlow.steps': [
     "Einmal einrichten: Admin-Einstellungen → Flow-Designer → Auslöser → «Vorlagen»: «Projekt zu verrechnen» und «Kundenrechnung überfällig» hinzufügen.",
     "Unter Rechnungen → Einstellungen die E-Mail-Adresse von Finance eintragen: Antworten der Kunden gehen dorthin, und Finance erhält von jeder versendeten Rechnung eine Kopie.",
-    "Sind genehmigte Stunden eines Kundenprojekts noch nicht verrechnet, erhält die Projektleitung den Flow «Rechnung vorbereiten». Unter «Meine Rechnungsentwürfe» erstellt sie den Entwurf, prüft Zeilen und Texte und klickt «An Finance senden».",
-    "Finance sieht den Entwurf unter Rechnungen mit «Bei Finance», stellt ihn aus und klickt «Versenden»: per E-Mail mit dem PDF an die Adresse des Kunden oder als «per Post versendet».",
+    "Sind genehmigte Stunden eines Kundenprojekts noch nicht verrechnet, erhält die Projektleitung den Flow «Rechnung vorbereiten». Im Flow öffnet «Rechnungsentwurf erstellen» die Rechnung in ihren Schritten: unter «Was» Projekt, Zeitraum, Stunden und Spesen, unter «Positionen» Zeilen und Texte, unter «Prüfen» was fehlt und das PDF, dann «An Finance senden». Damit ist ihr Schritt erledigt.",
+    "Finance übernimmt den Schritt «Rechnung ausstellen und versenden» und klickt «Rechnung öffnen» (oder öffnet den Entwurf unter Rechnungen, markiert «Bei Finance»): unter «Prüfen» «Rechnung ausstellen», dann unter «Versand» per E-Mail mit dem PDF an die Adresse des Kunden oder «Als per Post versendet markieren».",
     "Damit ist der Flow erledigt. Ist die Rechnung nach dem Fälligkeitsdatum nicht bezahlt, erhält Finance den Flow «Zahlung prüfen und mahnen».",
   ],
   'support.invoiceFlow.notes': [

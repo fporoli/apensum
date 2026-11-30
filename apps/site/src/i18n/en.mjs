@@ -872,8 +872,8 @@ export default {
   'support.invoiceFlow.steps': [
     "Set up once: Admin settings → Flow-Designer → Triggers → “Templates”: add “Project to bill” and “Customer invoice overdue”.",
     "Under Invoices → Settings, enter Finance's e-mail address: customers' answers go there, and Finance gets a copy of every invoice sent.",
-    "When approved hours of a customer project are not billed yet, its lead gets the flow “Prepare the invoice”. Under “My invoice drafts” they create the draft, check lines and texts and click “Hand to Finance”.",
-    "Finance sees the draft under Invoices marked “At Finance”, issues it and clicks “Send”: by e-mail with the PDF to the customer's address, or as “sent by post”.",
+    "When approved hours of a customer project are not billed yet, its lead gets the flow “Prepare the invoice”. In the flow, “Create the invoice draft” opens the invoice in its steps: under “What” the project, period, hours and expenses, under “Lines” lines and texts, under “Check” what is missing and the PDF, then “Hand to Finance”. That does their step.",
+    "Finance takes over the step “Issue and send the invoice” and clicks “Open the invoice” (or opens the draft under Invoices, marked “At Finance”): under “Check” “Issue invoice”, then under “Sending” by e-mail with the PDF to the customer's address, or “Mark as sent by post”.",
     "That ends the flow. If the invoice is not paid by its due date, Finance gets the flow “Check the payment and send a reminder”.",
   ],
   'support.invoiceFlow.notes': [

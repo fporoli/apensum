@@ -871,8 +871,8 @@ export default {
   'support.invoiceFlow.steps': [
     "Da impostare una volta: Impostazioni amministrazione → Flow-Designer → Attivatori → «Modelli»: aggiunga «Progetto da fatturare» e «Fattura cliente scaduta».",
     "In Fatture → Impostazioni inserisca l’indirizzo e-mail di Finance: le risposte dei clienti arrivano lì, e Finance riceve una copia di ogni fattura inviata.",
-    "Quando ore approvate di un progetto cliente non sono ancora fatturate, la sua direzione riceve il flow «Preparare la fattura». In «Le mie bozze di fattura» crea la bozza, verifica righe e testi e clicca «Inviare a Finance».",
-    "Finance vede la bozza in Fatture segnata «Da Finance», la emette e clicca «Inviare»: per e-mail con il PDF all’indirizzo del cliente, o come «inviata per posta».",
+    "Quando ore approvate di un progetto cliente non sono ancora fatturate, la sua direzione riceve il flow «Preparare la fattura». Nel flow, «Creare la bozza di fattura» apre la fattura per fasi: in «Cosa» il progetto, il periodo, le ore e le spese, in «Righe» righe e testi, in «Verifica» cosa manca e il PDF, poi «Inviare a Finance». Così la sua fase è svolta.",
+    "Finance prende in carico la fase «Emettere e inviare la fattura» e clicca «Aprire la fattura» (o apre la bozza in Fatture, segnata «Da Finance»): in «Verifica» «Emetti fattura», poi in «Invio» per e-mail con il PDF all’indirizzo del cliente, o «Segnare come inviata per posta».",
     "Il flow è così concluso. Se la fattura non è pagata entro la scadenza, Finance riceve il flow «Verificare il pagamento e sollecitare».",
   ],
   'support.invoiceFlow.notes': [
