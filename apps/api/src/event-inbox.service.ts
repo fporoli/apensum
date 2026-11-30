@@ -5,6 +5,8 @@ import { DbService, type Db } from './db.service';
 import { eventRights, invitedTo, saveAnswer } from './events.controller';
 import { answerOf, idOfUid, instanceTag, parseReply, slugOfMailbox } from './ical';
 import { VersionsService } from './versions.service';
+import { NotificationsService } from './notifications.service';
+import { answerCalendarItem, moduleOfUid } from './calendar-items';
 import { clock } from './clock';
 
 const TICK_MS = 60 * 1000;
@@ -52,7 +54,8 @@ function calendars(mail: ParsedMail): string[] {
  * mails to info+<instance>_<slug>@… (ical.ts); a calendar's answer (iTIP REPLY: accepted, declined, tentative,
  * with its comment as the reason) becomes the sender's yes, no or maybe, as if they had answered in the app: only one
  * the date is for, who may see dates, from the address the invitation went to, while it asks and stands. An answer to
- * the whole series counts for its dates to come. Read mails leave the mailbox (Mailpit: deleted; IMAP: moved to
+ * the whole series counts for its dates to come. An answer to a module's entry (UID `<module>-…`, e.g. a shift) goes to
+ * that module (`calendarAnswers`). Read mails leave the mailbox (Mailpit: deleted; IMAP: moved to
  * IMAP_DONE_FOLDER). The mail's content is never logged.
  */
 @Injectable()
@@ -61,7 +64,7 @@ export class EventInboxService implements OnModuleInit, OnModuleDestroy {
   private timer: ReturnType<typeof setInterval> | null = null;
   private running = false;
 
-  constructor(private readonly dbService: DbService, private readonly versions: VersionsService) {}
+  constructor(private readonly dbService: DbService, private readonly versions: VersionsService, private readonly notifications: NotificationsService) {}
 
   onModuleInit(): void {
     const source = inboxSource();
@@ -152,9 +155,21 @@ export class EventInboxService implements OnModuleInit, OnModuleDestroy {
       // Only one's own answer: the calendar's attendee is the mail's sender.
       if (!sender || r.attendee !== sender) continue;
       const answer = answerOf(r.partstat);
+      if (!answer) continue;
       const id = idOfUid(r.uid);
-      if (!answer || !id) continue;
-      if (await this.save(db, slug, sender, id, r.recurrenceId, answer, r.comment)) saved = true;
+      if (id) {
+        if (await this.save(db, slug, sender, id, r.recurrenceId, answer, r.comment)) saved = true;
+        continue;
+      }
+      // A module's entry (`<module>-<uid>@apensum.ch`, e.g. a shift): the module saves it as if given in the app.
+      const item = moduleOfUid(r.uid);
+      const who = item ? await this.memberOf(db, slug, sender) : null;
+      if (item && who) {
+        const res = await answerCalendarItem(db, item.module, {
+          orgId: who.orgId, userId: who.userId, answer, reason: answer === 'yes' ? '' : r.comment.slice(0, 500), via: 'mail', uid: item.rest,
+        }, { notifications: this.notifications });
+        if (res.ok) saved = true;
+      }
     }
     if (saved) return 'saved';
     return (await this.memberOf(db, slug, sender)) ? 'no-event' : 'unknown-sender';

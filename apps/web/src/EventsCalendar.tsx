@@ -23,11 +23,11 @@ const COLOR: Record<EventAnswer, string> = { yes: 'success.main', maybe: 'warnin
  * answer's colour), today marked. Shown for teams or people picked in the filter (people only for whoever sets
  * dates, with each one's answer as a dot). A date opens its card; whoever may set dates starts one on an empty day.
  */
-export function EventsCalendar({ month, onMonth, events, items = [], teams, members, filter, onFilter, canCreate, onOpen, onNew }: {
+export function EventsCalendar({ month, onMonth, events, items = [], teams, members, filter, onFilter, canCreate, onOpen, onOpenItem, onNew }: {
   month: string; onMonth: (m: string) => void; events: EventRow[]; items?: CalendarItem[];
   teams: { id: string; name: string }[]; members: { id: string; name: string }[];
   filter: CalendarFilter; onFilter: (f: CalendarFilter) => void;
-  canCreate: boolean; onOpen: (e: EventRow) => void; onNew: (day: string) => void;
+  canCreate: boolean; onOpen: (e: EventRow) => void; onOpenItem: (x: CalendarItem) => void; onNew: (day: string) => void;
 }) {
   const { t, locale } = useI18n();
   const orgKind = useOrgKind();
@@ -96,9 +96,9 @@ export function EventsCalendar({ month, onMonth, events, items = [], teams, memb
                 const who = people.length > 1 ? nameOf.get(x.userId) : undefined;
                 const label = `${x.allDay ? '' : `${time(x.startsAt)}${x.endsAt ? `–${time(x.endsAt)}` : ''} `}${x.title}${who ? ` · ${who}` : ''}`;
                 return (
-                  <Box key={x.id} role="link" tabIndex={0} title={label}
-                    onClick={(ev) => { ev.stopPropagation(); window.location.hash = x.hash; }}
-                    onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.stopPropagation(); window.location.hash = x.hash; } }}
+                  <Box key={x.id} role="button" tabIndex={0} title={label}
+                    onClick={(ev) => { ev.stopPropagation(); onOpenItem(x); }}
+                    onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.stopPropagation(); onOpenItem(x); } }}
                     sx={{
                       display: 'flex', alignItems: 'center', gap: 0.5, px: 0.5, py: 0.125, borderRadius: 1, cursor: 'pointer', fontSize: 12, lineHeight: 1.4,
                       bgcolor: x.color ? `${x.color}40` : 'action.selected', borderLeft: 3, borderColor: x.color ?? 'grey.500', color: 'text.primary',
@@ -107,6 +107,7 @@ export function EventsCalendar({ month, onMonth, events, items = [], teams, memb
                     <ScheduleIcon sx={{ fontSize: 12, color: 'text.secondary', flexShrink: 0 }} />
                     {!x.allDay && <Box component="span" sx={{ color: 'text.secondary', flexShrink: 0 }}>{time(x.startsAt)}</Box>}
                     <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 }}>{x.title}{who ? ` · ${who}` : ''}</Box>
+                    {x.answer && <Box component="span" title={t(`events.answer.${x.answer}`)} sx={{ width: 7, height: 7, borderRadius: '50%', flexShrink: 0, bgcolor: COLOR[x.answer] }} />}
                   </Box>
                 );
               })}

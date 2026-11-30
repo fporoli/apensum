@@ -32,8 +32,10 @@ export class CalendarMailService {
    */
   async send(db: Db, m: {
     orgId: string; module: string; userId: string; method: 'REQUEST' | 'CANCEL'; events: CalendarMailEvent[]; subject: string; text: string;
+    /** The calendar asks for an answer (RSVP), which comes back to the module's `calendarAnswers`. */
+    askResponse?: boolean;
   }): Promise<boolean> {
-    if (m.events.length === 0 || !/^[a-z][a-z0-9-]*$/.test(m.module)) return false;
+    if (m.events.length === 0 || !/^[a-z][a-z0-9]*$/.test(m.module)) return false;
     const [org] = (await db.execute(sql`SELECT name, slug::text AS slug FROM organizations WHERE id = ${m.orgId}::uuid`)).rows as { name: string; slug: string }[];
     const mailbox = org ? eventsMailbox(org.slug) : null;
     if (!org || !mailbox) return false;
@@ -47,7 +49,7 @@ export class CalendarMailService {
       method: m.method,
       organizer: { email: mailbox, name: organizerName },
       attendee: { email: who.email, name: who.name },
-      askResponse: false,
+      askResponse: m.askResponse === true,
       events: m.events.map((e) => ({ ...e, uid: `${m.module}-${e.uid}` })),
       stamp: clock.now().toISOString(),
     });

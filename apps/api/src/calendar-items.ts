@@ -1,9 +1,11 @@
 import type { Db } from './db.service';
+import type { NotificationsService } from './notifications.service';
 import { modulesOf } from './modules-of';
 
 /**
  * An entry a module adds to the Termine calendar (Events.tsx, tab Kalender), e.g. a published shift of the roster:
- * shown on its day beside the dates, a click opens the module's page (`hash`). Read only; the module keeps it.
+ * shown on its day and in the lists beside the dates, a click opens the module's page (`hash`); its person answers it as a
+ * Termin (`calendarAnswers`). The module keeps it and its answers.
  */
 export interface CalendarItem {
   /** Stable within the module (e.g. `<userId>:<date>`); the core prefixes the module's id. */
@@ -19,6 +21,52 @@ export interface CalendarItem {
   color: string | null;
   /** The page that shows it, e.g. `#/roster?month=2026-12`. */
   hash: string;
+  /** The caller may answer it (their own, still to come): yes, maybe or no as for a Termin (`calendarAnswers`). */
+  answerable?: boolean;
+  /** What its person answered (shown to them and to whoever plans them), and why (maybe, no). */
+  answer?: 'yes' | 'maybe' | 'no' | null;
+  reason?: string;
+}
+
+/** An answer to a module's entry: given in the app (`itemId`, without the module's prefix) or by a mail calendar (`uid`, the part after `<module>-`). */
+export interface CalendarAnswer {
+  orgId: string;
+  /** Who answers: the caller, or the active member the mail came from (its calendar's attendee). */
+  userId: string;
+  answer: 'yes' | 'maybe' | 'no';
+  reason: string;
+  via: 'app' | 'mail';
+  itemId?: string;
+  uid?: string;
+}
+
+/** Saves an answer to one's own entry (the module checks it is theirs and still open), e.g. telling the planner of a no. */
+export type CalendarAnswerHandler = (db: Db, answer: CalendarAnswer, core: { notifications: NotificationsService }) => Promise<{ ok: true } | { ok: false; error: string }>;
+
+const ANSWERS = new Map<string, CalendarAnswerHandler>();
+
+/** Registers a plugin's answers (ApiPlugin.calendarAnswers). */
+export function registerCalendarAnswers(module: string, handler: CalendarAnswerHandler): void {
+  ANSWERS.set(module, handler);
+}
+
+/** The module an id (`<module>:<id>`) or UID (`<module>-<uid>@apensum.ch`) names, and the rest. */
+export function moduleOfItem(id: string): { module: string; rest: string } | null {
+  const m = /^([a-z][a-z0-9]*):(.+)$/.exec(id);
+  return m ? { module: m[1], rest: m[2] } : null;
+}
+export function moduleOfUid(uid: string): { module: string; rest: string } | null {
+  const m = /^([a-z][a-z0-9]*)-([^@\s]+)@apensum\.ch$/i.exec(uid.trim());
+  return m ? { module: m[1].toLowerCase(), rest: m[2] } : null;
+}
+
+/** Hands an answer to the module of the entry (while it is on); `unknown-item` for no such module. */
+export async function answerCalendarItem(
+  db: Db, module: string, answer: CalendarAnswer, core: { notifications: NotificationsService },
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const handler = ANSWERS.get(module);
+  if (!handler || (await modulesOf(db, answer.orgId))[module] !== true) return { ok: false, error: 'unknown-item' };
+  return handler(db, answer, core);
 }
 
 /**

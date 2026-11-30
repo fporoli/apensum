@@ -45,11 +45,15 @@ export interface EventRow {
 /** A module's entry in the calendar (e.g. a published shift): shown on its day, a click opens the module's page. */
 export interface CalendarItem {
   id: string; source: string; userId: string; title: string; startsAt: string; endsAt: string | null; allDay: boolean; color: string | null; hash: string;
+  /** The caller's own, still to come: answered yes, maybe or no as a Termin (POST events/items/answer). */
+  answerable?: boolean;
+  answer?: EventAnswer | null;
+  reason?: string;
 }
 
 interface EventsAnswer {
   events: EventRow[];
-  /** The calendar's entries of modules (asked with `calendar=1`): the caller's, or those of the people picked. */
+  /** The modules' entries (e.g. one's shifts): the caller's, or (in the calendar) those of the people picked. */
   items?: CalendarItem[]; teams: { id: string; name: string }[]; canCreate: boolean; mailbox?: string | null;
   /** The people whoever sets dates may filter the calendar by. */
   members?: { id: string; name: string }[];
@@ -101,19 +105,23 @@ export default function Events({ orgId, authHeaders }: { orgId: string; authHead
   const grid = monthGrid(month);
   const from = view === 'calendar' ? grid[0] : past ? dayFromToday(-92) : dayFromToday(0);
   const to = view === 'calendar' ? grid[grid.length - 1] : past ? dayFromToday(-1) : dayFromToday(122);
-  const calendarQuery = view === 'calendar' ? `&calendar=1${filter.userIds.length ? `&people=${filter.userIds.join(',')}` : ''}` : '';
+  const calendarQuery = view === 'calendar' && filter.userIds.length ? `&people=${filter.userIds.join(',')}` : '';
   const api = useApi<EventsAnswer>(`${API}/organizations/${orgId}/events?from=${from}&to=${to}${calendarQuery}`, authHeaders);
   const [editing, setEditing] = useState<EventRow | 'new' | null>(null);
   const [newDay, setNewDay] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [openItemId, setOpenItemId] = useState<string | null>(null);
   const [answering, setAnswering] = useState<{ event: EventRow; answer: EventAnswer } | null>(null);
+  const [answeringItem, setAnsweringItem] = useState<{ item: CalendarItem; answer: EventAnswer } | null>(null);
   const [responsesOf, setResponsesOf] = useState<EventRow | null>(null);
   const [removing, setRemoving] = useState<{ event: EventRow; action: 'cancel' | 'delete' } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const events = api.data?.events ?? [];
+  const items = useMemo(() => api.data?.items ?? [], [api.data]);
   const opened = openId ? events.find((e) => e.id === openId) ?? null : null;
+  const openedItem = openItemId ? items.find((x) => x.id === openItemId) ?? null : null;
   const isPast = (e: EventRow) => e.startsAt < new Date().toISOString(); // real time: no answers to dates gone by
   // The teams the filter offers: those the caller sets dates for and those of the dates shown.
   const teamsSeen = useMemo(() => {
@@ -122,14 +130,19 @@ export default function Events({ orgId, authHeaders }: { orgId: string; authHead
     for (const e of events) for (const x of e.teams) all.set(x.id, x.name);
     return [...all.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
   }, [api.data, events]);
+  // The lists: dates and the modules' entries (e.g. one's shifts) together, by time.
+  type Entry = { kind: 'event'; e: EventRow } | { kind: 'item'; x: CalendarItem };
   const byMonth = useMemo(() => {
-    const groups = new Map<string, EventRow[]>();
-    for (const e of past ? [...events].reverse() : events) {
-      const key = local(e.startsAt).day.slice(0, 7);
-      groups.set(key, [...(groups.get(key) ?? []), e]);
+    const all: Entry[] = [...events.map((e): Entry => ({ kind: 'event', e })), ...items.map((x): Entry => ({ kind: 'item', x }))];
+    const at = (v: Entry) => (v.kind === 'event' ? v.e.startsAt : v.x.startsAt);
+    all.sort((a, b) => at(a).localeCompare(at(b)));
+    const groups = new Map<string, Entry[]>();
+    for (const v of past ? all.reverse() : all) {
+      const key = local(at(v)).day.slice(0, 7);
+      groups.set(key, [...(groups.get(key) ?? []), v]);
     }
     return [...groups.entries()];
-  }, [events, past]);
+  }, [events, items, past]);
 
   async function send(path: string, init: { method: 'POST' | 'PUT' | 'DELETE'; body?: unknown }): Promise<boolean> {
     setBusy(true);
@@ -147,6 +160,35 @@ export default function Events({ orgId, authHeaders }: { orgId: string; authHead
   async function respond(e: EventRow, answer: EventAnswer, reason = '') {
     await send(`/${e.id}/response`, { method: 'POST', body: { answer, reason } });
   }
+
+  async function respondItem(x: CalendarItem, answer: EventAnswer, reason = '') {
+    await send('/items/answer', { method: 'POST', body: { id: x.id, answer, reason } });
+  }
+
+  /** A module's entry (e.g. a shift): when, what, its colour; one's own still to come answered yes / maybe / no. */
+  const itemCard = (x: CalendarItem) => (
+    <Paper key={x.id} sx={{ p: 2, display: 'grid', gap: 1, borderLeft: 4, borderColor: x.color ?? 'grey.500' }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start', flexWrap: 'wrap' }} useFlexGap>
+        <Box sx={{ flex: 1, minWidth: 220 }}>
+          <Typography variant="body2" color="primary" sx={{ fontWeight: 600 }}>{eventWhen(x, locale, t('events.allDay'))}</Typography>
+          <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{x.title}</Typography>
+          {!x.answerable && x.answer && (
+            <Chip size="small" variant="outlined" sx={{ mt: 0.5 }} color={x.answer === 'yes' ? 'success' : x.answer === 'maybe' ? 'warning' : 'error'}
+              label={`${t(`events.answer.${x.answer}`)}${x.reason ? `: ${x.reason}` : ''}`} />
+          )}
+        </Box>
+        <Button size="small" onClick={() => { setOpenItemId(null); window.location.hash = x.hash; }}>{t('events.open')}</Button>
+      </Stack>
+      {x.answerable && (
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
+          <Button size="small" variant={x.answer === 'yes' ? 'contained' : 'outlined'} color="success" disabled={busy} onClick={() => void respondItem(x, 'yes')}>{t('events.answer.yes')}</Button>
+          <Button size="small" variant={x.answer === 'maybe' ? 'contained' : 'outlined'} color="warning" disabled={busy} onClick={() => setAnsweringItem({ item: x, answer: 'maybe' })}>{t('events.answer.maybe')}</Button>
+          <Button size="small" variant={x.answer === 'no' ? 'contained' : 'outlined'} color="error" disabled={busy} onClick={() => setAnsweringItem({ item: x, answer: 'no' })}>{t('events.answer.no')}</Button>
+          {x.reason && <Typography variant="caption" color="text.secondary">«{x.reason}»</Typography>}
+        </Stack>
+      )}
+    </Paper>
+  );
 
   const card = (e: EventRow) => (
             <Paper key={e.id} sx={{ p: 2, display: 'grid', gap: 1, opacity: e.cancelled ? 0.65 : 1 }}>
@@ -220,14 +262,14 @@ export default function Events({ orgId, authHeaders }: { orgId: string; authHead
       {view === 'calendar' && (
         <EventsCalendar month={month} onMonth={setMonth} events={events} items={api.data?.items ?? []} filter={filter} onFilter={setFilter}
           teams={teamsSeen} members={api.data?.members ?? []} canCreate={!!api.data?.canCreate}
-          onOpen={(e) => setOpenId(e.id)} onNew={(day) => { setNewDay(day); setEditing('new'); }} />
+          onOpen={(e) => setOpenId(e.id)} onOpenItem={(x) => setOpenItemId(x.id)} onNew={(day) => { setNewDay(day); setEditing('new'); }} />
       )}
-      {view !== 'calendar' && !api.loading && events.length === 0 && <Typography color="text.secondary">{t(past ? 'events.nonePast' : 'events.none')}</Typography>}
+      {view !== 'calendar' && !api.loading && events.length === 0 && items.length === 0 && <Typography color="text.secondary">{t(past ? 'events.nonePast' : 'events.none')}</Typography>}
 
       {view !== 'calendar' && byMonth.map(([key, list]) => (
         <Box key={key} sx={{ display: 'grid', gap: 1.25 }}>
           <Typography variant="overline" color="text.secondary">{monthName(key)}</Typography>
-          {list.map((e) => card(e))}
+          {list.map((v) => (v.kind === 'event' ? card(v.e) : itemCard(v.x)))}
         </Box>
       ))}
       {opened && (
@@ -235,6 +277,17 @@ export default function Events({ orgId, authHeaders }: { orgId: string; authHead
           <DialogContent sx={{ p: 1 }}>{card(opened)}</DialogContent>
           <DialogActions><Button onClick={() => setOpenId(null)}>{t('common.close')}</Button></DialogActions>
         </Dialog>
+      )}
+
+      {openedItem && (
+        <Dialog open onClose={() => setOpenItemId(null)} maxWidth="sm" fullWidth>
+          <DialogContent sx={{ p: 1 }}>{itemCard(openedItem)}</DialogContent>
+          <DialogActions><Button onClick={() => setOpenItemId(null)}>{t('common.close')}</Button></DialogActions>
+        </Dialog>
+      )}
+      {answeringItem && (
+        <ReasonDialog answer={answeringItem.answer} initial={answeringItem.item.answer === answeringItem.answer ? answeringItem.item.reason ?? '' : ''} busy={busy}
+          onClose={() => setAnsweringItem(null)} onSave={(reason) => { const a = answeringItem; setAnsweringItem(null); void respondItem(a.item, a.answer, reason); }} />
       )}
 
       {editing && (

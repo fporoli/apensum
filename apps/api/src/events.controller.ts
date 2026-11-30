@@ -10,7 +10,8 @@ import { VersionsService } from './versions.service';
 import { clock } from './clock';
 import { EventMailService, type Invitee } from './event-mail.service';
 import { eventsMailbox } from './ical';
-import { calendarItemsOf } from './calendar-items';
+import { answerCalendarItem, calendarItemsOf, moduleOfItem } from './calendar-items';
+import { NotificationsService } from './notifications.service';
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -96,7 +97,10 @@ export async function saveAnswer(db: Db, eventId: string, userId: string, answer
  */
 @Controller('organizations/:orgId/events')
 export class EventsController {
-  constructor(private readonly db: DbService, private readonly versions: VersionsService, private readonly mail: EventMailService) {}
+  constructor(
+    private readonly db: DbService, private readonly versions: VersionsService, private readonly mail: EventMailService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   private rights(db: Db, orgId: string, callerId: string): Promise<Rights> {
     return eventRights(db, orgId, callerId);
@@ -123,7 +127,7 @@ export class EventsController {
   @Get()
   async list(
     @Param('orgId') orgId: string, @Query('from') from: string | undefined, @Query('to') to: string | undefined, @Req() req: AuthenticatedRequest,
-    @Query('calendar') calendar?: string, @Query('people') people?: string,
+    @Query('people') people?: string,
   ) {
     const a = await this.caller(req, orgId);
     if (!a || !a.r.see) return { ok: true, events: [], teams: [], canCreate: false, items: [] };
@@ -198,10 +202,10 @@ export class EventsController {
     }
     // The mailbox invitations come from and answers go to (for whoever sets dates).
     const [org] = canCreate ? (await a.db.execute(sql`SELECT slug::text AS slug FROM organizations WHERE id = ${orgId}::uuid`)).rows as { slug: string }[] : [];
-    // The calendar: the modules' entries (e.g. published shifts) of the caller, or of the people picked in its filter
-    // (each module shows only what the caller may see of them).
+    // The modules' entries (e.g. published shifts) of the caller, or of the people picked in the calendar's filter
+    // (each module shows only what the caller may see of them), in the lists and the calendar.
     const picked = (people ?? '').split(',').filter((id) => UUID.test(id)).slice(0, 50);
-    const items = calendar === '1' ? await calendarItemsOf(a.db, { orgId, callerId: a.callerId, userIds: picked.length ? picked : [a.callerId], from: first, to: last }) : [];
+    const items = await calendarItemsOf(a.db, { orgId, callerId: a.callerId, userIds: picked.length ? picked : [a.callerId], from: first, to: last });
     return { ok: true, events, items, teams: teams.filter((t) => a.r.all || a.r.ownTeams.has(t.id)), canCreate, members, mailbox: org ? eventsMailbox(org.slug) : null,
       seeAll: a.seeAll, canConfigure: await can(a.db, orgId, a.callerId, 'nav.orgSettings', 'edit') };
   }
@@ -306,6 +310,24 @@ export class EventsController {
   }
 
   /** The caller's yes, no or maybe (with a reason): only one the date is for, while it asks and stands. */
+  /**
+   * One's answer to a module's entry (`{id, answer, reason}`, e.g. a shift): handed to the module, which checks it is
+   * the caller's and still open (and tells the planner of a no).
+   */
+  @Post('items/answer')
+  async answerItem(@Param('orgId') orgId: string, @Body() body: { id?: unknown; answer?: unknown; reason?: unknown }, @Req() req: AuthenticatedRequest) {
+    const a = await this.caller(req, orgId);
+    if (!a) return { ok: false, error: 'forbidden' };
+    if (!a.r.see) return { ok: false, error: 'forbidden' };
+    const item = typeof body?.id === 'string' ? moduleOfItem(body.id) : null;
+    if (!item) return { ok: false, error: 'unknown-item' };
+    const clean = cleanAnswer(body);
+    if (!clean.ok) return clean;
+    return answerCalendarItem(a.db, item.module, {
+      orgId, userId: a.callerId, answer: clean.answer, reason: clean.reason, via: 'app', itemId: item.rest,
+    }, { notifications: this.notifications });
+  }
+
   @Post(':id/response')
   async respond(@Param('orgId') orgId: string, @Param('id') id: string, @Body() body: unknown, @Req() req: AuthenticatedRequest) {
     const a = await this.caller(req, orgId);
