@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Box,
@@ -245,6 +245,20 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft?.projectId]);
 
+  // Opened for a project (`#/time?project=<id>&subproject=<id>`, e.g. a case's "Zeit erfassen"): once the projects are
+  // in, the entry dialog opens with them (when the person may book on it), once per page; the address keeps its query
+  // until the dialog is closed or saved (the page may be built twice on the way, the second one opens it again).
+  const prefilled = useRef(false);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
+    const pid = params.get('project');
+    if (!pid || !projects.length || !canEdit || prefilled.current) return;
+    prefilled.current = true;
+    if (!projects.some((p) => p.id === pid && p.bookable !== false)) { dropPrefill(); return; }
+    newDraft(undefined, { projectId: pid, subprojectId: params.get('subproject') ?? '' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projects, canEdit]);
+
   /** The message for a refused save; the attendance check names the day and both totals. */
   function saveError(data: { error?: string; date?: string; projectMinutes?: number; attendanceMinutes?: number }, fallbackKey: string): string {
     if (data.error === 'project-exceeds-attendance-confirm') {
@@ -307,6 +321,7 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
       // The next new entry starts with the project just used.
       if (!draft.id) { setProjectId(draft.projectId); setSubprojectId(draft.subprojectId); }
       setDraft(null);
+      dropPrefill();
       setSuccess(t(draft.id ? 'time.saved' : 'time.added'));
       await reloadEntries();
     } catch {
@@ -331,7 +346,14 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
     });
   }
 
+  /** The address without a project to open (`?project=`), once its dialog is done. */
+  function dropPrefill() {
+    const [base, query] = window.location.hash.split('?');
+    if (query && new URLSearchParams(query).has('project')) window.history.replaceState(null, '', base);
+  }
+
   function closeDraft() {
+    dropPrefill();
     setDraft(null);
     setOverlapConfirm(null);
   }

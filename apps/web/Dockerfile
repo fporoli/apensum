@@ -22,6 +22,10 @@ ENV VITE_BUILD_COMMIT=$VITE_BUILD_COMMIT
 ENV VITE_BUILD_DATE=$VITE_BUILD_DATE
 RUN npm run build --workspace=@worktime3/web
 FROM nginx:alpine
+# nginx's types know `js` but not `mjs`: the PDF viewer's worker (pdfjs-dist, `pdf.worker.*.mjs`) would go out as
+# application/octet-stream, which browsers refuse for a module script, and every PDF preview fails behind it.
+RUN sed -i 's#application/javascript[[:space:]]*js;#application/javascript js mjs;#' /etc/nginx/mime.types \
+  && grep -q 'application/javascript js mjs;' /etc/nginx/mime.types
 # --from=build, not a bare path: without it this copies apps/web/dist from the BUILD CONTEXT
 # (i.e. whatever's already on the host from a native `npm run build`), silently bypassing the
 # `build` stage above entirely and shipping whatever URLs were baked in by a local dev build.

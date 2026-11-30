@@ -246,6 +246,8 @@ export default function Flows(props: FlowsProps) {
           : r.target_kind === 'department' ? t('flow.toDepartment', { department: r.department_name ?? '' }) : '';
     const from = (r: FlowItem) => {
       if (r.requester_name || r.requester_email) return r.requester_name ?? r.requester_email ?? '';
+      // A flow an Auslöser opened says so (as its thread does), not the source's code.
+      if (r.source === 'trigger') return t('flowTriggers.sender');
       const label = r.source ? t(`modules.${r.source}`) : t('flow.system');
       return label === `modules.${r.source}` ? r.source ?? '' : label;
     };
