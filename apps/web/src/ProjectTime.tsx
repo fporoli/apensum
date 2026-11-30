@@ -76,7 +76,6 @@ interface OverlapEntry {
 }
 
 interface OverlapConfirm {
-  kind: 'add' | 'draft';
   overlaps: OverlapEntry[];
 }
 
@@ -137,13 +136,9 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
   // Bumped on every reload, so the week report and balances follow changes.
   const [entriesVersion, setEntriesVersion] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [entryDate, setEntryDate] = useState(() => todayDate());
-  const [entryStartTime, setEntryStartTime] = useState<string | null>(DEFAULT_PROJECT_TIME_START);
-  const [entryDurationMinutes, setEntryDurationMinutes] = useState<number | null>(60);
-  const [comment, setComment] = useState('');
-  const [description, setDescription] = useState('');
   const [projects, setProjects] = useState<Option[]>([]);
   const [subprojectsByProject, setSubprojectsByProject] = useState<Record<string, Option[]>>({});
+  // The project used last: a new entry starts with it.
   const [projectId, setProjectId] = useState('');
   const [subprojectId, setSubprojectId] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -151,13 +146,11 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
   const [success, setSuccess] = useState<string | null>(null);
   const [overlapConfirm, setOverlapConfirm] = useState<OverlapConfirm | null>(null);
   // "More project time than working time" warning; confirming resends with both acknowledgements.
-  const [attendanceConfirm, setAttendanceConfirm] = useState<{ kind: 'add' | 'draft'; message: string; overlapAck: boolean } | null>(null);
+  const [attendanceConfirm, setAttendanceConfirm] = useState<{ message: string; overlapAck: boolean } | null>(null);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   // A day picked in the overview (week report, chart, period table): the entries below show only that day.
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [groupDays, setGroupDays] = useState(() => { try { return localStorage.getItem(GROUP_KEY) === '1'; } catch { return false; } });
-  // Bumped when a click in the week report fills the entry form: the form opens if it was folded.
-  const [pickSignal, setPickSignal] = useState(0);
   const [locks, setLocks] = useState<ProjectLock[]>([]);
   // Whose project time is shown: one's own, or (manager/HR) someone whose hours one may correct.
   const [personId, setPersonId] = useState(initialPersonId ?? userId);
@@ -172,14 +165,13 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
 
   const rows = useMemo(() => bucket(entries, 'daily'), [entries]);
   const total = rows.reduce((s, r) => s + r.minutes, 0);
-  const subprojects = subprojectsByProject[projectId] ?? [];
   const bookableProjects = projects.filter((p) => p.bookable !== false);
   const draftSubprojects = draft ? (subprojectsByProject[draft.projectId] ?? []) : [];
 
   const lockOf = (pid: string | null | undefined, date: string) =>
     pid ? locks.find((l) => l.project_id === pid && l.period_start === `${date.slice(0, 7)}-01`) ?? null : null;
-  const activeLock = lockOf(projectId, entryDate);
-  const isEntryDateLocked = activeLock !== null;
+  // The new or changed entry's project month already handed in (its project timesheet submitted or approved).
+  const draftLock = draft ? lockOf(draft.projectId, draft.date) : null;
 
   async function loadSubprojects(pid: string) {
     if (!pid) return;
@@ -251,53 +243,6 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft?.projectId]);
 
-  async function addEntry(acknowledgeOverlap = false, acknowledgeAttendance = false) {
-    setError(null);
-    setSuccess(null);
-    if (addDurationInvalid) return;
-    const startTime = toIso(entryDate, useProjectTimeRanges ? entryStartTime! : DEFAULT_PROJECT_TIME_START);
-    const endTime = addMinutesIso(startTime, entryDurationMinutes!);
-    try {
-      const res = await fetch(`${API}/organizations/${orgId}/project-time`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
-        body: JSON.stringify({
-          startTime,
-          endTime,
-          projectId: projectId || undefined,
-          subprojectId: subprojectId || undefined,
-          comment,
-          description,
-          acknowledgeOverlap: acknowledgeOverlap || undefined,
-          acknowledgeAttendance: acknowledgeAttendance || undefined,
-          userId: isSelf ? undefined : personId,
-        }),
-      });
-      const data = await res.json();
-      if (data.ok === false) {
-        if (data.error === 'overlapping-entry-confirm') {
-          setOverlapConfirm({ kind: 'add', overlaps: data.overlaps ?? [] });
-          return;
-        }
-        if (data.error === 'project-exceeds-attendance-confirm') {
-          setOverlapConfirm(null);
-          setAttendanceConfirm({ kind: 'add', message: saveError(data, 'time.addFailed'), overlapAck: acknowledgeOverlap });
-          return;
-        }
-        setError(saveError(data, 'time.addFailed'));
-        return;
-      }
-      setOverlapConfirm(null);
-      setAttendanceConfirm(null);
-      setComment('');
-      setDescription('');
-      setSuccess(t('time.added'));
-      await reloadEntries();
-    } catch {
-      setError(t('common.cannotReachApi'));
-    }
-  }
-
   /** The message for a refused save; the attendance check names the day and both totals. */
   function saveError(data: { error?: string; date?: string; projectMinutes?: number; attendanceMinutes?: number }, fallbackKey: string): string {
     if (data.error === 'project-exceeds-attendance-confirm') {
@@ -325,7 +270,7 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
       description: draft.description,
     };
     try {
-      // A new entry (the dialog's "Eintrag hinzufügen", no id) is created as the form above creates one.
+      // A new entry ("Eintrag hinzufügen", no id) is created, a changed one patched.
       const acks = { acknowledgeOverlap: acknowledgeOverlap || undefined, acknowledgeAttendance: acknowledgeAttendance || undefined };
       const res = draft.id
         ? await fetch(`${API}/project-time/${draft.id}`, {
@@ -344,12 +289,12 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
       const data = await res.json();
       if (data.ok === false) {
         if (data.error === 'overlapping-entry-confirm') {
-          setOverlapConfirm({ kind: 'draft', overlaps: data.overlaps ?? [] });
+          setOverlapConfirm({ overlaps: data.overlaps ?? [] });
           return;
         }
         if (data.error === 'project-exceeds-attendance-confirm') {
           setOverlapConfirm(null);
-          setAttendanceConfirm({ kind: 'draft', message: saveError(data, 'time.saveFailed'), overlapAck: acknowledgeOverlap });
+          setAttendanceConfirm({ message: saveError(data, draft.id ? 'time.saveFailed' : 'time.addFailed'), overlapAck: acknowledgeOverlap });
           return;
         }
         setError(saveError(data, draft.id ? 'time.saveFailed' : 'time.addFailed'));
@@ -368,23 +313,25 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
   }
 
   /**
-   * "Eintrag hinzufügen" without scrolling up to the form: the dialog, on the day given (else the picked day, else
-   * today), starting where that day's last entry ends, with the project used last.
+   * A new entry, the only way to add one ("Eintrag hinzufügen", "+" on a day, a cell of the weekly report,
+   * "Duplizieren"): the dialog, on the day given (else the picked day, else today), starting where that day's last entry
+   * ends, with the project used last unless `preset` gives what to fill in.
    */
-  function newDraft(day?: string) {
+  function newDraft(day?: string, preset?: Partial<Pick<Draft, 'projectId' | 'subprojectId' | 'durationMinutes' | 'startTime' | 'comment' | 'description'>>) {
     const date = day ?? selectedDay ?? todayDate();
     const ends = entries.filter((e) => splitLocal(e.start_time).date === date).map((e) => splitLocal(e.end_time).time).sort();
-    setOverlapConfirm((prev) => (prev?.kind === 'draft' ? null : prev));
-    if (projectId) void loadSubprojects(projectId);
+    setOverlapConfirm(null);
+    const pid = preset?.projectId ?? projectId;
+    if (pid) void loadSubprojects(pid);
     setDraft({
       id: '', date, startTime: ends.length ? ends[ends.length - 1] : DEFAULT_PROJECT_TIME_START, durationMinutes: 60,
-      projectId, subprojectId, comment: '', description: '',
+      projectId, subprojectId, comment: '', description: '', ...preset,
     });
   }
 
   function closeDraft() {
     setDraft(null);
-    setOverlapConfirm((prev) => (prev?.kind === 'draft' ? null : prev));
+    setOverlapConfirm(null);
   }
 
   async function removeEntry(id: string) {
@@ -404,21 +351,16 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
     }
   }
 
+  /** "Duplizieren": a new entry like this one (project, length, texts), on the picked day or today, after its last entry. */
   function duplicateEntry(e: Entry) {
-    const { time } = splitLocal(e.start_time);
-    setEntryStartTime(time);
-    setEntryDurationMinutes(Math.max(5, minutesBetween(e.start_time, e.end_time)));
-    setProjectId(e.project_id ?? '');
-    setSubprojectId(e.subproject_id ?? '');
-    setComment(e.comment ?? '');
-    setDescription(e.description ?? '');
-    if (e.project_id) void loadSubprojects(e.project_id);
+    newDraft(undefined, {
+      projectId: e.project_id ?? '', subprojectId: e.subproject_id ?? '', durationMinutes: Math.max(5, minutesBetween(e.start_time, e.end_time)),
+      comment: e.comment ?? '', description: e.description ?? '',
+    });
   }
 
   const isCustomer = (id: string) => !!projects.find((p) => p.id === id)?.customer_id;
-  const addTextMissing = isCustomer(projectId) && !description.trim();
   const draftTextMissing = !!draft && isCustomer(draft.projectId) && !draft.description.trim();
-  const addDurationInvalid = !(entryDurationMinutes && entryDurationMinutes > 0) || (useProjectTimeRanges && !entryStartTime);
   const draftDurationInvalid = !!draft && (!(draft.durationMinutes && draft.durationMinutes > 0) || (useProjectTimeRanges && !draft.startTime));
   const sortedEntries = useMemo(
     () => [...entries].sort((a, b) => (a.start_time < b.start_time ? 1 : -1)),
@@ -430,12 +372,8 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
     () => (dayFilter ? sortedEntries.filter((e) => entryDay(e) === dayFilter) : sortedEntries),
     [sortedEntries, dayFilter],
   );
-  // Picking a day narrows the entries to it and, like "Add entry" on the work time page, puts it into the entry form.
-  const pickDay = (day: string) => {
-    const next = selectedDay === day ? null : day;
-    setSelectedDay(next);
-    if (next) setEntryDate(next);
-  };
+  // Picking a day narrows the entries to it; a new entry then starts on it.
+  const pickDay = (day: string) => setSelectedDay(selectedDay === day ? null : day);
 
   /** One entry's row; in a day group without its date (the group's heading says it). */
   const entryRow = (e: Entry, showDate: boolean) => {
@@ -465,7 +403,7 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
                             aria-label={t('time.edit')}
                             onClick={() => {
                               const { date, time } = splitLocal(e.start_time);
-                              setOverlapConfirm((prev) => (prev?.kind === 'draft' ? null : prev));
+                              setOverlapConfirm(null);
                               setDraft({
                                 id: e.id,
                                 date,
@@ -512,112 +450,6 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
       {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
       {success && <Alert severity="success" onClose={() => setSuccess(null)}>{success}</Alert>}
       {!canEdit && pickedEditable === false && <Alert severity="info">{t('people.readOnly')}</Alert>}
-      {canEdit && isEntryDateLocked && (
-        <Alert severity="warning">
-          {t('time.projectLockedBanner', {
-            project: projects.find((p) => p.id === projectId)?.name ?? '',
-            status: t(`timesheet.status.${activeLock?.status ?? 'submitted'}`),
-          })}
-        </Alert>
-      )}
-
-      {canEdit && (
-      <CollapsibleCard id="project-time-entry" title={t('time.logProjectTime')} collapseId="entry" storageKey={FOLD_KEY} openSignal={pickSignal}>
-      <Box
-        component="form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!addDurationInvalid && !isEntryDateLocked) void addEntry();
-        }}
-      >
-        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-          <DatePicker
-            label={t('time.date')}
-            value={dayjs(entryDate)}
-            onChange={(d: Dayjs | null) => d && d.isValid() && setEntryDate(d.format('YYYY-MM-DD'))}
-            slotProps={{ textField: { size: 'small', helperText: ' ', sx: { maxWidth: 180 } } }}
-          />
-          {useProjectTimeRanges && (
-            <ClockTimeField label={t('time.start')} value={entryStartTime} onChange={setEntryStartTime} required sx={{ maxWidth: 130 }} />
-          )}
-          <DurationField
-            label={t('workTime.duration')}
-            value={entryDurationMinutes}
-            onChange={setEntryDurationMinutes}
-            required
-            helperText={useProjectTimeRanges && entryStartTime && entryDurationMinutes ? t('workTime.endsAt', { time: endClock(entryStartTime, entryDurationMinutes) }) : undefined}
-            sx={{ maxWidth: 160 }}
-          />
-          <TextField
-            select
-            label={t('time.project')}
-            value={projectId}
-            onChange={(e) => { setProjectId(e.target.value); setSubprojectId(''); }}
-            size="small"
-            sx={{ minWidth: 180 }}
-          >
-            <MenuItem value=""><em>{t('time.none')}</em></MenuItem>
-            {bookableProjects.map((p) => (<MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>))}
-          </TextField>
-          <TextField
-            select
-            label={t('time.subproject')}
-            value={subprojectId}
-            onChange={(e) => setSubprojectId(e.target.value)}
-            size="small"
-            sx={{ minWidth: 180 }}
-            disabled={!projectId || subprojects.length === 0}
-          >
-            <MenuItem value=""><em>{t('time.none')}</em></MenuItem>
-            {subprojects.map((s) => (<MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>))}
-          </TextField>
-        </Box>
-
-        <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', alignItems: 'center', mt: 1 }}>
-          <Typography variant="caption" color="text.secondary">{t('time.presets')}:</Typography>
-          {DURATION_PRESETS.map((mins) => (
-            <Chip
-              key={mins}
-              size="small"
-              label={mins < 60 ? `${mins}m` : `${mins / 60}h`}
-              variant={entryDurationMinutes === mins ? 'filled' : 'outlined'}
-              color={entryDurationMinutes === mins ? 'primary' : 'default'}
-              onClick={() => setEntryDurationMinutes(mins)}
-            />
-          ))}
-        </Box>
-
-        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1.5, alignItems: 'flex-start' }}>
-          {/* What the customer sees on the invoice's hours report (customer projects); anything else goes in the comment. */}
-          <Tooltip title={t('time.description.hint')}>
-            <TextField
-              label={t('time.description')}
-              placeholder={t('time.description.placeholder')}
-              required={isCustomer(projectId)}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              size="small"
-              inputProps={{ maxLength: 500 }}
-              sx={{ flex: 1, minWidth: 260 }}
-            />
-          </Tooltip>
-          <TextField
-            label={t('time.comment')}
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            size="small"
-            multiline
-            minRows={2}
-            sx={{ flex: 1, minWidth: 260, '& textarea': { resize: 'vertical' } }}
-          />
-          <Button type="submit" variant="contained" disabled={addDurationInvalid || isEntryDateLocked || addTextMissing}>
-            {t('time.add')}
-          </Button>
-        </Box>
-      </Box>
-      </CollapsibleCard>
-      )}
-
       <Paper sx={{ p: 2 }}>
         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
           <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -678,12 +510,10 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
             collapseKey={FOLD_KEY}
             onSelectDay={pickDay}
             onPick={(date, pid, sid) => {
-              setEntryDate(date);
+              // A cell: a new entry on its day for its project (one the person may still book on).
+              if (!canEdit) return;
               const bookable = !pid || bookableProjects.some((p) => p.id === pid);
-              setProjectId(bookable ? pid ?? '' : '');
-              setSubprojectId(bookable ? sid ?? '' : '');
-              setPickSignal((n) => n + 1);
-              document.getElementById('project-time-entry')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              newDraft(date, { projectId: bookable ? pid ?? '' : '', subprojectId: bookable ? sid ?? '' : '' });
             }}
           />
         )}
@@ -808,13 +638,21 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
           component="form"
           onSubmit={(e) => {
             e.preventDefault();
-            if (!draftDurationInvalid && !draftTextMissing) void saveDraft();
+            if (!draftDurationInvalid && !draftTextMissing && !draftLock) void saveDraft();
           }}
         >
           <DialogTitle>{draft?.id ? t('time.editEntry') : t('workTime.addEntry')}</DialogTitle>
           {draft && (
             <DialogContent sx={{ display: 'grid', gap: 2, pt: 1 }}>
               {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
+              {draftLock && (
+                <Alert severity="warning">
+                  {t('time.projectLockedBanner', {
+                    project: projects.find((p) => p.id === draft.projectId)?.name ?? '',
+                    status: t(`timesheet.status.${draftLock.status ?? 'submitted'}`),
+                  })}
+                </Alert>
+              )}
               <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', mt: 1 }}>
                 <DatePicker
                   label={t('time.date')}
@@ -833,6 +671,19 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
                   helperText={useProjectTimeRanges && draft.startTime && draft.durationMinutes ? t('workTime.endsAt', { time: endClock(draft.startTime, draft.durationMinutes) }) : undefined}
                   sx={{ flex: '1 1 130px' }}
                 />
+              </Box>
+              <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', alignItems: 'center', mt: -1 }}>
+                <Typography variant="caption" color="text.secondary">{t('time.presets')}:</Typography>
+                {DURATION_PRESETS.map((mins) => (
+                  <Chip
+                    key={mins}
+                    size="small"
+                    label={mins < 60 ? `${mins}m` : `${mins / 60}h`}
+                    variant={draft.durationMinutes === mins ? 'filled' : 'outlined'}
+                    color={draft.durationMinutes === mins ? 'primary' : 'default'}
+                    onClick={() => setDraft({ ...draft, durationMinutes: mins })}
+                  />
+                ))}
               </Box>
               <TextField
                 select
@@ -883,7 +734,7 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
           )}
           <DialogActions>
             <Button onClick={closeDraft}>{t('time.cancel')}</Button>
-            <Button type="submit" variant="contained" disabled={draftDurationInvalid || draftTextMissing}>{t('time.save')}</Button>
+            <Button type="submit" variant="contained" disabled={draftDurationInvalid || draftTextMissing || !!draftLock}>{t('time.save')}</Button>
           </DialogActions>
         </Box>
       </Dialog>
@@ -899,8 +750,7 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
           <Button
             variant="contained"
             onClick={() => {
-              if (attendanceConfirm?.kind === 'add') void addEntry(attendanceConfirm.overlapAck, true);
-              else if (attendanceConfirm?.kind === 'draft') void saveDraft(attendanceConfirm.overlapAck, true);
+              if (attendanceConfirm) void saveDraft(attendanceConfirm.overlapAck, true);
             }}
           >
             {t('time.bookAnyway')}
@@ -926,8 +776,7 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
           <Button
             variant="contained"
             onClick={() => {
-              if (overlapConfirm?.kind === 'add') void addEntry(true);
-              else if (overlapConfirm?.kind === 'draft') void saveDraft(true);
+              void saveDraft(true);
             }}
           >
             {t('time.addAnyway')}
