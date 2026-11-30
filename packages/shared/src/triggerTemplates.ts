@@ -32,8 +32,10 @@ export interface TriggerTemplate {
   /**
    * Tasks after the e-mail, in order: for the person it is about (`about`: upload the new permit) or the handler;
    * the flow is done after the last. Their assignees are reminded after `remindDays` working days (bell and mail).
+   * `action`: the module's action that does the task (its button opens the module's screen, the module marks it done,
+   * e.g. billing's `billing.send`; WorkflowStepConfig.action).
    */
-  then?: { key: string; by: 'about' | 'handler'; label: PerLang; remindDays?: number }[];
+  then?: { key: string; by: 'about' | 'handler'; label: PerLang; remindDays?: number; action?: string }[];
 }
 
 export const WRITE_EMAIL: PerLang = { de: 'E-Mail schreiben', fr: 'Écrire un e-mail', it: "Scrivere un'e-mail", en: 'Write an e-mail' };
@@ -94,6 +96,7 @@ export function templateConfig(tpl: TriggerTemplate, departmentCode: string | nu
     steps.push({
       key: s.key, do: ['task'], assignTo: s.by === 'about' ? 'about' : handler, reject: 'back', label: s.label,
       ...(s.remindDays ? { remindDays: s.remindDays } : {}),
+      ...(s.action ? { action: s.action } : {}),
     });
   }
   return { version: 1, steps };

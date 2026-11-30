@@ -253,6 +253,34 @@ export interface WebPlugin {
   projectActions?: PluginProjectAction[];
   /** Cards on a customer's overview (the Customers page, `CustomerCards`), e.g. Billing's invoices, the cases for it. */
   customerCards?: PluginCustomerCard[];
+  /**
+   * What does a flow's step that names one of the plugin's actions (a Vorlage's or the Flow-Designer's `action`, e.g.
+   * `billing.send`): its button, in the step's panel instead of "Erledigt".
+   */
+  stepActions?: PluginStepAction[];
+}
+
+/** What a step's action gets: the flow, what it is about (its trigger's data) and a way to load the flow again. */
+export interface StepActionContext {
+  orgId: string;
+  authHeaders: () => Promise<Record<string, string>>;
+  flowId: string;
+  /** The step's action (`<plugin>.<action>`). */
+  action: string;
+  /** The flow's data (its trigger's: e.g. billing's customerId, projectId, subprojectId). */
+  data: Record<string, unknown>;
+  /** The step was done (the plugin's API marked it, FlowsService.completeAction): load the flow again. */
+  onDone: () => void;
+}
+
+/**
+ * A plugin's action that does a flow's step: a button opening the plugin's screen (a dialog, or its page); the
+ * plugin's API marks the step done when the work is. Renders nothing when the caller can't do it there.
+ */
+export interface PluginStepAction {
+  /** The action, as steps name it: `<plugin>.<action>`. */
+  id: string;
+  render: (ctx: StepActionContext) => ReactNode;
 }
 
 /** What a card on a customer's overview gets. */

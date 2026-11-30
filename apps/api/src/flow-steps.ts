@@ -47,7 +47,8 @@ export const FLOW_CATALOGUE: WorkflowKindCatalogue = {
   blocks: {
     // A review may ask fields as well (an amount to enter while approving): whoever approves fills them.
     review: { label: 'Review', action: 'flow.reviewed', returnAction: 'flow.returned', assignees: ASSIGNEES, actionKey: 'flow.workflow.approve', decides: true, fieldsOptional: true },
-    task: { label: 'Task', action: 'flow.done', returnAction: 'flow.returned', assignees: WITH_ABOUT, actionKey: 'flow.workflow.done' },
+    // A task may name a module's action that does it (e.g. billing's `billing.send`): the module marks it done.
+    task: { label: 'Task', action: 'flow.done', returnAction: 'flow.returned', assignees: WITH_ABOUT, actionKey: 'flow.workflow.done', stepAction: true },
     // Sent by the system the moment the workflow gets there (its own step, nobody acts on it): to the step's assignees.
     mail: { label: 'E-mail', action: 'flow.mail', assignees: [...WITH_ABOUT, 'requester'], automatic: true, message: true, doneKey: 'approvals.event.sent' },
     form: { label: 'Form', action: 'flow.done', returnAction: 'flow.returned', assignees: WITH_ABOUT, actionKey: 'flow.workflow.submitForm', fields: true },

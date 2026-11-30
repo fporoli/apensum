@@ -6,7 +6,8 @@ import { DICTIONARIES, type Locale } from './dictionaries';
 import { CORE_WORKFLOW_KINDS } from './coreWorkflowKinds';
 import { registerProjectActions } from './ProjectActions';
 import { registerCustomerCards } from './CustomerCards';
-import type { PluginCustomerCard, PluginDocumentCategory, PluginTeamView, PluginNavGroup, PluginPage, PluginProjectAction, PluginProjectDialog, PluginPublicRoute, PluginSettingsSection, PluginWorkflowKind, WebPlugin } from './plugin';
+import { registerStepActions } from './StepActions';
+import type { PluginCustomerCard, PluginDocumentCategory, PluginTeamView, PluginNavGroup, PluginPage, PluginProjectAction, PluginProjectDialog, PluginPublicRoute, PluginSettingsSection, PluginStepAction, PluginWorkflowKind, WebPlugin } from './plugin';
 
 /**
  * The web parts of the installed plugins (plugins/<id>, found by vite.config.ts at build time) and
@@ -23,6 +24,7 @@ export function webPluginNames(plugin: WebPlugin): PluginName[] {
     ...(plugin.teamViews ?? []).map((v) => ({ kind: 'team view', name: v.kind })),
     ...(plugin.reports ?? []).map((r) => ({ kind: 'report', name: r.definition.id })),
     ...(plugin.workflowKinds ?? []).map((k) => ({ kind: 'workflow record field', name: k.recordField })),
+    ...(plugin.stepActions ?? []).map((a) => ({ kind: 'step action', name: a.id })),
   ];
 }
 
@@ -59,6 +61,8 @@ export const PLUGIN_PROJECT_ACTIONS: readonly PluginProjectAction[] = WEB_PLUGIN
 registerProjectActions(PLUGIN_PROJECT_ACTIONS);
 export const PLUGIN_CUSTOMER_CARDS: readonly PluginCustomerCard[] = WEB_PLUGINS.flatMap((p) => p.customerCards ?? []);
 registerCustomerCards(PLUGIN_CUSTOMER_CARDS);
+export const PLUGIN_STEP_ACTIONS: readonly PluginStepAction[] = WEB_PLUGINS.flatMap((p) => p.stepActions ?? []);
+registerStepActions(PLUGIN_STEP_ACTIONS);
 export const PLUGIN_PUBLIC_ROUTES: readonly PluginPublicRoute[] = WEB_PLUGINS.flatMap((p) => p.publicRoutes ?? []);
 /**
  * The flow kinds the Flows page shows with their own record, label and review dialog: the core's that work like a

@@ -36,6 +36,7 @@ import { formatLocaleNumber } from './localeFormat';
 import { EmptyState, PageHeader } from './components';
 import { AddIcon, CheckCircleIcon, ChevronLeftIcon, ChevronRightIcon, EditIcon, LockIcon, MailIcon, PublicIcon, RestartAltIcon, ScheduleIcon, SendIcon, InboxIcon, ArchiveIcon } from './icons';
 import { stepProgress, type StepState } from './flowSteps';
+import { StepAction, hasStepAction } from './StepActions';
 import { cleanDueDate, cleanFlowLink, flowTypeConfidential, flowTypeLabel, flowTypeOptions } from '@worktime3/shared/flows';
 import { FLOW_FORM, flowTypeForm } from '@worktime3/shared/fields';
 import { useFormTemplate, type FormTemplate } from './designMode';
@@ -141,6 +142,9 @@ interface FlowStepsInfo {
   /** The step writes an e-mail first (its dialog), and whether it went out. */
   compose?: boolean;
   composed?: boolean;
+  /** A module's action does the step (`billing.send`), with what the flow is about; for whoever does it. */
+  action?: string | null;
+  actionData?: Record<string, unknown> | null;
 }
 
 /** A step's name: its own in the reader's language, else (no name given) its blocks' names translated, else as stored. */
@@ -678,6 +682,10 @@ export default function FlowDetail({ orgId, userId, authHeaders, focusId, refres
           events={detail.messages.filter((m) => m.kind === 'event')}
           onResubmit={(note) => void post(`/${r.id}/resubmit`, { note })}
           onWithdraw={() => void post(`/${r.id}/withdraw`, {})}
+          stepAction={detail.workflow.action && hasStepAction(detail.workflow.action) ? (
+            <StepAction orgId={orgId} authHeaders={authHeaders} flowId={r.id} action={detail.workflow.action} data={detail.workflow.actionData ?? {}}
+              onDone={() => { void loadDetail(r.id); onChanged?.(); }} />
+          ) : null}
         />
       )}
 
@@ -1323,8 +1331,13 @@ function stepTotals(messages: Message[], locale: string): string[] {
   return [...sums.values()].filter((s) => s.count > 1).map((s) => `${s.label}: ${formatLocaleNumber(s.total, locale)}`);
 }
 
-function WorkflowPanel({ workflow, isRequester, busy, onDecide, onResubmit, onWithdraw, onTake, onCompose, totals, events }: {
+function WorkflowPanel({ workflow, isRequester, busy, onDecide, onResubmit, onWithdraw, onTake, onCompose, totals, events, stepAction }: {
   workflow: FlowStepsInfo;
+  /**
+   * The module's button that does the step (its action, e.g. Billing's "Rechnung ausstellen"): the step's main button,
+   * "Erledigt" then only a quiet way to close it by hand (the work done elsewhere).
+   */
+  stepAction?: ReactNode;
   /** Takes the step over (or gives it back, `release`). */
   onTake: (release: boolean) => void;
   /** Opens the step's e-mail. */
@@ -1402,6 +1415,7 @@ function WorkflowPanel({ workflow, isRequester, busy, onDecide, onResubmit, onWi
         </Box>
       )}
       {workflow.canDecide && !workflow.takeOver && workflow.compose && !workflow.composed && <Typography variant="caption" color="text.secondary">{t('flow.workflow.mailFirst')}</Typography>}
+      {workflow.canDecide && !workflow.takeOver && stepAction && <Typography variant="caption" color="text.secondary">{t('flow.workflow.actionHint')}</Typography>}
       {workflow.canDecide && !workflow.takeOver && workflow.fields?.length ? <StepFieldsForm fields={workflow.fields} values={values} onChange={setValues} disabled={busy} privateAnswers={workflow.privateAnswers} /> : null}
       {((workflow.canDecide && !workflow.takeOver) || (isRequester && (workflow.returned || workflow.status === 'pending'))) && (
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -1411,9 +1425,10 @@ function WorkflowPanel({ workflow, isRequester, busy, onDecide, onResubmit, onWi
           {workflow.canDecide && !workflow.takeOver && workflow.compose && (
             <Button size="small" variant={workflow.composed ? 'outlined' : 'contained'} startIcon={<MailIcon />} disabled={busy} onClick={onCompose}>{t('flow.workflow.compose')}</Button>
           )}
+          {workflow.canDecide && !workflow.takeOver && stepAction}
           {workflow.canDecide && !workflow.takeOver && (
             <>
-              <Button size="small" variant="contained" disabled={busy || (!!workflow.compose && !workflow.composed)} onClick={() => { void onDecide('approve', note, values).then((ok) => { if (ok) { setNote(''); setValues({}); } }); }}>
+              <Button size="small" variant={stepAction ? 'text' : 'contained'} disabled={busy || (!!workflow.compose && !workflow.composed)} onClick={() => { void onDecide('approve', note, values).then((ok) => { if (ok) { setNote(''); setValues({}); } }); }}>
                 {t(workflow.actionKey ?? 'flow.workflow.approve')}
               </Button>
               {workflow.returns && (

@@ -363,6 +363,34 @@ export class FlowsService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
+   * A module did the work of a step that names its action (WorkflowStepConfig.action, e.g. billing's invoice sent):
+   * on the organization's open flows whose data hold `match` (the trigger's data, e.g. `{ subprojectId }`), the
+   * pending step is done by `userId` while its action is one of `actions`, the next one too (sending an invoice the
+   * lead never handed over does the lead's step as well). The module authorized `userId` for the work. Returns how
+   * many steps it did.
+   */
+  async completeAction(db: Db, orgId: string, input: { actions: readonly string[]; match: Record<string, string>; userId: string }): Promise<number> {
+    if (!this.workflows || !input.actions.length || !Object.keys(input.match).length) return 0;
+    const flows = (await db.execute(sql`SELECT id FROM flows WHERE organization_id = ${orgId}::uuid AND status <> 'resolved' AND archived_at IS NULL
+      AND target_kind = 'workflow' AND task_data @> ${JSON.stringify(input.match)}::jsonb`)).rows as { id: string }[];
+    let done = 0;
+    for (const f of flows) {
+      // At most as many steps as a flow has (each round does one or stops).
+      for (let round = 0; round < 20; round++) {
+        const [w] = (await db.execute(sql`SELECT w.step, COALESCE(w.steps, d.steps) AS steps FROM workflows w
+          JOIN workflow_definitions d ON d.workflow_def_id = w.workflow_def_id
+          WHERE w.source_table = 'flows' AND w.source_table_uuid = ${f.id}::uuid AND w.step_status = 'pending'
+          ORDER BY w.workflow_started DESC NULLS LAST LIMIT 1`)).rows as { step: string; steps: { key: string; action?: string }[] | null }[];
+        const action = w && Array.isArray(w.steps) ? w.steps.find((s) => s.key === w.step)?.action : undefined;
+        if (!action || !input.actions.includes(action)) break;
+        if (!(await this.workflows.completeStep(db, 'flows', f.id, w.step, input.userId))) break;
+        done++;
+      }
+    }
+    return done;
+  }
+
+  /**
    * Resolves the open tasks of `source` whose key is not in `keep` (what they were about is gone, e.g.
    * an absence shortened), only those due on or after `dueFrom` (past ones stay for the handlers).
    * Returns how many it resolved.

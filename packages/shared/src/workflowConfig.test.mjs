@@ -280,3 +280,22 @@ test('working days count Monday to Friday after the start day, today included', 
   assert.equal(workingDaysSince('2026-11-23', '2026-11-27'), 4); // Monday to Friday
   assert.equal(workingDaysSince('2026-11-27', '2026-12-04'), 5);
 });
+
+test("a step names a module's action only with a block that offers one, as <module>.<action>", () => {
+  const kind = { ...KIND, blocks: { ...KIND.blocks, task: { label: 'Task', action: 'flow.done', returnAction: 'flow.returned', stepAction: true, assignees: ['manager', 'permission:nav.billing'] } } };
+  const steps = (action, block = 'task') => ({ version: 1, steps: [
+    { key: 'manager', do: ['review'], assignTo: 'manager' },
+    { key: 'send', do: [block], assignTo: 'permission:nav.billing', action },
+  ] });
+  const ok = validateWorkflowConfig(kind, steps('billing.send'));
+  assert.deepEqual(codes(ok), []);
+  assert.equal(ok.value.steps[1].action, 'billing.send');
+  assert.equal(compileWorkflow(kind, ok.value)[1].action, 'billing.send');
+  assert.equal(compileWorkflow(kind, validateWorkflowConfig(kind, steps(undefined)).value)[1].action, undefined);
+  assert.deepEqual(codes(validateWorkflowConfig(kind, steps('billing'))), ['steps[1].action invalid-action']);
+  assert.deepEqual(codes(validateWorkflowConfig(kind, steps('Billing.send'))), ['steps[1].action invalid-action']);
+  assert.deepEqual(codes(validateWorkflowConfig(kind, steps(7))), ['steps[1].action invalid-action']);
+  const onReview = steps('billing.send', 'review');
+  onReview.steps[1].assignTo = 'manager';
+  assert.deepEqual(codes(validateWorkflowConfig(kind, onReview)), ['steps[1].action action-not-allowed']);
+});

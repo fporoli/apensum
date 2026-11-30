@@ -213,10 +213,12 @@ export class FlowsController {
   private async workflowOf(db: Db, r: FlowRecord, callerId: string) {
     if (r.target_kind !== 'workflow') return null;
     const [w] = (await db.execute(sql`
-      SELECT w.workflow_id AS id, w.step, w.step_status AS status, COALESCE(w.steps, d.steps) AS steps, w.assigned_to_user_id AS assignees, w.workflow_data AS data
+      SELECT w.workflow_id AS id, w.step, w.step_status AS status, COALESCE(w.steps, d.steps) AS steps, w.assigned_to_user_id AS assignees, w.workflow_data AS data,
+        f.task_data
       FROM workflows w JOIN workflow_definitions d ON d.workflow_def_id = w.workflow_def_id
+      JOIN flows f ON f.id = w.source_table_uuid
       WHERE w.source_table = 'flows' AND w.source_table_uuid = ${r.id}::uuid
-      ORDER BY w.workflow_started DESC NULLS LAST LIMIT 1`)).rows as { id: string; step: string; status: string; steps: WorkflowStepDefinition[]; assignees: string[] | null; data: unknown }[];
+      ORDER BY w.workflow_started DESC NULLS LAST LIMIT 1`)).rows as { id: string; step: string; status: string; steps: WorkflowStepDefinition[]; assignees: string[] | null; data: unknown; task_data: Record<string, unknown> | null }[];
     if (!w) return null;
     const steps = (Array.isArray(w.steps) ? w.steps : []).map((s) => ({ key: s.key, label: s.label, labels: s.labels ?? null, blocks: s.blocks ?? null }));
     const current = (Array.isArray(w.steps) ? w.steps : []).find((s) => s.key === w.step);
@@ -241,6 +243,10 @@ export class FlowsController {
       // Several people got the step: one of them takes it over before acting; who took it may give it back.
       takeOver: w.status === 'pending' && !!current?.takeOver && assignees.length > 1 && assignees.includes(callerId),
       takenByMe: w.status === 'pending' && !!current?.takeOver && takenOf(w.data, w.step)?.by === callerId,
+      // A module's action does the step (its button opens the module's screen, the module marks it done): for whoever
+      // does it, with what the flow is about (the trigger's data: e.g. billing's customer, project and subproject).
+      action: w.status === 'pending' && assignees.includes(callerId) ? current?.action ?? null : null,
+      actionData: w.status === 'pending' && assignees.includes(callerId) && current?.action ? w.task_data ?? {} : null,
       // The step writes an e-mail (its dialog) before it can be done; whether it went out.
       compose: w.status === 'pending' && !!current?.compose,
       composed: composeSent(w.data, w.step),

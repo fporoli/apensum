@@ -35,6 +35,8 @@ export function codeFromName(name: string): string {
 }
 export const MAX_WORKFLOW_STEPS = 8;
 const KEY = /^[a-z0-9_]{1,30}$/;
+/** A step's module action: `<module>.<action>` (WorkflowStepConfig.action). */
+export const STEP_ACTION = /^[a-z][a-z0-9]*(\.[a-zA-Z0-9]+)+$/;
 const LANGS = ['de', 'fr', 'it', 'en'] as const;
 
 /**
@@ -97,6 +99,12 @@ export interface WorkflowStepConfig {
    * it). Later than the reminder; not on a step every assignee does on their own.
    */
   escalateDays?: number;
+  /**
+   * A module's action that does the step (only with a block that has `stepAction`): `<module>.<action>`, e.g.
+   * `billing.send`. Its button opens the module's screen and the step is done when the module says so; an action no
+   * installed module offers leaves the step as it is (done by hand).
+   */
+  action?: string;
 }
 
 /** The most working days a reminder or an escalation waits. */
@@ -168,6 +176,11 @@ export interface WorkflowBlock {
   message?: boolean;
   /** A person writes an e-mail from the step's template (`message`) to `mailTo`, then marks the step done. */
   compose?: boolean;
+  /**
+   * The step may name a module's action (`WorkflowStepConfig.action`, e.g. `billing.send`): its button opens the
+   * module's screen (the web's `stepActions`) and the module marks the step done when the work is (FlowsService.completeAction).
+   */
+  stepAction?: boolean;
   /** English name, the step's label when the configuration gives none. */
   label: string;
 }
@@ -384,7 +397,7 @@ export function validateWorkflowConfig(kind: WorkflowKindCatalogue, raw: unknown
   steps.forEach((s, i) => {
     const at = `steps[${i}]`;
     if (!isObject(s)) { errors.push({ path: at, code: 'not-an-object' }); return; }
-    for (const k of Object.keys(s)) if (!['key', 'do', 'assignTo', 'when', 'reject', 'label', 'each', 'fields', 'privateAnswers', 'message', 'mailTo', 'remindDays', 'escalateDays'].includes(k)) errors.push({ path: `${at}.${k}`, code: 'unknown-field' });
+    for (const k of Object.keys(s)) if (!['key', 'do', 'assignTo', 'when', 'reject', 'label', 'each', 'fields', 'privateAnswers', 'message', 'mailTo', 'remindDays', 'escalateDays', 'action'].includes(k)) errors.push({ path: `${at}.${k}`, code: 'unknown-field' });
     const key = typeof s.key === 'string' ? s.key : '';
     if (!KEY.test(key)) errors.push({ path: `${at}.key`, code: 'invalid-key' });
     else if (keys.has(key)) errors.push({ path: `${at}.key`, code: 'duplicate-key' });
@@ -456,6 +469,13 @@ export function validateWorkflowConfig(kind: WorkflowKindCatalogue, raw: unknown
       if (checked.errors.length) errors.push(...checked.errors);
       else fields = checked.fields;
     }
+    // A module's action: only with a block that offers one, as `<module>.<action>`.
+    let action: string | undefined;
+    if (s.action !== undefined) {
+      if (!blocks.length || !blocks.every((b: string) => kind.blocks[b]?.stepAction)) errors.push({ path: `${at}.action`, code: 'action-not-allowed' });
+      else if (typeof s.action !== 'string' || s.action.length > 60 || !STEP_ACTION.test(s.action)) errors.push({ path: `${at}.action`, code: 'invalid-action' });
+      else action = s.action;
+    }
     const privateAnswers = s.privateAnswers === true;
     if (s.privateAnswers !== undefined && typeof s.privateAnswers !== 'boolean') errors.push({ path: `${at}.privateAnswers`, code: 'invalid-private' });
     else if (privateAnswers && !asks) errors.push({ path: `${at}.privateAnswers`, code: 'private-not-allowed' });
@@ -474,6 +494,7 @@ export function validateWorkflowConfig(kind: WorkflowKindCatalogue, raw: unknown
       ...(mailTo ? { mailTo } : {}),
       ...(typeof s.remindDays === 'number' ? { remindDays: s.remindDays } : {}),
       ...(typeof s.escalateDays === 'number' ? { escalateDays: s.escalateDays } : {}),
+      ...(action ? { action } : {}),
     });
   });
   for (const [name, block] of Object.entries(kind.blocks)) if (block.required && !done.has(name)) errors.push({ path: 'steps', code: 'block-required' });
@@ -541,6 +562,8 @@ export interface CompiledWorkflowStep {
   /** Working days until its assignees are reminded, and until it goes to their managers as well. */
   remindDays?: number;
   escalateDays?: number;
+  /** The module's action that does it (`WorkflowStepConfig.action`). */
+  action?: string;
   source?: string;
   source_name?: string;
 }
@@ -577,6 +600,7 @@ export function compileWorkflow(kind: WorkflowKindCatalogue, config: WorkflowCon
       ...(kind.takeOver && !s.each && !blocks.some((b) => b.automatic) && ['department', 'team', 'permission'].includes(assigneeKind(s.assignTo) ?? '') ? { takeOver: true } : {}),
       ...(s.remindDays ? { remindDays: s.remindDays } : {}),
       ...(s.escalateDays ? { escalateDays: s.escalateDays } : {}),
+      ...(s.action ? { action: s.action } : {}),
       ...(kind.source ? { source: kind.source } : {}),
       ...(kind.source_name ? { source_name: kind.source_name } : {}),
     };
