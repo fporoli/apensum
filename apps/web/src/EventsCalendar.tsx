@@ -4,9 +4,9 @@ import type { EventAnswer } from '@worktime3/shared/events';
 import { Button } from './Button';
 import { useI18n } from './i18n';
 import { swissLocale } from './localeFormat';
-import { ChevronLeftIcon, ChevronRightIcon } from './icons';
+import { ChevronLeftIcon, ChevronRightIcon, ScheduleIcon } from './icons';
 import { kindKeyOf, useOrgKind } from './orgKind';
-import type { EventRow } from './Events';
+import type { CalendarItem, EventRow } from './Events';
 import { matchesFilter, monthGrid, addMonths, type CalendarFilter } from './eventsCalendarGrid';
 
 export { monthGrid, type CalendarFilter };
@@ -23,8 +23,8 @@ const COLOR: Record<EventAnswer, string> = { yes: 'success.main', maybe: 'warnin
  * answer's colour), today marked. Shown for teams or people picked in the filter (people only for whoever sets
  * dates, with each one's answer as a dot). A date opens its card; whoever may set dates starts one on an empty day.
  */
-export function EventsCalendar({ month, onMonth, events, teams, members, filter, onFilter, canCreate, onOpen, onNew }: {
-  month: string; onMonth: (m: string) => void; events: EventRow[];
+export function EventsCalendar({ month, onMonth, events, items = [], teams, members, filter, onFilter, canCreate, onOpen, onNew }: {
+  month: string; onMonth: (m: string) => void; events: EventRow[]; items?: CalendarItem[];
   teams: { id: string; name: string }[]; members: { id: string; name: string }[];
   filter: CalendarFilter; onFilter: (f: CalendarFilter) => void;
   canCreate: boolean; onOpen: (e: EventRow) => void; onNew: (day: string) => void;
@@ -46,6 +46,13 @@ export function EventsCalendar({ month, onMonth, events, teams, members, filter,
     for (const e of events.filter((x) => matchesFilter(x, filter))) out.set(dayOf(e.startsAt), [...(out.get(dayOf(e.startsAt)) ?? []), e]);
     return out;
   }, [events, filter]);
+  // The modules' entries (e.g. published shifts), by day; the server gave those of the people picked (else the caller's).
+  const itemsByDay = useMemo(() => {
+    const out = new Map<string, CalendarItem[]>();
+    for (const x of items) out.set(dayOf(x.startsAt), [...(out.get(dayOf(x.startsAt)) ?? []), x]);
+    return out;
+  }, [items]);
+  const nameOf = useMemo(() => new Map(members.map((m) => [m.id, m.name])), [members]);
 
   const weekdays = days.slice(0, 7).map((d) => new Date(`${d}T12:00:00Z`).toLocaleDateString(loc, { weekday: 'short', timeZone: 'UTC' }));
   const time = (iso: string) => new Date(iso).toLocaleTimeString(loc, { timeZone: 'Europe/Zurich', hour: '2-digit', minute: '2-digit' });
@@ -85,6 +92,24 @@ export function EventsCalendar({ month, onMonth, events, teams, members, filter,
                 color: d === today ? 'primary.contrastText' : inMonth ? 'text.primary' : 'text.disabled', bgcolor: d === today ? 'primary.main' : 'transparent' }}>
                 {Number(d.slice(8))}
               </Box>
+              {(itemsByDay.get(d) ?? []).map((x) => {
+                const who = people.length > 1 ? nameOf.get(x.userId) : undefined;
+                const label = `${x.allDay ? '' : `${time(x.startsAt)}${x.endsAt ? `–${time(x.endsAt)}` : ''} `}${x.title}${who ? ` · ${who}` : ''}`;
+                return (
+                  <Box key={x.id} role="link" tabIndex={0} title={label}
+                    onClick={(ev) => { ev.stopPropagation(); window.location.hash = x.hash; }}
+                    onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.stopPropagation(); window.location.hash = x.hash; } }}
+                    sx={{
+                      display: 'flex', alignItems: 'center', gap: 0.5, px: 0.5, py: 0.125, borderRadius: 1, cursor: 'pointer', fontSize: 12, lineHeight: 1.4,
+                      bgcolor: x.color ? `${x.color}40` : 'action.selected', borderLeft: 3, borderColor: x.color ?? 'grey.500', color: 'text.primary',
+                      overflow: 'hidden', whiteSpace: 'nowrap', '&:hover': { filter: 'brightness(0.95)' },
+                    }}>
+                    <ScheduleIcon sx={{ fontSize: 12, color: 'text.secondary', flexShrink: 0 }} />
+                    {!x.allDay && <Box component="span" sx={{ color: 'text.secondary', flexShrink: 0 }}>{time(x.startsAt)}</Box>}
+                    <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 }}>{x.title}{who ? ` · ${who}` : ''}</Box>
+                  </Box>
+                );
+              })}
               {list.map((e) => {
                 const answer = people.length === 1 ? e.invitees?.find((p) => p.userId === people[0].id)?.answer ?? null : e.invited ? e.myAnswer : null;
                 return (

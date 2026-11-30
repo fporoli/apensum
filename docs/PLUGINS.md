@@ -236,6 +236,12 @@ Days the plugin leaves out keep the schedule.\
 The core's work-time model reads it (`WorkTimeModelService.model`, `WorkTimeModel.planned`, `dayTargets`), so balances, timesheets, reports and the day view all follow; a plugin that fails is logged and left out.\
 Split a shift that passes midnight across both days, as attendance is.
 
+## Calendar
+
+`calendarItems(db, { orgId, callerId, userIds, from, to })` in `defineApiPlugin` adds a module's entries to the Termine calendar (`calendar-items.ts`; e.g. the roster's published shifts): those of `userIds` (the caller, or the people picked in the calendar's filter) from `from` to `to` (local days), only what the caller may see by the module's own permission object.\
+Each entry has an id, whose it is, title, start and end (or all day), a colour and the `hash` of the page a click opens; the core asks only while the module is on, prefixes the ids with it and leaves out a source that fails (logged).\
+`CalendarMailService` (plugin contract) sends one person a calendar mail from the organization's mailbox (`mailbox`, `send`: iTIP REQUEST or CANCEL, the module's texts in the person's language, `true` when it went out); the UID is `<module>-<uid>@apensum.ch`, so the inbox never takes an answer to it for a Termin's, and the module keeps what it sent (the roster's `calendar_mails`).
+
 ## Approvals (Workflow page)
 
 An approval a plugin owns is a workflow like the core's (`WorkflowsService`: `ensureDefinition`, `start`,

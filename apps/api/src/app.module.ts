@@ -37,6 +37,7 @@ import { FlowsController } from './flows.controller';
 import { NewsController } from './news.controller';
 import { EventsController } from './events.controller';
 import { EventMailService } from './event-mail.service';
+import { CalendarMailService } from './calendar-mail.service';
 import { EventInboxService } from './event-inbox.service';
 import { PublicNewsController } from './public-news.controller';
 import { DocumentsController } from './documents.controller';
@@ -225,6 +226,7 @@ const plugins = loadApiPlugins();
     SupportService,
     LicenseRemindersService,
     EventMailService,
+    CalendarMailService,
     EventInboxService,
     BasicDataService,
     FieldsService,

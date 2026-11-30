@@ -10,6 +10,7 @@ import { VersionsService } from './versions.service';
 import { clock } from './clock';
 import { EventMailService, type Invitee } from './event-mail.service';
 import { eventsMailbox } from './ical';
+import { calendarItemsOf } from './calendar-items';
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -120,9 +121,12 @@ export class EventsController {
 
   /** The dates from `from` to `to` (local days; default: from today, three months) the caller is for or may edit. */
   @Get()
-  async list(@Param('orgId') orgId: string, @Query('from') from: string | undefined, @Query('to') to: string | undefined, @Req() req: AuthenticatedRequest) {
+  async list(
+    @Param('orgId') orgId: string, @Query('from') from: string | undefined, @Query('to') to: string | undefined, @Req() req: AuthenticatedRequest,
+    @Query('calendar') calendar?: string, @Query('people') people?: string,
+  ) {
     const a = await this.caller(req, orgId);
-    if (!a || !a.r.see) return { ok: true, events: [], teams: [], canCreate: false };
+    if (!a || !a.r.see) return { ok: true, events: [], teams: [], canCreate: false, items: [] };
     const today = clock.now().toISOString().slice(0, 10);
     const first = from && DATE.test(from) ? from : today;
     const last = to && DATE.test(to) ? to : new Date(Date.parse(`${first}T12:00:00Z`) + 92 * 86_400_000).toISOString().slice(0, 10);
@@ -194,7 +198,11 @@ export class EventsController {
     }
     // The mailbox invitations come from and answers go to (for whoever sets dates).
     const [org] = canCreate ? (await a.db.execute(sql`SELECT slug::text AS slug FROM organizations WHERE id = ${orgId}::uuid`)).rows as { slug: string }[] : [];
-    return { ok: true, events, teams: teams.filter((t) => a.r.all || a.r.ownTeams.has(t.id)), canCreate, members, mailbox: org ? eventsMailbox(org.slug) : null,
+    // The calendar: the modules' entries (e.g. published shifts) of the caller, or of the people picked in its filter
+    // (each module shows only what the caller may see of them).
+    const picked = (people ?? '').split(',').filter((id) => UUID.test(id)).slice(0, 50);
+    const items = calendar === '1' ? await calendarItemsOf(a.db, { orgId, callerId: a.callerId, userIds: picked.length ? picked : [a.callerId], from: first, to: last }) : [];
+    return { ok: true, events, items, teams: teams.filter((t) => a.r.all || a.r.ownTeams.has(t.id)), canCreate, members, mailbox: org ? eventsMailbox(org.slug) : null,
       seeAll: a.seeAll, canConfigure: await can(a.db, orgId, a.callerId, 'nav.orgSettings', 'edit') };
   }
 

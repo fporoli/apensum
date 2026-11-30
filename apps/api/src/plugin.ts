@@ -22,6 +22,7 @@ import type { PersonalDocumentSource } from './documents.service';
 import type { SourceOrgResolver, SourceRecordLoader, WorkflowActionContext, WorkflowKind } from './workflows.service';
 import type { AssistantTool } from './assistant-tools';
 import type { PlannedMinutesSource } from './work-time-model.service';
+import type { CalendarItemSource } from './calendar-items';
 import type { TriggerSource } from './triggers';
 import type { BillableSource } from './billables.service';
 import type { VaultObjectSource } from './vault.service';
@@ -87,6 +88,11 @@ export interface ApiPlugin {
    * Only for days the plan decides: a day left out keeps the schedule. WorkTimeModelService.model reads it.
    */
   plannedMinutes?: PlannedMinutesSource;
+  /**
+   * Its entries in the Termine calendar (e.g. the roster's published shifts), of the caller or of the people picked in
+   * the calendar's filter, only those the caller may see; asked while the plugin's module is on (docs/PLUGINS.md "Calendar").
+   */
+  calendarItems?: CalendarItemSource;
   /** Approvals: workflow actions, source tables and manager routing. */
   workflows?: ApiPluginWorkflows;
   /**
@@ -149,6 +155,9 @@ export type { ApiTeamView } from './team-overview.controller';
 // Import/Export
 export type { ApiPayrollItem } from './import-export.service';
 export type { PlannedMinutesSource } from './work-time-model.service';
+// The Termine calendar: a module's entries in it (ApiPlugin.calendarItems), and calendar mails (iTIP) to a person.
+export type { CalendarItem, CalendarItemSource } from './calendar-items';
+export { CalendarMailService, type CalendarMailEvent } from './calendar-mail.service';
 
 // Reports
 export type { ApiReport, ReportRowsContext } from './report-sources';

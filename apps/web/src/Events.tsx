@@ -42,8 +42,15 @@ export interface EventRow {
   invitees?: { userId: string; answer: EventAnswer | null }[];
 }
 
+/** A module's entry in the calendar (e.g. a published shift): shown on its day, a click opens the module's page. */
+export interface CalendarItem {
+  id: string; source: string; userId: string; title: string; startsAt: string; endsAt: string | null; allDay: boolean; color: string | null; hash: string;
+}
+
 interface EventsAnswer {
-  events: EventRow[]; teams: { id: string; name: string }[]; canCreate: boolean; mailbox?: string | null;
+  events: EventRow[];
+  /** The calendar's entries of modules (asked with `calendar=1`): the caller's, or those of the people picked. */
+  items?: CalendarItem[]; teams: { id: string; name: string }[]; canCreate: boolean; mailbox?: string | null;
   /** The people whoever sets dates may filter the calendar by. */
   members?: { id: string; name: string }[];
   /** Everyone sees every date and who comes (the organization's setting), and whether the caller may change it. */
@@ -94,7 +101,8 @@ export default function Events({ orgId, authHeaders }: { orgId: string; authHead
   const grid = monthGrid(month);
   const from = view === 'calendar' ? grid[0] : past ? dayFromToday(-92) : dayFromToday(0);
   const to = view === 'calendar' ? grid[grid.length - 1] : past ? dayFromToday(-1) : dayFromToday(122);
-  const api = useApi<EventsAnswer>(`${API}/organizations/${orgId}/events?from=${from}&to=${to}`, authHeaders);
+  const calendarQuery = view === 'calendar' ? `&calendar=1${filter.userIds.length ? `&people=${filter.userIds.join(',')}` : ''}` : '';
+  const api = useApi<EventsAnswer>(`${API}/organizations/${orgId}/events?from=${from}&to=${to}${calendarQuery}`, authHeaders);
   const [editing, setEditing] = useState<EventRow | 'new' | null>(null);
   const [newDay, setNewDay] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -210,7 +218,7 @@ export default function Events({ orgId, authHeaders }: { orgId: string; authHead
       {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
       {api.loading && <LinearProgress />}
       {view === 'calendar' && (
-        <EventsCalendar month={month} onMonth={setMonth} events={events} filter={filter} onFilter={setFilter}
+        <EventsCalendar month={month} onMonth={setMonth} events={events} items={api.data?.items ?? []} filter={filter} onFilter={setFilter}
           teams={teamsSeen} members={api.data?.members ?? []} canCreate={!!api.data?.canCreate}
           onOpen={(e) => setOpenId(e.id)} onNew={(day) => { setNewDay(day); setEditing('new'); }} />
       )}
