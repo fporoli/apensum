@@ -44,6 +44,19 @@ function recipients(mail: ParsedMail): string[] {
   return [...list(mail.to), ...list(mail.cc), ...header('delivered-to'), ...header('x-original-to')].filter(Boolean);
 }
 
+/** Whether any of a mail's addresses is this instance's mailbox (`+<instance>_` in it, e.g. info+prod_acme@…). */
+export function forInstance(addresses: readonly string[], tag = `+${instanceTag()}_`): boolean {
+  return addresses.some((a) => a.toLowerCase().includes(tag));
+}
+
+/** An address without its plus tag (fporoli+club@gmail.com -> fporoli@gmail.com), as a mail calendar may answer from it. */
+export function withoutPlusTag(address: string): string {
+  return address.trim().toLowerCase().replace(/\+[^@]*@/, '@');
+}
+
+/** How far back the mailbox is read for answers (the IMAP server's own search can't find a part of an address). */
+const LOOKBACK_DAYS = 30;
+
 /** The calendar parts of a mail (an attachment or an alternative of type text/calendar). */
 function calendars(mail: ParsedMail): string[] {
   return mail.attachments.filter((a) => /^(text|application)\/(calendar|ics)/i.test(a.contentType) || /\.ics$/i.test(a.filename ?? '')).map((a) => a.content.toString('utf8'));
@@ -115,7 +128,18 @@ export class EventInboxService implements OnModuleInit, OnModuleDestroy {
     try {
       const lock = await client.getMailboxLock(s.folder);
       try {
-        const uids = (await client.search({ to: `+${instanceTag()}_` }, { uid: true })) || [];
+        // The server's TO search matches whole addresses only (Infomaniak: "+prod_" finds nothing), so the recent mails'
+        // addresses are read and this instance's picked here; the rest stays untouched.
+        const since = new Date(Date.now() - LOOKBACK_DAYS * 86_400_000); // real time: how far back the mailbox is read
+        const recent = (await client.search({ since }, { uid: true })) || [];
+        const uids: number[] = [];
+        if (recent.length) {
+          for await (const m of client.fetch(recent, { envelope: true, headers: ['delivered-to', 'x-original-to'] }, { uid: true })) {
+            const addresses = [...(m.envelope?.to ?? []), ...(m.envelope?.cc ?? [])].map((a) => a.address ?? '');
+            const headers = m.headers ? m.headers.toString() : '';
+            if (forInstance([...addresses, headers])) uids.push(m.uid);
+          }
+        }
         if (uids.length === 0) return 0;
         const done: number[] = [];
         for await (const msg of client.fetch(uids, { source: true }, { uid: true })) {
@@ -153,7 +177,7 @@ export class EventInboxService implements OnModuleInit, OnModuleDestroy {
     let saved = false;
     for (const r of replies) {
       // Only one's own answer: the calendar's attendee is the mail's sender.
-      if (!sender || r.attendee !== sender) continue;
+      if (!sender || withoutPlusTag(r.attendee) !== withoutPlusTag(sender)) continue;
       const answer = answerOf(r.partstat);
       if (!answer) continue;
       const id = idOfUid(r.uid);
@@ -175,12 +199,18 @@ export class EventInboxService implements OnModuleInit, OnModuleDestroy {
     return (await this.memberOf(db, slug, sender)) ? 'no-event' : 'unknown-sender';
   }
 
+  /**
+   * The organization's active member a mail comes from: by its address, else the one member whose address is the same
+   * apart from a plus tag (Gmail answers an invitation to fporoli+club@gmail.com from fporoli@gmail.com; both reach
+   * the same mailbox). Two members that differ only by their tags: neither (ambiguous).
+   */
   private async memberOf(db: Db, slug: string, email: string): Promise<{ orgId: string; userId: string } | null> {
-    const [row] = (await db.execute(sql`
-      SELECT o.id AS org_id, u.id AS user_id FROM organizations o
+    const rows = (await db.execute(sql`
+      SELECT o.id AS org_id, u.id AS user_id, lower(u.email::text) = ${email.toLowerCase()} AS exact FROM organizations o
       JOIN organization_memberships m ON m.organization_id = o.id AND m.status = 'active'
       JOIN users u ON u.id = m.user_id AND u.is_active AND u.status = 'active'
-      WHERE o.slug = ${slug} AND u.email = ${email}`)).rows as { org_id: string; user_id: string }[];
+      WHERE o.slug = ${slug} AND regexp_replace(lower(u.email::text), '[+][^@]*@', '@') = ${withoutPlusTag(email)}`)).rows as { org_id: string; user_id: string; exact: boolean }[];
+    const row = rows.find((r) => r.exact) ?? (rows.length === 1 ? rows[0] : undefined);
     return row ? { orgId: row.org_id, userId: row.user_id } : null;
   }
 

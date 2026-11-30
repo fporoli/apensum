@@ -17,3 +17,13 @@ test('an answer to a module that registered none is no item', async () => {
   const res = await answerCalendarItem(db, 'nosuch', { orgId: 'o', userId: 'u', answer: 'yes', reason: '', via: 'app', itemId: 'x' }, { notifications: {} as never });
   assert.deepEqual(res, { ok: false, error: 'unknown-item' });
 });
+
+test('the inbox picks this instance\'s mails by their addresses, and a sender by its address without a plus tag', async () => {
+  const { forInstance, withoutPlusTag } = await import('../../apps/api/src/event-inbox.service');
+  assert.equal(forInstance(['info+prod_fporoli-weinlokal@apensum.ch'], '+prod_'), true);
+  assert.equal(forInstance(['Delivered-To: info+prod_acme@apensum.ch'], '+prod_'), true);
+  assert.equal(forInstance(['info+termin@apensum.ch', 'info@apensum.ch'], '+prod_'), false);
+  assert.equal(forInstance(['info+demo_acme@apensum.ch'], '+prod_'), false);
+  assert.equal(withoutPlusTag(' FPoroli+Weinlokal@Gmail.com '), 'fporoli@gmail.com');
+  assert.equal(withoutPlusTag('ueli@acme.com'), 'ueli@acme.com');
+});
