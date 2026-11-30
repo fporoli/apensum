@@ -1393,28 +1393,31 @@ function WorkflowPanel({ workflow, isRequester, busy, onDecide, onResubmit, onWi
       {workflow.status === 'pending' && workflow.each && <Typography variant="caption" color="text.secondary">{t('flow.workflow.each')}</Typography>}
       {totals.length > 0 && <Typography variant="body2">{t('flow.workflow.totals', { totals: totals.join(' · ') })}</Typography>}
       {workflow.returned && <Alert severity="warning">{t(isRequester ? 'flow.workflow.returnedToYou' : 'flow.workflow.returned')}</Alert>}
-      {/* Several people got the step: one takes it over, then does it. A step that writes an e-mail: first the e-mail. */}
-      {workflow.canDecide && workflow.takeOver && <Typography variant="caption" color="text.secondary">{t('flow.workflow.takeFirst')}</Typography>}
-      {workflow.canDecide && !workflow.takeOver && workflow.compose && !workflow.composed && <Typography variant="caption" color="text.secondary">{t('flow.workflow.mailFirst')}</Typography>}
-      {workflow.canDecide && workflow.fields?.length ? <StepFieldsForm fields={workflow.fields} values={values} onChange={setValues} disabled={busy} privateAnswers={workflow.privateAnswers} /> : null}
-      {(workflow.canDecide || (isRequester && (workflow.returned || workflow.status === 'pending'))) && (
+      {/* Several people got the step: one takes it over (that button alone, as the Approvals card), then does it:
+          the note, its fields and its buttons come then. A step that writes an e-mail: first the e-mail. */}
+      {workflow.canDecide && workflow.takeOver && (
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
-          {(workflow.canDecide || workflow.returned) && (
+          <Typography variant="caption" color="text.secondary" sx={{ flex: 1, minWidth: 200 }}>{t('flow.workflow.takeFirst')}</Typography>
+          <Button size="small" variant="contained" disabled={busy} onClick={() => onTake(false)}>{t('flow.take')}</Button>
+        </Box>
+      )}
+      {workflow.canDecide && !workflow.takeOver && workflow.compose && !workflow.composed && <Typography variant="caption" color="text.secondary">{t('flow.workflow.mailFirst')}</Typography>}
+      {workflow.canDecide && !workflow.takeOver && workflow.fields?.length ? <StepFieldsForm fields={workflow.fields} values={values} onChange={setValues} disabled={busy} privateAnswers={workflow.privateAnswers} /> : null}
+      {((workflow.canDecide && !workflow.takeOver) || (isRequester && (workflow.returned || workflow.status === 'pending'))) && (
+        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
+          {((workflow.canDecide && !workflow.takeOver) || workflow.returned) && (
             <TextField size="small" label={t('flow.workflow.note')} value={note} onChange={(e) => setNote(e.target.value)} sx={{ flex: 1, minWidth: 200 }} />
-          )}
-          {workflow.canDecide && workflow.takeOver && (
-            <Button size="small" variant="contained" disabled={busy} onClick={() => onTake(false)}>{t('flow.take')}</Button>
           )}
           {workflow.canDecide && !workflow.takeOver && workflow.compose && (
             <Button size="small" variant={workflow.composed ? 'outlined' : 'contained'} startIcon={<MailIcon />} disabled={busy} onClick={onCompose}>{t('flow.workflow.compose')}</Button>
           )}
-          {workflow.canDecide && (
+          {workflow.canDecide && !workflow.takeOver && (
             <>
-              <Button size="small" variant="contained" disabled={busy || !!workflow.takeOver || (!!workflow.compose && !workflow.composed)} onClick={() => { void onDecide('approve', note, values).then((ok) => { if (ok) { setNote(''); setValues({}); } }); }}>
+              <Button size="small" variant="contained" disabled={busy || (!!workflow.compose && !workflow.composed)} onClick={() => { void onDecide('approve', note, values).then((ok) => { if (ok) { setNote(''); setValues({}); } }); }}>
                 {t(workflow.actionKey ?? 'flow.workflow.approve')}
               </Button>
               {workflow.returns && (
-                <Button size="small" color="error" disabled={busy || !!workflow.takeOver} onClick={() => { void onDecide('reject', note).then((ok) => { if (ok) setNote(''); }); }}>{t('approvals.return')}</Button>
+                <Button size="small" color="error" disabled={busy} onClick={() => { void onDecide('reject', note).then((ok) => { if (ok) setNote(''); }); }}>{t('approvals.return')}</Button>
               )}
               {workflow.takenByMe && (
                 <Button size="small" disabled={busy} onClick={() => onTake(true)}>{t('flow.release')}</Button>
