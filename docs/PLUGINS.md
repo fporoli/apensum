@@ -448,7 +448,8 @@ are limited to the catalogue (`mergePermissionRows` in access.ts).
   new lines: `<id>=<owner>/<repo>[@<ref>]`, e.g. `hr=fporoli/apensum-hr`. The secret `PLUGINS_TOKEN`
   (a fine-grained token with read access to their contents) lets `.github/actions/private-plugins`
   clone them into `plugins/<id>`:
-  - `build-push` before building, so they are in the api, web, migrate and seed images;
+  - `build-push` before building, so they are in the api and web images and, when Azure image
+    generation is enabled, the migrate and seed images;
   - `vps` before staging, so their changelogs and seeds reach the server.
 
   CI (`ci.yml`) leaves them out: the core's CI tests the core and the bundled example plugin, and its logs
@@ -458,7 +459,7 @@ are limited to the catalogue (`mergePermissionRows` in access.ts).
   A customer rebuilding from source needs the supplied plugin source trees or authorized access to their
   private repositories; the public core checkout alone is not the complete product source.
 - An image that contains a private plugin contains its code, so its registry package must be
-  **private**. `build-push` refuses to build while one of those images can be pulled anonymously.
+  **private**. `build-push` refuses to publish while one of the images it is building can be pulled anonymously.
   Make the GHCR packages `api`, `web`, `migrate`, `seed` and `web-azure` private (package settings),
   then the VPS environments need `GHCR_USERNAME` (variable) and `GHCR_TOKEN` (secret, `read:packages`)
   to pull them; Azure has them already.

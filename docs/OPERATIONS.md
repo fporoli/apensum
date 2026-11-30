@@ -353,7 +353,9 @@ Images built before any tag exists show as untagged; host builds as local.
 
 The apps run as Container Apps in a plain Consumption environment (no custom VNet, which would add an always-on load balancer): `worktime3-auth` (Keycloak), `worktime3-api`, `worktime3-web`, plus the `worktime3-migrate` and `worktime3-seed` jobs.\
 Postgres is an Azure Database for PostgreSQL Flexible Server (Burstable B1ms, public endpoint open only to Azure services, TLS required, `citext`/`uuid-ossp` allowlisted via `azure.extensions`).\
-`build-push` publishes the extra `migrate`, `seed`, `dbtools` and `web-azure` images; `web-azure` has the API hostname baked in from the repo variable `AZURE_API_URL` (the single sign-on comes from the API).
+`build-push` publishes the Azure-only `migrate`, `seed`, `dbtools` and `web-azure` images; `web-azure` has the API hostname baked in from the repo variable `AZURE_API_URL` (the single sign-on comes from the API).\
+The repository variable `AZURE_GITHUB_GENERATION_ENABLED` defaults to enabled; set it to `no` to skip these images on normal pushes, while the VPS `api` and `web` images still build.\
+To build Azure images while that variable is `no`, manually dispatch `build-push` with `include_azure_images=true` and an `image_tag` you intend to deploy; this also republishes `api` and `web` under that tag.
 
 First deploy, from Git Bash with the Azure CLI logged into the target tenant:
 
@@ -361,6 +363,7 @@ First deploy, from Git Bash with the Azure CLI logged into the target tenant:
 cp infra/azure/env.example.azure.cfg infra/azure/.env.azure   # fill in
 bash infra/azure/provision.sh base     # network, Postgres, storage, environment; prints gh commands
 #   set the printed repo variables, then run build-push and wait for it
+#   if AZURE_GITHUB_GENERATION_ENABLED=no, dispatch build-push with include_azure_images=true
 bash infra/azure/provision.sh apps     # migrations, keycloak, api, web
 bash infra/azure/provision.sh seed     # optional demo data, fresh database only
 bash infra/azure/provision.sh github   # deploy identity; prints gh secret commands
