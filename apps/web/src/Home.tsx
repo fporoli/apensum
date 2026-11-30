@@ -1,3 +1,4 @@
+import { grantedScopes } from '@worktime3/shared/permissions';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   Alert,
@@ -113,7 +114,8 @@ export default function Home({
   const { t, locale } = useI18n();
   // What the organization has switched on and the person may see (a module off removes its permissions): the parts
   // of this page for work time, project time, absences, balances, the timesheet and flows show only then.
-  const sees = useCallback((object: string) => !permissions || [...permissions].some((id) => id.startsWith(`${object}:see:`)), [permissions]);
+  // `edit` grants count for `see` (grantedScopes).
+  const sees = useCallback((object: string) => !permissions || grantedScopes(permissions, object, 'see').size > 0, [permissions]);
 
   const quickActions = useMemo(() => {
     const list: { section: string; label: string; icon: ReactNode }[] = [
