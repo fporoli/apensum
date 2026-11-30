@@ -4,6 +4,7 @@ import type { Db } from './db.service';
 import { zonedDate, zonedTime } from './report-schedule';
 import { zoneFormatter } from './zone-format';
 import { isTimeNotRecorded } from './time-recording';
+import { modulesOf } from './modules-of';
 import { absences, employee_assignments, locations, org_holidays, organizations, users, work_schedules } from './db/schema';
 import {
   DEFAULT_FULL_TIME_WEEKLY_MINUTES,
@@ -328,6 +329,8 @@ export class WorkTimeModelService {
     const start = new Date(startTime);
     const end = new Date(endTime);
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return { ok: true };
+    // An organization that records no working time (module off, e.g. a club) has no attendance to keep within.
+    if ((await modulesOf(db, orgId)).workTime === false) return { ok: true };
     const timeZone = await this.timeZone(db, userId);
     const days = localDaysOf({ start, end }, timeZone);
     const from = days[0];

@@ -99,8 +99,8 @@ export const usersRelations = relations(users, ({many}) => ({
 	flows_requester_user_id: many(flows, {
 		relationName: "flows_requester_user_id_users_id"
 	}),
-	support_conversations: many(support_conversations),
 	events: many(events),
+	support_conversations: many(support_conversations),
 	ai_usages: many(ai_usage),
 	news_posts: many(news_posts),
 	assistant_prompts: many(assistant_prompts),
@@ -176,8 +176,8 @@ export const organizationsRelations = relations(organizations, ({one, many}) => 
 	report_runs: many(report_runs),
 	personnel_documents: many(personnel_documents),
 	flows: many(flows),
-	support_conversations: many(support_conversations),
 	events: many(events),
+	support_conversations: many(support_conversations),
 	ai_usages: many(ai_usage),
 	exchange_rates: many(exchange_rates),
 	news_posts: many(news_posts),

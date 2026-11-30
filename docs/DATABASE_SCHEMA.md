@@ -805,6 +805,7 @@ erDiagram
         boolean mail_invite "calendar invitation by e-mail"
         timestamptz original_start "RECURRENCE-ID"
         integer ical_sequence
+        boolean answers_public "invitees see who comes"
     }
     event_teams {
         uuid event_id PK,FK
@@ -823,7 +824,8 @@ Termine (145, module `events`, `events.controller.ts`): a date for everyone in t
 leads of its `event_teams`; a weekly series is its occurrences, one row each with the same `series_id` (changed, cancelled
 or deleted one at a time or from one on). `event_responses` is each invited person's yes / no / maybe with a reason.
 `mail_invite` (147) sends it as a calendar invitation; `original_start` names an occurrence in the calendars after it
-moved, `ical_sequence` counts the changes sent (`event-mail.service.ts`).
+moved, `ical_sequence` counts the changes sent (`event-mail.service.ts`). `answers_public` (148) lets those it is for
+see who comes (names and answers, not the reasons).
 
 ## Versioning (1 table)
 

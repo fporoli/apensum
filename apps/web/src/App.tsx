@@ -504,7 +504,11 @@ export default function App() {
         if (!cancelled) { setDemoPeople(d.people); setDemoName(d.name); }
         return;
       }
-      const d = await loadDemoAccounts();
+      // Elsewhere (dev, local, test): the demo accounts of the organization one is in, oneself first; the instance's
+      // list (the auto-login organization's) where it has none.
+      const own = currentOrgId ? (await loadDemoPeopleOf(currentOrgId, authHeaders)).people : [];
+      const me = session.email?.toLowerCase();
+      const d = own.length ? { people: [...own.filter((p) => p.user.toLowerCase() === me), ...own.filter((p) => p.user.toLowerCase() !== me)] } : await loadDemoAccounts();
       if (!cancelled) setDemoPeople(d.people);
     })();
     return () => {

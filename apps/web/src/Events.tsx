@@ -12,7 +12,8 @@ import { errorText } from './errorText';
 import { useI18n } from './i18n';
 import { swissLocale } from './localeFormat';
 import { PageHeader } from './components';
-import { AddIcon, BlockIcon, DeleteIcon, EditIcon, EventIcon, GroupIcon, HistoryIcon, PlaceIcon } from './icons';
+import { AddIcon, BlockIcon, CalendarMonthIcon, DeleteIcon, EditIcon, EventIcon, GroupIcon, HistoryIcon, PlaceIcon } from './icons';
+import { EventsCalendar, monthGrid, type CalendarFilter } from './EventsCalendar';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
@@ -28,6 +29,8 @@ export interface EventRow {
   askResponse: boolean;
   /** Sent as a calendar invitation by e-mail. */
   mailInvite: boolean;
+  /** Those it is for see who else comes. */
+  answersPublic: boolean;
   cancelled: boolean;
   teams: { id: string; name: string }[];
   myAnswer: EventAnswer | null;
@@ -35,9 +38,21 @@ export interface EventRow {
   invited: boolean;
   counts: { yes: number; no: number; maybe: number };
   editable: boolean;
+  /** Who it is for and what they answered (only on dates the caller may edit). */
+  invitees?: { userId: string; answer: EventAnswer | null }[];
 }
 
-interface EventsAnswer { events: EventRow[]; teams: { id: string; name: string }[]; canCreate: boolean; mailbox?: string | null }
+interface EventsAnswer {
+  events: EventRow[]; teams: { id: string; name: string }[]; canCreate: boolean; mailbox?: string | null;
+  /** The people whoever sets dates may filter the calendar by. */
+  members?: { id: string; name: string }[];
+  /** Everyone sees every date and who comes (the organization's setting), and whether the caller may change it. */
+  seeAll?: boolean;
+  canConfigure?: boolean;
+}
+
+type View = 'upcoming' | 'past' | 'calendar';
+const FILTER_KEY = 'events.calendarFilter';
 
 /** A local day (yyyy-mm-dd) `n` days from today, in Swiss time. */
 export function dayFromToday(n: number): string {
@@ -69,11 +84,20 @@ export function eventWhen(e: Pick<EventRow, 'startsAt' | 'endsAt' | 'allDay'>, l
  */
 export default function Events({ orgId, authHeaders }: { orgId: string; authHeaders: () => Promise<Record<string, string>> }) {
   const { t, locale } = useI18n();
-  const [past, setPast] = useState(false);
-  const from = past ? dayFromToday(-92) : dayFromToday(0);
-  const to = past ? dayFromToday(-1) : dayFromToday(122);
+  const [view, setView] = useState<View>(() => (sessionStorage.getItem('events.view') as View | null) ?? 'upcoming');
+  const past = view === 'past';
+  const [month, setMonth] = useState(() => dayFromToday(0).slice(0, 7));
+  const [filter, setFilterState] = useState<CalendarFilter>(() => {
+    try { return { teamIds: [], userIds: [], ...JSON.parse(sessionStorage.getItem(`${FILTER_KEY}.${orgId}`) ?? '{}') }; } catch { return { teamIds: [], userIds: [] }; }
+  });
+  const setFilter = (f: CalendarFilter) => { setFilterState(f); sessionStorage.setItem(`${FILTER_KEY}.${orgId}`, JSON.stringify(f)); };
+  const grid = monthGrid(month);
+  const from = view === 'calendar' ? grid[0] : past ? dayFromToday(-92) : dayFromToday(0);
+  const to = view === 'calendar' ? grid[grid.length - 1] : past ? dayFromToday(-1) : dayFromToday(122);
   const api = useApi<EventsAnswer>(`${API}/organizations/${orgId}/events?from=${from}&to=${to}`, authHeaders);
   const [editing, setEditing] = useState<EventRow | 'new' | null>(null);
+  const [newDay, setNewDay] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [answering, setAnswering] = useState<{ event: EventRow; answer: EventAnswer } | null>(null);
   const [responsesOf, setResponsesOf] = useState<EventRow | null>(null);
   const [removing, setRemoving] = useState<{ event: EventRow; action: 'cancel' | 'delete' } | null>(null);
@@ -81,6 +105,15 @@ export default function Events({ orgId, authHeaders }: { orgId: string; authHead
   const [busy, setBusy] = useState(false);
 
   const events = api.data?.events ?? [];
+  const opened = openId ? events.find((e) => e.id === openId) ?? null : null;
+  const isPast = (e: EventRow) => e.startsAt < new Date().toISOString(); // real time: no answers to dates gone by
+  // The teams the filter offers: those the caller sets dates for and those of the dates shown.
+  const teamsSeen = useMemo(() => {
+    const all = new Map<string, string>();
+    for (const x of api.data?.teams ?? []) all.set(x.id, x.name);
+    for (const e of events) for (const x of e.teams) all.set(x.id, x.name);
+    return [...all.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
+  }, [api.data, events]);
   const byMonth = useMemo(() => {
     const groups = new Map<string, EventRow[]>();
     for (const e of past ? [...events].reverse() : events) {
@@ -107,25 +140,7 @@ export default function Events({ orgId, authHeaders }: { orgId: string; authHead
     await send(`/${e.id}/response`, { method: 'POST', body: { answer, reason } });
   }
 
-  const month = (key: string) => new Date(`${key}-15T12:00:00Z`).toLocaleDateString(swissLocale(locale), { month: 'long', year: 'numeric' });
-
-  return (
-    <Box sx={{ display: 'grid', gap: 2 }}>
-      <PageHeader title={t('events.title')} subtitle={t('events.subtitle')}
-        end={api.data?.canCreate && <Button variant="contained" startIcon={<AddIcon fontSize="small" />} onClick={() => setEditing('new')}>{t('events.new')}</Button>} />
-      <Tabs value={past ? 1 : 0} onChange={(_, v) => setPast(v === 1)}>
-        <Tab icon={<EventIcon fontSize="small" />} iconPosition="start" label={t('events.upcoming')} />
-        <Tab icon={<HistoryIcon fontSize="small" />} iconPosition="start" label={t('events.past')} />
-      </Tabs>
-      {api.error && <ApiErrorAlert error={api.error} errorRef={api.errorRef} message={t('events.error.load')} onRetry={api.reload} onClose={api.clearError} />}
-      {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
-      {api.loading && <LinearProgress />}
-      {!api.loading && events.length === 0 && <Typography color="text.secondary">{t(past ? 'events.nonePast' : 'events.none')}</Typography>}
-
-      {byMonth.map(([key, list]) => (
-        <Box key={key} sx={{ display: 'grid', gap: 1.25 }}>
-          <Typography variant="overline" color="text.secondary">{month(key)}</Typography>
-          {list.map((e) => (
+  const card = (e: EventRow) => (
             <Paper key={e.id} sx={{ p: 2, display: 'grid', gap: 1, opacity: e.cancelled ? 0.65 : 1 }}>
               <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start', flexWrap: 'wrap' }} useFlexGap>
                 <Box sx={{ flex: 1, minWidth: 220 }}>
@@ -136,15 +151,17 @@ export default function Events({ orgId, authHeaders }: { orgId: string; authHead
                     {e.location && <Chip size="small" variant="outlined" icon={<PlaceIcon fontSize="small" />} label={e.location} />}
                     <Chip size="small" variant="outlined" icon={<GroupIcon fontSize="small" />} label={e.teams.length ? e.teams.map((x) => x.name).join(', ') : t('events.everyone')} />
                     {e.seriesId && <Chip size="small" variant="outlined" label={t('events.weekly')} />}
+                    {!e.invited && !e.editable && <Chip size="small" variant="outlined" label={t('events.notInvited')} />}
                   </Stack>
                 </Box>
-                {e.editable && (
+                {(e.editable || (e.answersPublic && e.askResponse && !!e.invitees)) && (
                   <Stack direction="row" spacing={0.5}>
                     {e.askResponse && (
                       <Button size="small" onClick={() => setResponsesOf(e)}>
                         {t('events.answers', { yes: String(e.counts.yes), maybe: String(e.counts.maybe), no: String(e.counts.no) })}
                       </Button>
                     )}
+                    {e.editable && <>
                     <Tooltip title={t('common.edit')}><IconButton size="small" onClick={() => setEditing(e)}><EditIcon fontSize="small" /></IconButton></Tooltip>
                     <Tooltip title={t(e.cancelled ? 'events.uncancel' : 'events.cancel')}>
                       <IconButton size="small" onClick={() => (e.cancelled ? void send(`/${e.id}/cancel`, { method: 'POST', body: { undo: true } }) : setRemoving({ event: e, action: 'cancel' }))}>
@@ -152,11 +169,12 @@ export default function Events({ orgId, authHeaders }: { orgId: string; authHead
                       </IconButton>
                     </Tooltip>
                     <Tooltip title={t('common.delete')}><IconButton size="small" color="error" onClick={() => setRemoving({ event: e, action: 'delete' })}><DeleteIcon fontSize="small" /></IconButton></Tooltip>
+                    </>}
                   </Stack>
                 )}
               </Stack>
               {e.description && <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{e.description}</Typography>}
-              {e.invited && e.askResponse && !e.cancelled && !past && (
+              {e.invited && e.askResponse && !e.cancelled && !isPast(e) && (
                 <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
                   <Button size="small" variant={e.myAnswer === 'yes' ? 'contained' : 'outlined'} color="success" disabled={busy} onClick={() => void respond(e, 'yes')}>{t('events.answer.yes')}</Button>
                   <Button size="small" variant={e.myAnswer === 'maybe' ? 'contained' : 'outlined'} color="warning" disabled={busy} onClick={() => setAnswering({ event: e, answer: 'maybe' })}>{t('events.answer.maybe')}</Button>
@@ -165,13 +183,55 @@ export default function Events({ orgId, authHeaders }: { orgId: string; authHead
                 </Stack>
               )}
             </Paper>
-          ))}
+  );
+
+  const monthName = (key: string) => new Date(`${key}-15T12:00:00Z`).toLocaleDateString(swissLocale(locale), { month: 'long', year: 'numeric' });
+
+  return (
+    <Box sx={{ display: 'grid', gap: 2 }}>
+      <PageHeader title={t('events.title')} subtitle={t('events.subtitle')}
+        end={(
+          <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+            {api.data?.canConfigure && (
+              <Tooltip title={t('events.seeAllHint')}>
+                <FormControlLabel control={<Switch checked={!!api.data.seeAll} disabled={busy}
+                  onChange={(e) => void send('/settings/visibility', { method: 'PUT', body: { seeAll: e.target.checked } })} />} label={t('events.seeAll')} />
+              </Tooltip>
+            )}
+            {api.data?.canCreate && <Button variant="contained" startIcon={<AddIcon fontSize="small" />} onClick={() => setEditing('new')}>{t('events.new')}</Button>}
+          </Stack>
+        )} />
+      <Tabs value={view} onChange={(_, v: View) => { setView(v); sessionStorage.setItem('events.view', v); }}>
+        <Tab value="upcoming" icon={<EventIcon fontSize="small" />} iconPosition="start" label={t('events.upcoming')} />
+        <Tab value="calendar" icon={<CalendarMonthIcon fontSize="small" />} iconPosition="start" label={t('events.calendar')} />
+        <Tab value="past" icon={<HistoryIcon fontSize="small" />} iconPosition="start" label={t('events.past')} />
+      </Tabs>
+      {api.error && <ApiErrorAlert error={api.error} errorRef={api.errorRef} message={t('events.error.load')} onRetry={api.reload} onClose={api.clearError} />}
+      {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
+      {api.loading && <LinearProgress />}
+      {view === 'calendar' && (
+        <EventsCalendar month={month} onMonth={setMonth} events={events} filter={filter} onFilter={setFilter}
+          teams={teamsSeen} members={api.data?.members ?? []} canCreate={!!api.data?.canCreate}
+          onOpen={(e) => setOpenId(e.id)} onNew={(day) => { setNewDay(day); setEditing('new'); }} />
+      )}
+      {view !== 'calendar' && !api.loading && events.length === 0 && <Typography color="text.secondary">{t(past ? 'events.nonePast' : 'events.none')}</Typography>}
+
+      {view !== 'calendar' && byMonth.map(([key, list]) => (
+        <Box key={key} sx={{ display: 'grid', gap: 1.25 }}>
+          <Typography variant="overline" color="text.secondary">{monthName(key)}</Typography>
+          {list.map((e) => card(e))}
         </Box>
       ))}
+      {opened && (
+        <Dialog open onClose={() => setOpenId(null)} maxWidth="sm" fullWidth>
+          <DialogContent sx={{ p: 1 }}>{card(opened)}</DialogContent>
+          <DialogActions><Button onClick={() => setOpenId(null)}>{t('common.close')}</Button></DialogActions>
+        </Dialog>
+      )}
 
       {editing && (
-        <EventDialog orgId={orgId} authHeaders={authHeaders} event={editing === 'new' ? null : editing} teams={api.data?.teams ?? []} mailbox={api.data?.mailbox ?? null}
-          onClose={() => setEditing(null)} onSaved={() => { setEditing(null); api.reload(); }} />
+        <EventDialog orgId={orgId} authHeaders={authHeaders} event={editing === 'new' ? null : editing} initialDay={editing === 'new' ? newDay : null} teams={api.data?.teams ?? []} mailbox={api.data?.mailbox ?? null} seeAll={!!api.data?.seeAll}
+          onClose={() => { setEditing(null); setNewDay(null); }} onSaved={() => { setEditing(null); setNewDay(null); api.reload(); }} />
       )}
       {answering && (
         <ReasonDialog answer={answering.answer} initial={answering.event.myAnswer === answering.answer ? answering.event.myReason : ''} busy={busy}
@@ -247,19 +307,24 @@ function ResponsesDialog({ orgId, authHeaders, event, onClose }: { orgId: string
 }
 
 /** A new date (once or weekly) or a change to one occurrence. */
-function EventDialog({ orgId, authHeaders, event, teams, mailbox, onClose, onSaved }: {
+function EventDialog({ orgId, authHeaders, event, initialDay, teams, mailbox, seeAll, onClose, onSaved }: {
   orgId: string; authHeaders: () => Promise<Record<string, string>>; event: EventRow | null; teams: { id: string; name: string }[];
+  /** A new date on this day (picked in the calendar). */
+  initialDay?: string | null;
   /** Where invitations come from and answers go (null: no mails on this instance). */
   mailbox: string | null;
+  /** The organization lets everyone see every date: a new one shows who comes by default. */
+  seeAll: boolean;
   onClose: () => void; onSaved: () => void;
 }) {
   const { t } = useI18n();
-  const start = event ? local(event.startsAt) : { day: dayFromToday(1), time: '18:00' };
+  const start = event ? local(event.startsAt) : { day: initialDay ?? dayFromToday(1), time: '18:00' };
   const [form, setForm] = useState({
     title: event?.title ?? '', description: event?.description ?? '', location: event?.location ?? '',
     date: start.day, start: event?.allDay ? '18:00' : start.time, end: event?.endsAt && !event.allDay ? local(event.endsAt).time : '',
     allDay: event?.allDay ?? false, teamIds: event?.teams.map((x) => x.id) ?? [], askResponse: event?.askResponse ?? true,
     weekly: false, repeatUntil: '', mailInvite: event ? event.mailInvite : !!mailbox,
+    answersPublic: event ? event.answersPublic : seeAll,
   });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -299,6 +364,12 @@ function EventDialog({ orgId, authHeaders, event, teams, mailbox, onClose, onSav
         </TextField>
         <TextField multiline minRows={3} label={t('events.field.description')} value={form.description} onChange={(e) => set({ description: e.target.value })} inputProps={{ maxLength: 4000 }} />
         <FormControlLabel control={<Switch checked={form.askResponse} onChange={(e) => set({ askResponse: e.target.checked })} />} label={t('events.field.askResponse')} />
+        {form.askResponse && (
+          <Box>
+            <FormControlLabel control={<Switch checked={form.answersPublic} onChange={(e) => set({ answersPublic: e.target.checked })} />} label={t('events.field.answersPublic')} />
+            <Typography variant="body2" color="text.secondary" sx={{ ml: 6 }}>{t(form.answersPublic ? 'events.field.answersPublicHint' : 'events.field.answersPrivateHint')}</Typography>
+          </Box>
+        )}
         {mailbox && (
           <Box>
             <FormControlLabel control={<Switch checked={form.mailInvite} onChange={(e) => set({ mailInvite: e.target.checked })} />} label={t('events.field.mailInvite')} />

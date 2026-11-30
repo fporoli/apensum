@@ -9,6 +9,11 @@ test('a date is checked: a title, a day, times in order, a repetition after its 
   assert.equal(ok.ok, true);
   assert.equal(ok.ok && ok.value.location, 'Sportplatz');
   assert.equal(ok.ok && ok.value.askResponse, true);
+  // Mailed by default; answers seen by those it is for only when asked for.
+  assert.equal(ok.ok && ok.value.mailInvite, true);
+  assert.equal(ok.ok && ok.value.answersPublic, false);
+  const pub = cleanEvent({ title: 'Training', date: '2026-12-03', start: '18:30', end: '', answersPublic: true, mailInvite: false });
+  assert.deepEqual(pub.ok && [pub.value.answersPublic, pub.value.mailInvite], [true, false]);
   assert.deepEqual(cleanEvent({ ...base, title: ' ' }), { ok: false, error: 'event-title-required' });
   assert.deepEqual(cleanEvent({ ...base, date: '2026-02-30' }), { ok: false, error: 'invalid-date' });
   assert.deepEqual(cleanEvent({ ...base, start: '25:00' }), { ok: false, error: 'invalid-time' });

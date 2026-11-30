@@ -962,3 +962,179 @@ SELECT 'f1000000-0000-4000-8000-000000000009', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa
 WHERE EXISTS (SELECT 1 FROM departments WHERE id = 'dddddddd-0000-0000-0000-000000000002')
   AND NOT EXISTS (SELECT 1 FROM flow_triggers t WHERE t.organization_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND t.event = 'permitExpires')
 ON CONFLICT (id) DO NOTHING;
+
+-- =====================================================================================================================
+-- Social (social.com): a small club (Verein, organization kind `club`, docs/dev/DEMO_DATA.md) with four members who all
+-- joined this year: Admin S owns it (and is admin and member), Ueli S, Uma S and Urs S are members. No working time, absences, customers or
+-- flows; its members record hours on the club's projects (with the monthly project timesheets) and expenses (the
+-- expenses plugin's seed), and see the club's dates (Termine). Passwords as in Acme: the address's local part
+-- (admin@social.com / admin, ...).
+INSERT INTO users (id, email, display_name, first_name, last_name, locale, timezone, status)
+VALUES
+  ('33333333-3333-3333-3333-333333333301', 'admin@social.com', 'Admin S', 'Admin', 'S', 'de', 'Europe/Zurich', 'active'),
+  ('33333333-3333-3333-3333-333333333302', 'ueli@social.com',  'Ueli S',  'Ueli',  'S', 'de', 'Europe/Zurich', 'active'),
+  ('33333333-3333-3333-3333-333333333303', 'uma@social.com',   'Uma S',   'Uma',   'S', 'de', 'Europe/Zurich', 'active'),
+  ('33333333-3333-3333-3333-333333333304', 'urs@social.com',   'Urs S',   'Urs',   'S', 'de', 'Europe/Zurich', 'active')
+ON CONFLICT (email) DO NOTHING;
+
+INSERT INTO user_identities (user_id, provider, provider_user_id, password_hash)
+VALUES
+  ('33333333-3333-3333-3333-333333333301', 'password', 'admin@social.com', '$2a$10$gcYrx7XI8py9JpaAsobCFOmJ/o0OmzqFES7pwVIi11v/PUIPoktda'),
+  ('33333333-3333-3333-3333-333333333302', 'password', 'ueli@social.com',  '$2a$10$JJiF5sk1UDoMJ.V4rRWDzOil.oagGttPZh9WKuSob4QsedJ7xWnyq'),
+  ('33333333-3333-3333-3333-333333333303', 'password', 'uma@social.com',   '$2a$10$O3mA43NN4tORWX04scyVVuXR.eH1SF3KkUac5oyyBNHtUsPL537wO'),
+  ('33333333-3333-3333-3333-333333333304', 'password', 'urs@social.com',   '$2a$10$AXTLI9wmxgLFf03LP4y3oeEZ5k6rsTDTG4BI4zWZySRW0SX95oQyq')
+ON CONFLICT (provider, provider_user_id) DO NOTHING;
+-- real time: an account's proof is a technical fact
+UPDATE users SET email_verified_at = now() WHERE email LIKE '%@social.com' AND email_verified_at IS NULL;
+
+-- A club: what it keeps on (packages/shared/src/modules.ts CLUB_KEEPS: news, Termine) plus project time and expenses;
+-- working time, absences, customers, flows and reports off; everyone sees every date (Termine's setting). Set only
+-- while the organization has no kind yet.
+INSERT INTO organizations (id, slug, name, type, country, created_by_user_id, is_active)
+VALUES ('5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c', 'social', 'Social', 'team', 'CH', '33333333-3333-3333-3333-333333333301', TRUE)
+ON CONFLICT (slug) DO NOTHING;
+UPDATE organizations SET settings = settings || '{
+  "kind": "club",
+  "holidayRegion": "ZH",
+  "modules": {"workTime": false, "absences": false, "projectTime": true, "customers": false, "flows": false, "reports": false,
+              "news": true, "events": true},
+  "events": {"seeAll": true}
+}'::jsonb
+WHERE id = '5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c' AND NOT jsonb_exists(settings, 'kind');
+
+INSERT INTO organization_memberships (id, organization_id, user_id, status, joined_at, start_date)
+VALUES
+  ('5c5c5c5c-5c5c-5c5c-5c5c-000000000001', '5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c', '33333333-3333-3333-3333-333333333301', 'active', '2026-01-01', '2026-01-01'),
+  ('5c5c5c5c-5c5c-5c5c-5c5c-000000000002', '5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c', '33333333-3333-3333-3333-333333333302', 'active', '2026-02-01', '2026-02-01'),
+  ('5c5c5c5c-5c5c-5c5c-5c5c-000000000003', '5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c', '33333333-3333-3333-3333-333333333303', 'active', '2026-03-15', '2026-03-15'),
+  ('5c5c5c5c-5c5c-5c5c-5c5c-000000000004', '5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c', '33333333-3333-3333-3333-333333333304', 'active', '2026-05-01', '2026-05-01')
+ON CONFLICT (organization_id, user_id) DO NOTHING;
+
+INSERT INTO membership_roles (membership_id, role_id)
+VALUES
+  ('5c5c5c5c-5c5c-5c5c-5c5c-000000000001', '00000000-0000-0000-0000-000000000001'), -- Admin S: owner
+  ('5c5c5c5c-5c5c-5c5c-5c5c-000000000001', '00000000-0000-0000-0000-000000000002'), -- Admin S: admin too (the club's settings, as Acme's Alice)
+  ('5c5c5c5c-5c5c-5c5c-5c5c-000000000001', '00000000-0000-0000-0000-000000000003'), -- Admin S: member (his own hours and expenses)
+  ('5c5c5c5c-5c5c-5c5c-5c5c-000000000002', '00000000-0000-0000-0000-000000000003'), -- Ueli S: member
+  ('5c5c5c5c-5c5c-5c5c-5c5c-000000000003', '00000000-0000-0000-0000-000000000003'), -- Uma S: member
+  ('5c5c5c5c-5c5c-5c5c-5c5c-000000000004', '00000000-0000-0000-0000-000000000003')  -- Urs S: member
+ON CONFLICT (membership_id, role_id) DO NOTHING;
+
+-- Admin S approves the others' monthly project timesheets and expense reports (their manager).
+INSERT INTO employee_assignments (organization_id, user_id, valid_from, job_function, manager_user_id)
+VALUES
+  ('5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c', '33333333-3333-3333-3333-333333333301', '2026-01-01', 'Präsident', NULL),
+  ('5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c', '33333333-3333-3333-3333-333333333302', '2026-02-01', 'Trainer', '33333333-3333-3333-3333-333333333301'),
+  ('5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c', '33333333-3333-3333-3333-333333333303', '2026-03-15', 'Kassierin', '33333333-3333-3333-3333-333333333301'),
+  ('5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c', '33333333-3333-3333-3333-333333333304', '2026-05-01', 'Helfer', '33333333-3333-3333-3333-333333333301')
+ON CONFLICT (organization_id, user_id, valid_from) DO NOTHING;
+
+-- The club's projects (internal, owned by Admin S): where its members' hours go.
+INSERT INTO projects (id, organization_id, name, owner_user_id, cost_item, type)
+VALUES ('5c5c5c5c-5c5c-5c5c-5c5c-100000000001', '5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c', 'Training & Betreuung', '33333333-3333-3333-3333-333333333301', 'V-100', 'internal'),
+       ('5c5c5c5c-5c5c-5c5c-5c5c-100000000002', '5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c', 'Anlässe', '33333333-3333-3333-3333-333333333301', 'V-200', 'internal'),
+       ('5c5c5c5c-5c5c-5c5c-5c5c-100000000003', '5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c', 'Vereinsadministration', '33333333-3333-3333-3333-333333333301', 'V-300', 'internal')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO subprojects (id, project_id, organization_id, name, owner_user_id, cost_item, type)
+VALUES ('5c5c5c5c-5c5c-5c5c-5c5c-200000000001', '5c5c5c5c-5c5c-5c5c-5c5c-100000000002', '5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c', 'Sommerfest', '33333333-3333-3333-3333-333333333301', 'V-210', 'phase'),
+       ('5c5c5c5c-5c5c-5c5c-5c5c-200000000002', '5c5c5c5c-5c5c-5c5c-5c5c-100000000002', '5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c', 'Weihnachtsessen', '33333333-3333-3333-3333-333333333301', 'V-220', 'phase')
+ON CONFLICT (id) DO NOTHING;
+
+-- Social's hours: volunteers' evenings and Saturdays, from each one's start until yesterday: on about a quarter of the
+-- weekdays an evening (18:00, 1-3 hours), on 40% of the Saturdays a morning (09:00, 2-4 hours), on one of the projects
+-- (Admin S mostly the administration). Deterministic as Acme's history (pg_temp.seed_rnd / seed_id).
+DO $$
+DECLARE
+  org constant uuid := '5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c';
+  today constant date := (now() AT TIME ZONE 'Europe/Zurich')::date;
+  projects constant uuid[] := ARRAY['5c5c5c5c-5c5c-5c5c-5c5c-100000000001', '5c5c5c5c-5c5c-5c5c-5c5c-100000000002', '5c5c5c5c-5c5c-5c5c-5c5c-100000000003']::uuid[];
+  comments constant text[] := ARRAY['Training Junioren|Training Aktive|Matchbetreuung|Material|Trainerkurs',
+                                    'Aufbau|Abbau|Festwirtschaft|Planung|Helfereinsatz',
+                                    'Buchhaltung|Mitgliederverwaltung|Vorstandssitzung|Protokoll|Korrespondenz'];
+  p record;
+  day date;
+  key text;
+  pick int;
+  mins int;
+  start_at timestamp;
+BEGIN
+  FOR p IN SELECT m.user_id, COALESCE(m.start_date, m.joined_at::date) AS start_date FROM organization_memberships m
+           WHERE m.organization_id = org AND m.status = 'active' LOOP
+    FOR day IN SELECT generate_series(p.start_date, today - 1, INTERVAL '1 day')::date LOOP
+      key := 'social:' || p.user_id || ':' || day;
+      CONTINUE WHEN extract(isodow FROM day) = 7;
+      IF extract(isodow FROM day) = 6 THEN
+        CONTINUE WHEN pg_temp.seed_rnd(key) >= 0.4;
+        start_at := day + TIME '09:00';
+        mins := 120 + (floor(pg_temp.seed_rnd(key || ':len') * 9) * 15)::int;
+      ELSE
+        CONTINUE WHEN pg_temp.seed_rnd(key) >= 0.25 OR NOT pg_temp.seed_workday(day);
+        start_at := day + TIME '18:00';
+        mins := 60 + (floor(pg_temp.seed_rnd(key || ':len') * 9) * 15)::int;
+      END IF;
+      pick := CASE WHEN p.user_id = '33333333-3333-3333-3333-333333333301' AND pg_temp.seed_rnd(key || ':admin') < 0.6 THEN 3
+                   ELSE 1 + floor(pg_temp.seed_rnd(key || ':project') * 3)::int END;
+      INSERT INTO project_times (id, user_id, organization_id, project_id, subproject_id, start_time, end_time, comment)
+      VALUES (pg_temp.seed_id(key || ':project'), p.user_id, org, projects[pick],
+              CASE WHEN pick = 2 THEN (CASE WHEN extract(month FROM day) >= 10 THEN '5c5c5c5c-5c5c-5c5c-5c5c-200000000002' ELSE '5c5c5c5c-5c5c-5c5c-5c5c-200000000001' END)::uuid END,
+              start_at AT TIME ZONE 'Europe/Zurich', (start_at + make_interval(mins => mins)) AT TIME ZONE 'Europe/Zurich',
+              (string_to_array(comments[pick], '|'))[1 + floor(pg_temp.seed_rnd(key || ':comment') * 5)::int])
+      ON CONFLICT (id) DO NOTHING;
+    END LOOP;
+  END LOOP;
+END $$;
+
+-- Social's monthly project timesheets (Monatsrapporte): every month with hours before this one, submitted and
+-- approved by the project's owner (Admin S); Urs has not submitted last month yet.
+INSERT INTO project_time_periods (id, organization_id, user_id, project_id, period_start, period_end, status, submitted_at, reviewed_by_user_id, reviewed_at)
+SELECT pg_temp.seed_id(t.user_id || ':project-timesheet:' || t.project_id || ':' || t.month), t.organization_id, t.user_id, t.project_id,
+       t.month, (t.month + INTERVAL '1 month')::date, 'approved',
+       least(now(), ((t.month + INTERVAL '1 month')::timestamp + TIME '20:15') AT TIME ZONE 'Europe/Zurich'),
+       pr.owner_user_id,
+       least(now(), ((t.month + INTERVAL '1 month 4 days')::timestamp + TIME '19:30') AT TIME ZONE 'Europe/Zurich')
+FROM (
+  SELECT DISTINCT pt.user_id, pt.organization_id, pt.project_id, date_trunc('month', pt.start_time AT TIME ZONE 'Europe/Zurich')::date AS month
+  FROM project_times pt
+  WHERE pt.organization_id = '5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c'
+    AND pt.start_time < (date_trunc('month', now() AT TIME ZONE 'Europe/Zurich') AT TIME ZONE 'Europe/Zurich')
+) t
+JOIN projects pr ON pr.id = t.project_id
+WHERE NOT (t.user_id = '33333333-3333-3333-3333-333333333304'
+           AND t.month = (date_trunc('month', (now() AT TIME ZONE 'Europe/Zurich')::date) - INTERVAL '1 month')::date)
+ON CONFLICT (organization_id, user_id, project_id, period_start) DO NOTHING;
+
+-- Social's dates (Termine), for everyone, answers seen by all: training every Tuesday evening from the start of this
+-- month for eight weeks, the general assembly and the Christmas dinner in the month after; a few answers.
+INSERT INTO events (id, organization_id, series_id, title, description, location, starts_at, original_start, ends_at, all_day, ask_response, mail_invite, answers_public, created_by)
+SELECT pg_temp.seed_id('social:training:' || d), '5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c', pg_temp.seed_id('social:training'),
+       'Training', '', 'Sportplatz Allmend', (d + TIME '19:00') AT TIME ZONE 'Europe/Zurich', (d + TIME '19:00') AT TIME ZONE 'Europe/Zurich',
+       (d + TIME '20:30') AT TIME ZONE 'Europe/Zurich', false, true, false, true, '33333333-3333-3333-3333-333333333301'
+FROM (SELECT (m + ((9 - extract(isodow FROM m)::int) % 7) * INTERVAL '1 day' + w * INTERVAL '7 days')::date AS d
+      FROM (SELECT date_trunc('month', (now() AT TIME ZONE 'Europe/Zurich')::date)::date AS m) x, generate_series(0, 7) AS w) t
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO events (id, organization_id, title, description, location, starts_at, original_start, ends_at, all_day, ask_response, mail_invite, answers_public, created_by)
+SELECT pg_temp.seed_id('social:' || v.k), '5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c', v.title, v.description, v.location,
+       (v.d + v.s) AT TIME ZONE 'Europe/Zurich', (v.d + v.s) AT TIME ZONE 'Europe/Zurich', (v.d + v.e) AT TIME ZONE 'Europe/Zurich',
+       false, true, false, true, '33333333-3333-3333-3333-333333333301'
+FROM (SELECT 'assembly' AS k, 'Vereinsversammlung' AS title, 'Traktanden folgen.' AS description, 'Restaurant Sternen' AS location,
+             (date_trunc('month', (now() AT TIME ZONE 'Europe/Zurich')::date) + INTERVAL '1 month 9 days')::date AS d, TIME '19:30' AS s, TIME '22:00' AS e
+      UNION ALL
+      SELECT 'dinner', 'Weihnachtsessen', '', 'Zunfthaus',
+             (date_trunc('month', (now() AT TIME ZONE 'Europe/Zurich')::date) + INTERVAL '1 month 17 days')::date, TIME '18:30', TIME '23:00') v
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO event_responses (event_id, user_id, answer, reason, answered_at)
+SELECT e.id, v.user_id::uuid, v.answer, v.reason, now() -- real time: when the demo's answers were given
+FROM events e
+JOIN (VALUES ('Training', '33333333-3333-3333-3333-333333333302', 'yes', ''),
+             ('Training', '33333333-3333-3333-3333-333333333303', 'maybe', 'Je nach Arbeit'),
+             ('Vereinsversammlung', '33333333-3333-3333-3333-333333333301', 'yes', ''),
+             ('Vereinsversammlung', '33333333-3333-3333-3333-333333333304', 'no', 'Ferien'),
+             ('Weihnachtsessen', '33333333-3333-3333-3333-333333333302', 'yes', ''),
+             ('Weihnachtsessen', '33333333-3333-3333-3333-333333333303', 'yes', '')) AS v(title, user_id, answer, reason)
+  ON e.title = v.title
+WHERE e.organization_id = '5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c'
+ON CONFLICT (event_id, user_id) DO NOTHING;
+
+-- The club on the login screen's demo-account dropdown.
+UPDATE static_data SET "values" = "values" || jsonb_build_object('08', '{"name":"Verein (Social, owner)","user":"admin@social.com","password":"admin"}')
+WHERE organization_id IS NULL AND entity = 'login' AND enum_name = 'demo_accounts' AND NOT ("values" ? '08');

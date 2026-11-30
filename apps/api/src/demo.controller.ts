@@ -63,11 +63,23 @@ export class DemoController {
     return this.signIn(company);
   }
 
-  /** The people of the caller's demo company to switch to (with their demo password), for a member of it. */
+  /**
+   * The people of the caller's organization to switch to (with their demo password), for a member of it: on the demo
+   * instance (a pool) those of their demo company; on another seeded instance (dev, local, test: the seed's demo
+   * accounts exist) those of the organization they are in (Acme's, Social's, ...). Only accounts whose password is
+   * the published demo one (the address's local part) are listed.
+   */
   @Get('organizations/:orgId/demo-people')
   async people(@Param('orgId') orgId: string, @Req() req: AuthenticatedRequest) {
     const db = this.db.getDb();
-    if (!db || !this.pool.enabled()) return { ok: true, people: [] };
+    if (!db) return { ok: true, people: [] };
+    if (!this.pool.enabled()) {
+      const seeded = (await db.execute(sql`SELECT 1 FROM static_data WHERE organization_id IS NULL AND entity = 'login' AND enum_name = 'demo_accounts'`)).rows.length > 0;
+      if (!seeded || !/^[0-9a-f-]{36}$/i.test(orgId)) return { ok: true, people: [] };
+      const userId = req.user ? await callerUserId(db, req.user) : null;
+      if (!userId || !(await isOrgMember(db, orgId, userId))) return { ok: true, people: [] };
+      return { ok: true, name: null, people: withAvatarUrls(await demoPeopleOf(db, orgId), publicApiRoot(req)) };
+    }
     const demo = await this.demoOf(orgId, req);
     if (!demo) return { ok: true, people: [] };
     await this.pool.touch(orgId);

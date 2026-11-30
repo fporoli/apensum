@@ -91,6 +91,7 @@ export default function WeekReport({
   hideTitle = false,
   collapseKey,
   onSelectDay,
+  workTime = true,
 }: {
   orgId: string;
   personId: string;
@@ -109,6 +110,11 @@ export default function WeekReport({
   collapseKey?: string;
   /** A day was chosen (its column heading): the page may show only that day's records. */
   onSelectDay?: (date: string) => void;
+  /**
+   * The organization records working time (module `workTime`): without it only the project time shows, no
+   * attendance, target, differences, the day's sessions or the balances.
+   */
+  workTime?: boolean;
 }) {
   const { t, locale } = useI18n();
   const [report, setReport] = useState<Report | null>(null);
@@ -267,7 +273,7 @@ export default function WeekReport({
   );
 
   return (
-    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: compact ? '1fr' : { xs: '1fr', lg: 'minmax(0, 1fr) 300px' }, alignItems: 'start', mt: compact ? 0 : 2 }}>
+    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: compact || !workTime ? '1fr' : { xs: '1fr', lg: 'minmax(0, 1fr) 300px' }, alignItems: 'start', mt: compact ? 0 : 2 }}>
       <Box sx={{ minWidth: 0 }}>
         {loading && <LinearProgress />}
         {error && <Alert severity="error" sx={{ mb: 1 }}>{error}</Alert>}
@@ -293,6 +299,7 @@ export default function WeekReport({
               </TableRow>
             </TableHead>
             <TableBody>
+              {workTime && <>
               <TableRow>
                 <TableCell sx={{ fontWeight: 600 }}>{t('weekReport.inOut')}</TableCell>
                 {attended.map((m, i) => (<TableCell key={i} align="right" sx={{ ...dayCellSx(i), fontWeight: 600 }}>{cell(m)}</TableCell>))}
@@ -303,6 +310,7 @@ export default function WeekReport({
                 {targets.map((m, i) => (<TableCell key={i} align="right" sx={dayCellSx(i)}>{cell(m)}</TableCell>))}
                 <TableCell align="right">{cell(sum(targets))}</TableCell>
               </TableRow>
+              </>}
               <TableRow>
                 <TableCell colSpan={9} sx={{ bgcolor: 'action.selected', fontWeight: 600 }}>{t('weekReport.projectTime')}</TableCell>
               </TableRow>
@@ -349,7 +357,7 @@ export default function WeekReport({
                 {projectMinutes.map((m, i) => (<TableCell key={i} align="right" sx={{ ...dayCellSx(i), fontWeight: 600 }}>{cell(m)}</TableCell>))}
                 <TableCell align="right" sx={{ fontWeight: 600 }}>{cell(sum(projectMinutes))}</TableCell>
               </TableRow>
-              {!report.days.every((d) => d.notRecorded) && ([
+              {workTime && !report.days.every((d) => d.notRecorded) && ([
                 ['weekReport.diffAttendance', attended],
                 ['weekReport.diffTarget', targets],
               ] as const).map(([label, other]) => (
@@ -371,7 +379,7 @@ export default function WeekReport({
         ), !hideTitle)}
       </Box>
 
-      {!compact && <Box sx={{ display: 'grid', gap: 2 }}>
+      {!compact && workTime && <Box sx={{ display: 'grid', gap: 2 }}>
         {selected && fold('weekDay', t('weekReport.dayTitle', { date: formatLocaleDate(selected.date, locale) }), (
           <>
             {sessions.length === 0 ? (

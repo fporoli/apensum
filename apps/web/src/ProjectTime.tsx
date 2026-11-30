@@ -128,9 +128,11 @@ export interface ProjectTimeProps {
   projectsVersion?: number;
   /** Opens the page on this person (from the team overview). */
   initialPersonId?: string;
+  /** The organization records working time (module `workTime`); without it no attendance, target or balances show. */
+  workTime?: boolean;
 }
 
-export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authHeaders, projectsVersion = 0, initialPersonId }: ProjectTimeProps) {
+export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authHeaders, projectsVersion = 0, initialPersonId, workTime = true }: ProjectTimeProps) {
   const { t, locale } = useI18n();
   const [periodType, setPeriodType] = useState<PeriodType>('week');
   const [periodAnchor, setPeriodAnchor] = useState(() => todayDate());
@@ -533,6 +535,7 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
             authHeaders={authHeaders}
             collapseKey={FOLD_KEY}
             onSelectDay={pickDay}
+            workTime={workTime}
             onPick={(date, pid, sid) => {
               // A cell: a new entry on its day for its project (one the person may still book on).
               if (!canEdit) return;
@@ -583,7 +586,7 @@ export default function ProjectTime({ orgId, userId, useProjectTimeRanges, authH
             </Box>
           )}
           {/* Balance and vacation: in the week report's side column in the week view, here otherwise. */}
-          {periodType !== 'week' && (
+          {periodType !== 'week' && workTime && (
             <BalanceOverview orgId={orgId} authHeaders={authHeaders} userId={isSelf ? undefined : personId} showToday={false} layout={periodType === 'day' ? 'row' : 'column'} collapseKey={FOLD_KEY} foldedByDefault refreshKey={entriesVersion} />
           )}
         </Box>

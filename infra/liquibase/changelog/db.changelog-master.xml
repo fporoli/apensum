@@ -163,6 +163,7 @@
     <include file="145-events.sql" relativeToChangelogFile="true"/>
     <include file="146-permission-events.sql" relativeToChangelogFile="true"/>
     <include file="147-event-mail.sql" relativeToChangelogFile="true"/>
+    <include file="148-event-answers-public.sql" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>
 

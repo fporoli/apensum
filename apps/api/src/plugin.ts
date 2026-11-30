@@ -191,6 +191,8 @@ export { clientIp } from './client-ip';
 
 // Who records no working time in a period (no working-time timesheet to wait for).
 export { notRecordingUserIds } from './time-recording';
+// Which modules are on in an organization (e.g. without `workTime` there are no targets to plan against).
+export { modulesOf } from './modules-of';
 
 // Flows as tasks: a plugin opens a Free Flow a task to a department (`openTask`, one per key; e.g. a deadline)
 // and resolves the ones that no longer apply (`closeTasks`); past its due date an open task alerts its

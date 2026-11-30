@@ -198,6 +198,7 @@ export const CORE_PAGES: AppPage[] = [
             authHeaders={c.authHeaders}
             projectsVersion={c.projectsVersion}
             initialPersonId={personId}
+            workTime={!c.permissions || grantedScopes(c.permissions, 'nav.workTime', 'see').size > 0}
           />
         )}
       />

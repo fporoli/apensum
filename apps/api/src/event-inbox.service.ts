@@ -7,7 +7,7 @@ import { answerOf, idOfUid, instanceTag, parseReply, slugOfMailbox } from './ica
 import { VersionsService } from './versions.service';
 import { clock } from './clock';
 
-const TICK_MS = 2 * 60 * 1000;
+const TICK_MS = 60 * 1000;
 
 /** Where answers are read: an IMAP mailbox (prod), this instance's Mailpit (every other), or nowhere. */
 export type InboxSource = { kind: 'imap'; host: string; port: number; secure: boolean; user: string; pass: string; folder: string; done: string } | { kind: 'mailpit'; url: string } | null;
@@ -48,7 +48,7 @@ function calendars(mail: ParsedMail): string[] {
 }
 
 /**
- * Answers to Termine by e-mail (docs/dev/FEATURES.md "Events"): every two minutes the instance's mailbox is read for
+ * Answers to Termine by e-mail (docs/dev/FEATURES.md "Events"): every minute the instance's mailbox is read for
  * mails to info+<instance>_<slug>@… (ical.ts); a calendar's answer (iTIP REPLY: accepted, declined, tentative,
  * with its comment as the reason) becomes the sender's yes, no or maybe, as if they had answered in the app: only one
  * the date is for, who may see dates, from the address the invitation went to, while it asks and stands. An answer to

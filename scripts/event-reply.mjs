@@ -2,12 +2,13 @@
 // Answers a Termin's invitation by e-mail as a calendar would, on an instance whose mails go to Mailpit
 // (dev, local, test, demo, preprod; docs/dev/FEATURES.md "Events"): finds the newest invitation to the person in
 // Mailpit and sends their iTIP REPLY to the organizer (the organization's mailbox, info+<instance>_<slug>@…) through
-// Mailpit's send API. Within two minutes the API reads it (event-inbox.service.ts) and saves the answer.
+// Mailpit's send API. Within a minute the API reads it (event-inbox.service.ts) and saves the answer.
 //
 //   node scripts/event-reply.mjs --as ueli@acme.com [--answer yes|no|maybe] [--comment "Ferien"]
 //                                [--title Training] [--mailpit http://localhost:8025]
 //
-// Mailpit: dev http://localhost:8025 (default), local http://localhost:8026.
+// Mailpit: dev http://localhost:8025 (default), local http://localhost:8026, an instance's published inbox with its
+// login in the URL, e.g. https://admin:<password>@maildemo.apensum.ch.
 import { simpleParser } from 'mailparser';
 
 const args = process.argv.slice(2);
@@ -19,7 +20,12 @@ const who = opt('as');
 const answer = opt('answer', 'yes');
 const comment = opt('comment', '');
 const title = opt('title', '');
-const base = opt('mailpit', 'http://localhost:8025').replace(/\/$/, '');
+const url = new URL(opt('mailpit', 'http://localhost:8025'));
+// Basic auth from the URL (fetch takes no credentials in it).
+const auth = url.username ? { Authorization: `Basic ${Buffer.from(`${decodeURIComponent(url.username)}:${decodeURIComponent(url.password)}`).toString('base64')}` } : {};
+url.username = '';
+url.password = '';
+const base = url.toString().replace(/\/$/, '');
 const PARTSTAT = { yes: 'ACCEPTED', no: 'DECLINED', maybe: 'TENTATIVE' };
 if (!who || !PARTSTAT[answer]) {
   console.error('usage: node scripts/event-reply.mjs --as <email> [--answer yes|no|maybe] [--comment <text>] [--title <text>] [--mailpit <url>]');
@@ -27,7 +33,7 @@ if (!who || !PARTSTAT[answer]) {
 }
 
 const api = async (path, init) => {
-  const res = await fetch(`${base}/api/v1/${path}`, init);
+  const res = await fetch(`${base}/api/v1/${path}`, { ...init, headers: { ...init?.headers, ...auth } });
   if (!res.ok) throw new Error(`Mailpit ${path}: HTTP ${res.status}`);
   return res;
 };

@@ -229,6 +229,7 @@ The expenses plugin's `api/import-export.ts` adds the expenses (wage type 3000).
 
 ## Target working time from a plan
 
+`modulesOf(db, orgId)` (plugin contract) tells which modules are on in an organization, e.g. whether it records working time (`workTime`), so a module shows no targets where there are none (roster: planned hours only).\
 `plannedMinutes(db, { orgId, userId, from, toExclusive })` in `defineApiPlugin` returns minutes per day that a plan sets for a person (e.g. a published shift plan; 0 = a day off).\
 Such a day's target is the plan's instead of the work schedule's, and a holiday doesn't reduce it (the plan decided who works it); a day with an approved absence keeps the schedule's, so vacation and sickness are credited and debited as before.\
 Days the plugin leaves out keep the schedule.\
