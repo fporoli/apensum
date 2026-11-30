@@ -44,6 +44,7 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { VaultIndicator } from './VaultIndicator';
 import { lockKeyring } from './vaultKeyring';
 import { loadCustomerTerm, termKeyOf, useCustomerTerm } from './customerTerm';
+import { kindKeyOf, loadOrgKind, useOrgKind } from './orgKind';
 import { CORE_NAV_GROUPS, CORE_PAGES, type AppPage, type CorePageContext } from './corePages';
 import { buildNavTree, placeForCaller, sectionHashes } from './navigation';
 import { resolveRoleFlags, type RoleFlags } from './roleFlags';
@@ -257,6 +258,11 @@ export default function App() {
   useEffect(() => {
     if (session && orgId) void loadCustomerTerm(orgId, authHeaders);
   }, [session?.userId, orgId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // What kind of organization it is (a club calls its people members): the navbar names them so.
+  const orgKind = useOrgKind();
+  useEffect(() => {
+    if (session && orgId) void loadOrgKind(orgId, authHeaders);
+  }, [session?.userId, orgId, permissionsVersion]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     setBranding({});
     if (!session || !orgId) return;
@@ -600,9 +606,10 @@ export default function App() {
   const toNavItem = (p: AppPage): NavSubItem => ({
     id: p.section,
     section: p.section,
-    label: t(termKeyOf(p.nav!.label, customerTerm)),
+    label: t(kindKeyOf(termKeyOf(p.nav!.label, customerTerm), orgKind)),
     icon: p.nav!.icon,
-    visible: allowed(p.section),
+    // Flows with the module off (a club): the page stays only while something waits there (an approval).
+    visible: allowed(p.section) && !(p.section === 'flows' && permissions && ![...permissions].some((id) => id.startsWith('nav.flows:see:')) && !badges.flows),
     badge: badges[p.section],
   });
   // The navbar for this caller: a page they hold only for themselves may sit elsewhere (PageNav.ownOnly).

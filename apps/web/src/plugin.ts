@@ -253,6 +253,8 @@ export interface WebPlugin {
   projectActions?: PluginProjectAction[];
   /** Cards on a customer's overview (the Customers page, `CustomerCards`), e.g. Billing's invoices, the cases for it. */
   customerCards?: PluginCustomerCard[];
+  /** Cards on Home (`HomeCards`), e.g. the shift plan's next duties; shown to whoever sees their object. */
+  homeCards?: PluginHomeCard[];
   /**
    * What does a flow's step that names one of the plugin's actions (a Vorlage's or the Flow-Designer's `action`, e.g.
    * `billing.send`): its button, in the step's panel instead of "Erledigt".
@@ -297,6 +299,22 @@ export interface CustomerCardContext {
 export interface PluginCustomerCard {
   id: string;
   render: (ctx: CustomerCardContext) => ReactNode;
+}
+
+/** Where a Home card is shown: the person's organization, and the way to open a page. */
+export interface HomeCardContext {
+  orgId: string;
+  userId: string;
+  authHeaders: () => Promise<Record<string, string>>;
+  navigate: (section: string) => void;
+}
+
+/** A plugin's card on Home: it loads its own data and renders nothing where it does not apply. */
+export interface PluginHomeCard {
+  id: string;
+  /** The permission object whose `see` the person needs (the module being on too). */
+  object: string;
+  render: (ctx: HomeCardContext) => ReactNode;
 }
 
 /** Where a project action is shown: the project, and the subproject when it is about one (e.g. a case's). */

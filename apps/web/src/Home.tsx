@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   Alert,
   Box,
@@ -25,6 +25,7 @@ import { formatDays } from './BalancesPanel';
 import { ConfirmDialog, PageHeader, TableEmptyRow } from './components';
 import SetupChecklist from './SetupChecklist';
 import NewsHomeCard from './NewsHomeCard';
+import { HomeCards } from './HomeCards';
 import { ReviewQueue } from './BasicDataPanel';
 import { errorText } from './errorText';
 import {
@@ -68,6 +69,9 @@ interface ActionItemSummary {
   source: string | null;
 }
 
+/** The permission object of each core quick action's page. */
+const SECTION_OBJECTS: Record<string, string> = { time: 'nav.time', absences: 'nav.absences', timesheet: 'nav.timesheet' };
+
 export interface HomeProps {
   orgId: string;
   userId: string;
@@ -79,6 +83,8 @@ export interface HomeProps {
   onNavigate: (section: string) => void;
   /** The plugins' quick actions the person may use (PluginPage.homeAction), labels translated. */
   pluginActions?: { section: string; label: string; icon: ReactNode; after?: string }[];
+  /** The person's permission ids here (null: not loaded yet, everything shown); a module off removes its own. */
+  permissions?: Set<string> | null;
   onWorkTimeChanged?: () => void;
   onReviewResolved?: () => void;
 }
@@ -99,10 +105,14 @@ export default function Home({
   authHeaders,
   onNavigate,
   pluginActions = [],
+  permissions = null,
   onWorkTimeChanged,
   onReviewResolved,
 }: HomeProps) {
   const { t, locale } = useI18n();
+  // What the organization has switched on and the person may see (a module off removes its permissions): the parts
+  // of this page for work time, project time, absences, balances, the timesheet and flows show only then.
+  const sees = useCallback((object: string) => !permissions || [...permissions].some((id) => id.startsWith(`${object}:see:`)), [permissions]);
 
   const quickActions = useMemo(() => {
     const list: { section: string; label: string; icon: ReactNode }[] = [
@@ -110,12 +120,13 @@ export default function Home({
       { section: 'absences', label: t('dashboard.requestAbsence'), icon: <BeachAccessIcon fontSize="small" /> },
       { section: 'timesheet', label: t('dashboard.openTimesheet'), icon: <CalendarMonthIcon fontSize="small" /> },
     ];
+    const core = list.filter((a) => sees(SECTION_OBJECTS[a.section] ?? ''));
     for (const a of pluginActions) {
-      const at = a.after ? list.findIndex((x) => x.section === a.after) : -1;
-      list.splice(at >= 0 ? at + 1 : list.length, 0, a);
+      const at = a.after ? core.findIndex((x) => x.section === a.after) : -1;
+      core.splice(at >= 0 ? at + 1 : core.length, 0, a);
     }
-    return list;
-  }, [t, pluginActions]);
+    return core;
+  }, [t, pluginActions, sees]);
   const theme = useTheme();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -242,7 +253,7 @@ export default function Home({
       <PageHeader
         title={t('dashboard.title')}
         subtitle={t('dashboard.subtitle', { name: displayName })}
-        end={(timeRecorded || checkedIn) &&
+        end={sees('nav.workTime') && (timeRecorded || checkedIn) &&
           <Button
             variant="contained"
             color={checkedIn ? 'warning' : 'success'}
@@ -257,6 +268,7 @@ export default function Home({
 
       <SetupChecklist orgId={orgId} authHeaders={authHeaders} />
       <NewsHomeCard orgId={orgId} authHeaders={authHeaders} />
+      <HomeCards orgId={orgId} userId={userId} authHeaders={authHeaders} navigate={onNavigate} sees={sees} />
 
       {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
       {loading && <LinearProgress />}
@@ -293,6 +305,7 @@ export default function Home({
           gap: 2,
         }}
       >
+        {sees('nav.workTime') && (
         <Paper
           elevation={1}
           sx={{
@@ -361,7 +374,9 @@ export default function Home({
             {checkedIn ? t('dashboard.checkedIn') : timeRecorded ? t('workTime.checkIn') : t('timesheet.status.not_recorded')}
           </Typography>
         </Paper>
+        )}
 
+        {sees('nav.time') && (
         <Paper
           elevation={1}
           sx={{
@@ -411,7 +426,9 @@ export default function Home({
             {weekEntries.length} {t('time.entries').toLowerCase()}
           </Typography>
         </Paper>
+        )}
 
+        {sees('nav.balances') && (
         <Paper
           elevation={1}
           sx={{
@@ -466,7 +483,9 @@ export default function Home({
           </Box>
           <Typography variant="caption" color="text.secondary">{t('balances.type.overtime')}</Typography>
         </Paper>
+        )}
 
+        {sees('nav.absences') && (
         <Paper
           elevation={1}
           sx={{
@@ -514,6 +533,7 @@ export default function Home({
           </Box>
           <Typography variant="caption" color="text.secondary">{t('balances.type.vacation')}</Typography>
         </Paper>
+        )}
       </Box>
 
       {/* Main grid: Weekly Hours Chart + Action Cards */}
@@ -525,7 +545,7 @@ export default function Home({
           alignItems: 'start',
         }}
       >
-        <Box sx={{ display: 'grid', gap: 2 }}>
+        {sees('nav.time') && <Box sx={{ display: 'grid', gap: 2 }}>
           <Paper sx={{ p: 2 }}>
             <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>{t('dashboard.weeklyChart')}</Typography>
             <BarChart
@@ -569,10 +589,11 @@ export default function Home({
               </Table>
             </TableContainer>
           </Paper>
-        </Box>
+        </Box>}
 
         <Box sx={{ display: 'grid', gap: 2 }}>
-          <BalanceOverview orgId={orgId} authHeaders={authHeaders} refreshKey={status?.check_out ?? status?.check_in} layout="column" />
+          {sees('nav.balances') && <BalanceOverview orgId={orgId} authHeaders={authHeaders} refreshKey={status?.check_out ?? status?.check_in} layout="column" />}
+          {sees('nav.timesheet') && (
           <Paper sx={{ p: 2 }}>
             <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>{t('dashboard.currentTimesheet')}</Typography>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
@@ -590,8 +611,9 @@ export default function Home({
               </Button>
             </Box>
           </Paper>
+          )}
 
-          {canManage && (
+          {canManage && sees('nav.flows') && (
             <Paper sx={{ p: 2 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
                 <CheckCircleIcon fontSize="small" color={approvalsCount > 0 ? 'warning' : 'success'} />

@@ -130,6 +130,7 @@ export const CORE_PAGES: AppPage[] = [
         authHeaders={c.authHeaders}
         onNavigate={(target) => c.navigate(target)}
         pluginActions={c.homeActions}
+        permissions={c.permissions}
         onWorkTimeChanged={c.onWorkTimeChanged}
         onReviewResolved={c.onBadgesChanged}
       />

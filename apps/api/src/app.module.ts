@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ServerErrorFilter } from './server-error.filter';
 import { AccessCacheInterceptor } from './access-cache.interceptor';
+import { ModuleGateInterceptor } from './module-gate.interceptor';
 import { JwtAuthGuard } from './jwt.guard';
 import { HealthController } from './health.controller';
 import { AboutController } from './about.controller';
@@ -228,6 +229,7 @@ const plugins = loadApiPlugins();
     // An unexpected error answers `server-error` with a reference that is also in the log (server-error.filter.ts).
     { provide: APP_FILTER, useClass: ServerErrorFilter },
     { provide: APP_INTERCEPTOR, useClass: AccessCacheInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: ModuleGateInterceptor },
   ],
 })
 export class AppModule {}

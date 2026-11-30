@@ -6,6 +6,9 @@ import { useI18n } from './i18n';
 import { swissLocale } from './localeFormat';
 import { SectionPaper } from './SettingsSection';
 import { errorText } from './errorText';
+import { ConfirmDialog } from './components';
+import { parseKind, type OrganizationKind } from '@worktime3/shared/modules';
+import { setOrgKind } from './orgKind';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
@@ -54,6 +57,10 @@ export default function ModuleSettings({
   const [ordering, setOrdering] = useState<ModuleEntry | null>(null);
   const [note, setNote] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+  /** The kind whose modules are about to be set (asked first). */
+  const [kind, setKind] = useState<OrganizationKind | null>(null);
+  /** The organization's kind as stored. */
+  const [currentKind, setCurrentKind] = useState<OrganizationKind>('company');
 
   useEffect(() => {
     (async () => {
@@ -67,6 +74,7 @@ export default function ModuleSettings({
         setReadOnly(Array.isArray(data?.readOnly) ? data.readOnly : []);
         setCanManage(data?.canManage === true);
         setSeats(data?.seats ?? null);
+        setCurrentKind(parseKind(data?.kind));
       } catch {
         setError(t('common.cannotReachApi'));
       }
@@ -118,24 +126,52 @@ export default function ModuleSettings({
   };
 
   async function toggle(id: string, enabled: boolean) {
+    await save({ [id]: enabled });
+  }
+
+  /**
+   * The organization's kind and its modules at once (PUT kind, switchKind): a club remembers the modules it had, and
+   * becoming a company again brings them back.
+   */
+  async function applyKind(k: OrganizationKind) {
+    setKind(null);
+    setBusy(true);
+    setError(null);
+    const answer = await apiRequest<{ kind: OrganizationKind; modules: Record<string, boolean>; readOnly: string[] }>(`${API}/organizations/${orgId}/kind`, { method: 'PUT', body: { kind: k }, headers: await authHeaders() });
+    setBusy(false);
+    if (!answer.ok) {
+      setError(t('modules.error', { error: errorText(t, answer) }));
+      return;
+    }
+    setCurrentKind(answer.data.kind);
+    setModules(answer.data.modules ?? {});
+    setReadOnly(Array.isArray(answer.data.readOnly) ? answer.data.readOnly : []);
+    setOrgKind(answer.data.kind);
+    setNotice(t('modules.kind.done', { kind: t(`modules.kind.${k}`) }));
+    onChanged?.();
+  }
+
+  async function save(changes: Record<string, boolean>): Promise<boolean> {
     setBusy(true);
     setError(null);
     try {
       const res = await fetch(`${API}/organizations/${orgId}/modules`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
-        body: JSON.stringify({ [id]: enabled }),
+        body: JSON.stringify(changes),
       });
       const data = await res.json();
       if (!data?.ok) {
         setError(t('modules.error', { error: errorText(t, data) }));
-        return;
+        return false;
       }
       setModules(data.modules ?? {});
       setReadOnly(Array.isArray(data.readOnly) ? data.readOnly : []);
       onChanged?.();
+      return true;
     } catch {
       setError(t('common.cannotReachApi'));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -163,6 +199,19 @@ export default function ModuleSettings({
               : t('seats.free', { count: seats.active, limit: seats.limit })}
         </Alert>
       )}
+      {canManage && catalogue.length > 0 && (
+        <Box sx={{ display: 'grid', gap: 1, mb: 1 }}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>{t('modules.kind.title')}</Typography>
+          <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }} useFlexGap>
+            <Button size="small" variant={currentKind === 'company' ? 'contained' : 'outlined'} disabled={busy} onClick={() => setKind('company')}>{t('modules.kind.company')}</Button>
+            <Button size="small" variant={currentKind === 'club' ? 'contained' : 'outlined'} disabled={busy} onClick={() => setKind('club')}>{t('modules.kind.club')}</Button>
+          </Stack>
+          <Typography variant="caption" color="text.secondary">{t('modules.kind.hint')}</Typography>
+        </Box>
+      )}
+      <ConfirmDialog open={kind !== null} title={kind ? t(`modules.kind.${kind}`) : ''} message={kind ? t(`modules.kind.confirm.${kind}`) : ''}
+        confirmLabel={t('modules.kind.apply')} cancelLabel={t('common.cancel')} confirmColor="primary"
+        onClose={() => setKind(null)} onConfirm={() => { if (kind) void applyKind(kind); }} />
       {catalogue.map((m) => { const state = m.licensed ? licenseState(m) : null; return (
         <FormControlLabel
           key={m.id}

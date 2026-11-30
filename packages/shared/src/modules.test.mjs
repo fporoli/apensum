@@ -9,9 +9,12 @@ test('every module object is in the permission catalogue', () => {
 
 test('modules take their default unless the organization chose', () => {
   // The core's modules; plugins add theirs (registerModule, e.g. cases: default off).
-  assert.deepEqual(resolveModules(undefined), { flows: true, reports: true, news: true });
-  assert.deepEqual(resolveModules({ flows: false, gone: true }), { flows: false, reports: true, news: true });
-  assert.deepEqual(resolveModules({ flows: 'no', reports: false, cases: true }), { flows: true, reports: false, news: true });
+  const core = { workTime: true, absences: true, projectTime: true, customers: true, flows: true, reports: true, news: true };
+  assert.deepEqual(resolveModules(undefined), core);
+  assert.deepEqual(resolveModules({ flows: false, gone: true }), { ...core, flows: false });
+  assert.deepEqual(resolveModules({ flows: 'no', reports: false, cases: true }), { ...core, reports: false });
+  // A club's organization: time recording off.
+  assert.deepEqual(resolveModules({ workTime: false, absences: false }), { ...core, workTime: false, absences: false });
 });
 
 test('a modules patch takes known ids with boolean values only', () => {

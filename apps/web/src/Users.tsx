@@ -37,6 +37,7 @@ import { ConfirmDialog, PageHeader, TableEmptyRow } from './components';
 import { AccountBalanceWalletIcon, BusinessIcon, CloseIcon, DescriptionIcon, MailIcon, PeopleIcon, PersonIcon, ScheduleIcon, VisibilityIcon } from './icons';
 import { SortHeader, TableSearch, useTableView, type TableColumn } from './TableView';
 import { errorText } from './errorText';
+import { kindKeyOf } from './orgKind';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
@@ -235,7 +236,7 @@ export default function Users({ orgId, isAdmin, canAccessBasicData, canSeeWorkSc
   return (
     <Box sx={{ display: 'grid', gap: 2 }}>
       <PageHeader
-        title={t('users.title')}
+        title={t(kindKeyOf('users.title'))}
         subtitle={t('users.subtitle')}
         end={
           canInvite ? (

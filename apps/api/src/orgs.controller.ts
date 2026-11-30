@@ -13,7 +13,7 @@ import { isValidEmail } from './auth.controller';
 import { AuditService } from './audit.service';
 import { VersionsService } from './versions.service';
 import { parseBranding, validateBranding, type OrgBranding } from '@worktime3/shared/branding';
-import { MODULES, licensedIn, readOnlyModules, resolveModules, validateModules } from '@worktime3/shared/modules';
+import { MODULES, licensedIn, parseKind, readOnlyModules, resolveModules, switchKind, validateModules, type ModuleSettings } from '@worktime3/shared/modules';
 import { OPERATOR_ORG_ID } from '@worktime3/shared/operator';
 import {
   organizations,
@@ -179,8 +179,49 @@ export class OrgsController {
     };
     return {
       ok: true, modules: resolveModules(settings.modules, Object.keys(licenses), lapsed), catalogue, licenses, trials,
-      readOnly: readOnlyModules(settings.modules, Object.keys(licenses), lapsed), canManage, seats,
+      readOnly: readOnlyModules(settings.modules, Object.keys(licenses), lapsed), canManage, seats, kind: parseKind(settings.kind),
     };
+  }
+
+  /** The organization's kind (company or club, `settings.kind`): every member reads it (the web names people by it). */
+  @Get(':id/kind')
+  async getKind(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    const db = this.db.getDb();
+    if (!db) return { ok: true, offline: true, kind: 'company' };
+    const callerId = req.user ? await callerUserId(db, req.user) : null;
+    if (!callerId || !(await isOrgMember(db, id, callerId))) return { ok: true, kind: 'company' };
+    const [org] = await db.select({ settings: organizations.settings }).from(organizations).where(eq(organizations.id, id));
+    return { ok: true, kind: parseKind(((org?.settings ?? {}) as Record<string, unknown>).kind) };
+  }
+
+  /**
+   * Sets the organization's kind and its modules at once (modulesForKind): a club remembers the modules it had
+   * (`settings.kindBefore`), and becoming a company again brings them back with the core's parts on (switchKind).
+   */
+  @Put(':id/kind')
+  async setKind(@Param('id') id: string, @Body() body: { kind?: unknown }, @Req() req: AuthenticatedRequest) {
+    const db = this.db.getDb();
+    if (!db) return { ok: true, offline: true };
+    const callerId = req.user ? await callerUserId(db, req.user) : null;
+    if (!callerId) return { ok: false, error: 'unauthenticated' };
+    if (id === OPERATOR_ORG_ID || !(await can(db, id, callerId, 'nav.orgSettings', 'edit'))) return { ok: false, error: 'forbidden' };
+    if (body?.kind !== 'club' && body?.kind !== 'company') return { ok: false, error: 'invalid-kind' };
+    const [org] = await db.select({ settings: organizations.settings }).from(organizations).where(eq(organizations.id, id));
+    if (!org) return { ok: false, error: 'not-found' };
+    const settings = (org.settings ?? {}) as Record<string, unknown>;
+    const licenses = Object.keys(await validLicenses(db, id));
+    const lapsed = await lapsedLicenses(db, id);
+    const before = settings.kindBefore && typeof settings.kindBefore === 'object' ? (settings.kindBefore as ModuleSettings) : null;
+    const next = switchKind(body.kind, { kind: parseKind(settings.kind), modules: resolveModules(settings.modules, licenses, lapsed), before }, MODULES, licenses);
+    const stored = settings.modules && typeof settings.modules === 'object' ? (settings.modules as ModuleSettings) : {};
+    const modules = { ...stored, ...next.modules };
+    await db.update(organizations)
+      .set({ settings: sql`(${organizations.settings} - 'kindBefore') || ${JSON.stringify({ modules, kind: body.kind, ...(next.before ? { kindBefore: next.before } : {}) })}::jsonb` })
+      .where(eq(organizations.id, id));
+    const logged = { settings: { kind: body.kind, modules } };
+    void this.audit.record(id, callerId, 'organization.kind', 'organization', id, logged).catch(() => {});
+    void this.versions.record('organizations', id, 'update_delta', callerId, logged).catch(() => {});
+    return { ok: true, kind: body.kind, modules: resolveModules(modules, licenses, lapsed), readOnly: readOnlyModules(modules, licenses, lapsed) };
   }
 
   /**

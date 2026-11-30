@@ -25,6 +25,17 @@ export interface ModuleDefinition {
 
 /** The core's modules, then the plugins' (registerModule). */
 export const MODULES: ModuleDefinition[] = [
+  // The time recording parts of the core: on for a company, off for an association (a club) that only shares
+  // dates and work (Organization settings -> Modules, the kind "Verein"). Off: their pages, the Home parts and their
+  // endpoints are gone for everyone in the organization.
+  // Work time: attendance, the monthly timesheet, balances (overtime, vacation), the work schedules.
+  { id: 'workTime', caption: 'modules.workTime', defaultEnabled: true, objects: ['nav.workTime', 'nav.timesheet', 'nav.balances', 'section.workTime.schedule'] },
+  // Absences: vacation, sickness and the like, with their approval.
+  { id: 'absences', caption: 'modules.absences', defaultEnabled: true, objects: ['nav.absences'] },
+  // Project time: hours on projects and the project timesheet.
+  { id: 'projectTime', caption: 'modules.projectTime', defaultEnabled: true, objects: ['nav.time', 'nav.projectTimesheet'] },
+  // Customers: the organization's customers (or clients) with contacts and history.
+  { id: 'customers', caption: 'modules.customers', defaultEnabled: true, objects: ['nav.customers'] },
   // Requests: tickets to one's line manager or a department (HR, ...), with a message thread.
   { id: 'flows', caption: 'modules.flows', defaultEnabled: true, objects: ['nav.flows'] },
   // Reports: project hours, attendance and overtime, absences, with filters, chart and export.
@@ -51,6 +62,56 @@ export function registerModule(def: ModuleDefinition): void {
   if (at >= 0) MODULES[at] = copy;
   else MODULES.push(copy);
 }
+
+/** What kind of organization the modules are set for at once (Organization settings -> Modules). */
+export type OrganizationKind = 'company' | 'club';
+
+/**
+ * The modules a kind of organization starts with: a company records work time, absences and project time for
+ * customers; an association (a club) shares dates and work with its members and records none of it (news, notes,
+ * the shift plan for its helpers stay). Only the modules in `catalogue` are set; a company leaves the add-on
+ * modules as they are, a club switches them off. Switching off keeps every record: switched on again, it is back.
+ */
+export function modulesForKind(kind: OrganizationKind, catalogue: readonly ModuleDefinition[]): ModuleSettings {
+  const core = { workTime: true, absences: true, projectTime: true, customers: true, flows: true, reports: true, news: true };
+  const out: ModuleSettings = {};
+  for (const m of catalogue) {
+    if (kind === 'company') {
+      if (m.id in core) out[m.id] = true;
+    } else {
+      out[m.id] = CLUB_KEEPS.includes(m.id);
+    }
+  }
+  return out;
+}
+
+/** An organization's stored kind (`organizations.settings.kind`); a company unless it chose "club". */
+export function parseKind(value: unknown): OrganizationKind {
+  return value === 'club' ? 'club' : 'company';
+}
+
+/**
+ * Switching an organization's kind: the modules to store and what to remember. Becoming a club remembers the modules
+ * as they were (`before`), so becoming a company again brings them back (the add-ons too), with the core's parts on.
+ * A licensed module goes on only with a license (`licensed`); it can always go off.
+ */
+export function switchKind(
+  to: OrganizationKind,
+  from: { kind: OrganizationKind; modules: ModuleSettings; before: ModuleSettings | null },
+  catalogue: readonly ModuleDefinition[],
+  licensed: readonly string[],
+): { modules: ModuleSettings; before: ModuleSettings | null } {
+  const allowed = (set: ModuleSettings) => Object.fromEntries(Object.entries(set)
+    .filter(([id, on]) => !on || !catalogue.find((m) => m.id === id)?.licensed || licensed.includes(id)));
+  if (to === 'club') {
+    const before = from.kind === 'club' ? from.before : { ...from.modules };
+    return { modules: allowed({ ...from.modules, ...modulesForKind('club', catalogue) }), before };
+  }
+  return { modules: allowed({ ...from.modules, ...(from.before ?? {}), ...modulesForKind('company', catalogue) }), before: null };
+}
+
+/** What a club keeps (everything else off). */
+export const CLUB_KEEPS: readonly string[] = ['news', 'notes', 'roster'];
 
 export type ModuleSettings = Record<string, boolean>;
 
