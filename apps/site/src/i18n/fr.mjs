@@ -861,7 +861,7 @@ export default {
     "Finance émet la facture et l’envoie par e-mail ou par la poste. Au forfait, le montant convenu est facturé, quelles que soient les heures ; le travail après la facture forfaitaire est facturé comme travail supplémentaire.",
   ],
   'support.caseBilling.notes': [
-    "Facture d’acompte : sous Factures → « Nouvelle facture » → « Facture d’acompte », facturez un montant ou un pourcentage du forfait pour le dossier ; la facture finale le déduit automatiquement.",
+    "Facture d’acompte : sous Factures → « Nouvelle facture » → « Facture d’acompte », facturez un montant ou un pourcentage du forfait pour le dossier ; la facture finale le déduit automatiquement. L’encadré « Facturation » montre le forfait, les factures d’acompte jusqu’ici, ce qui reste ouvert et ce que donne un pourcentage.",
     "La carte du dossier montre l’état de facturation (ouvert, partiellement facturé, facturé, payé) et, au forfait ou avec plafond, la charge et le taux horaire effectif.",
     "Un dossier terminé avec du travail à facturer apparaît sous « Terminés, non facturés » dans la liste des dossiers, et Finance est avertie.",
     "Les noms de projet sont vus largement : le dossier n’y porte que son numéro, jamais son objet.",

@@ -860,7 +860,7 @@ export default {
     "Finance emette la fattura e la invia per e-mail o per posta. A forfait viene fatturato l’importo concordato, indipendentemente dalle ore; il lavoro dopo la fattura forfettaria viene fatturato come lavoro supplementare.",
   ],
   'support.caseBilling.notes': [
-    "Fattura d’acconto: in Fatture → «Nuova fattura» → «Fattura d’acconto» fatturi un importo o una percentuale del forfait per il caso; la fattura finale lo deduce automaticamente.",
+    "Fattura d’acconto: in Fatture → «Nuova fattura» → «Fattura d’acconto» fatturi un importo o una percentuale del forfait per il caso; la fattura finale lo deduce automaticamente. Il riquadro «Fatturazione» mostra il forfait, le fatture d’acconto finora, quanto resta aperto e quanto dà una percentuale.",
     "La scheda del caso mostra lo stato di fatturazione (aperto, parzialmente fatturato, fatturato, pagato) e, a forfait o con tetto, l’impegno e la tariffa oraria effettiva.",
     "Un caso concluso con lavoro da fatturare compare in «Conclusi, non fatturati» nella lista dei casi, e Finance viene avvisata.",
     "I nomi dei progetti sono visti da molti: lì il caso porta solo il suo numero, mai l’oggetto.",

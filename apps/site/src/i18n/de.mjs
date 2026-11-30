@@ -860,7 +860,7 @@ export default {
     "Finance stellt die Rechnung aus und versendet sie per E-Mail oder Post. Bei einer Pauschale kommt der vereinbarte Betrag auf die Rechnung, unabhängig von den Stunden; Arbeit nach der Pauschal-Rechnung wird als Mehraufwand verrechnet.",
   ],
   'support.caseBilling.notes': [
-    "Akontorechnung: Unter Rechnungen → «Neue Rechnung» → «Akontorechnung» für den Fall einen Betrag oder einen Prozentsatz der Pauschale verrechnen; die Schlussrechnung zieht ihn automatisch ab.",
+    "Akontorechnung: Unter Rechnungen → «Neue Rechnung» → «Akontorechnung» für den Fall einen Betrag oder einen Prozentsatz der Pauschale verrechnen; die Schlussrechnung zieht ihn automatisch ab. Der Kasten «Abrechnung» zeigt dabei die Pauschale, die bisherigen Akontorechnungen, was noch offen ist und was ein Prozentsatz ergibt.",
     "Die Karte des Falls zeigt den Verrechnungsstand (offen, teilweise verrechnet, verrechnet, bezahlt) und bei Pauschale oder Kostendach den Aufwand und den effektiven Stundensatz.",
     "Ein abgeschlossener Fall mit offener Arbeit erscheint in der Fallliste unter «Abgeschlossen, nicht verrechnet», und Finance wird benachrichtigt.",
     "Projektnamen sind für viele sichtbar: Der Fall heisst dort nur nach seiner Nummer, nie nach dem Betreff.",

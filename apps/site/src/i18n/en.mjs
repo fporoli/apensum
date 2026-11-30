@@ -861,7 +861,7 @@ export default {
     "Finance issues the invoice and sends it by e-mail or post. With a fixed price the agreed amount is billed, whatever the hours; work after the fixed-price invoice is billed as additional work.",
   ],
   'support.caseBilling.notes': [
-    "Deposit invoice: under Invoices → “New invoice” → “Deposit invoice”, bill an amount or a percentage of the fixed price for the case; the final invoice deducts it automatically.",
+    "Deposit invoice: under Invoices → “New invoice” → “Deposit invoice”, bill an amount or a percentage of the fixed price for the case; the final invoice deducts it automatically. The “Billing” box shows the fixed price, the deposit invoices so far, what is still open and what a percentage comes to.",
     "The case card shows how far it is billed (open, partly billed, billed, paid) and, with a fixed price or cap, the effort and the hourly rate it comes to.",
     "A completed case with work left to bill shows under “Completed, not billed” in the case list, and Finance is told.",
     "Project names are seen widely: there the case is named only by its number, never its subject.",
