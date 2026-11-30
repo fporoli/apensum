@@ -4,8 +4,8 @@ import { Button } from './Button';
 import { useT } from './i18n';
 import { findQuote } from './pdfQuote';
 
-// pdf.js only when a PDF is shown (its own chunk).
-const PdfView = lazy(() => import('./PdfView'));
+// pdf.js only when a PDF is shown (its own chunk); also the plugin contract's PdfView (a case's notes on passages).
+export const PdfView = lazy(() => import('./PdfView'));
 
 /** What the dialog can show: a PDF, an image, a text file; anything else is only downloaded. */
 export function previewKind(mime: string | null | undefined, name?: string | null): 'pdf' | 'image' | 'text' | null {

@@ -360,6 +360,11 @@ export { ProjectActions } from './ProjectActions';
 export { useCustomerTerm, useTermT, termKeyOf } from './customerTerm';
 export { CustomerDialog, EMPTY_CUSTOMER, loadCustomers, type Customer, type CustomerDraft } from './CustomerDialog';
 export { DocumentPreviewDialog, previewKind } from './DocumentPreviewDialog';
+/** A PDF page by page (lazy: wrap in Suspense) with notes on passages: highlighted, labelled, and a selection handed over. */
+export { PdfView } from './DocumentPreviewDialog';
+export type { PdfNote, PdfPassage } from './PdfView';
+/** Finding a passage again in text (a PDF's items or a transcript's lines) by its quote and the words around it. */
+export { findPassage, findQuote, normalizeQuote, type QuoteRange } from './pdfQuote';
 export { useTestInstance } from './instance';
 /** Loading from the API: useApi (a page's data, loading, error, reload), apiRequest (one call, ok + data or an error code). */
 export { useApi, type UseApi, type UseApiOptions } from './useApi';

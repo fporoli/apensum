@@ -25,15 +25,8 @@ export function normalizeQuote(quote: string): string {
   return Array.from(quote, normChar).join('').replace(/ +/g, ' ').trim();
 }
 
-/**
- * Where the quote stands: the stretches of text items it covers, in reading order, or [] when it is not there.
- * `pages` are each page's items' strings; items and pages are read as if separated by a space. Only the first
- * occurrence counts.
- */
-export function findQuote(pages: string[][], quote: string): QuoteRange[] {
-  const q = normalizeQuote(quote);
-  if (!q) return [];
-  // The normalized text, and for each of its characters where it came from (null: a separator).
+/** The pages' text as it is compared, and where each of its characters came from (null: a separator). */
+function indexPages(pages: string[][]): { text: string; from: ({ page: number; item: number; char: number } | null)[] } {
   let text = '';
   const from: ({ page: number; item: number; char: number } | null)[] = [];
   const push = (s: string, origin: { page: number; item: number; char: number } | null) => {
@@ -47,15 +40,49 @@ export function findQuote(pages: string[][], quote: string): QuoteRange[] {
     Array.from(str).forEach((ch, char) => push(normChar(ch), { page, item, char }));
     push(' ', null);
   }));
-  const at = text.indexOf(q);
-  if (at < 0) return [];
+  return { text, from };
+}
+
+/** The stretches of text items that characters [at, at + length) of the index came from. */
+function rangesOf(index: ReturnType<typeof indexPages>, at: number, length: number): QuoteRange[] {
   const ranges: QuoteRange[] = [];
-  for (let i = at; i < at + q.length; i++) {
-    const o = from[i];
-    if (!o || text[i] === ' ') continue; // a space marks nothing (it may be punctuation between words)
+  for (let i = at; i < at + length; i++) {
+    const o = index.from[i];
+    if (!o || index.text[i] === ' ') continue; // a space marks nothing (it may be punctuation between words)
     const last = ranges[ranges.length - 1];
     if (last && last.page === o.page && last.item === o.item) last.end = o.char + 1;
     else ranges.push({ page: o.page, item: o.item, start: o.char, end: o.char + 1 });
   }
   return ranges;
+}
+
+/**
+ * Where the quote stands: the stretches of text items it covers, in reading order, or [] when it is not there.
+ * `pages` are each page's items' strings; items and pages are read as if separated by a space. Only the first
+ * occurrence counts.
+ */
+export function findQuote(pages: string[][], quote: string): QuoteRange[] {
+  const q = normalizeQuote(quote);
+  if (!q) return [];
+  const index = indexPages(pages);
+  const at = index.text.indexOf(q);
+  return at < 0 ? [] : rangesOf(index, at, q.length);
+}
+
+/**
+ * A marked passage found again (a note's anchor): the quote where the words before and after it match too, so the
+ * same words elsewhere are not taken for it; else the quote's first occurrence; [] when it is gone.
+ */
+export function findPassage(pages: string[][], quote: string, before = '', after = ''): QuoteRange[] {
+  const q = normalizeQuote(quote);
+  if (!q) return [];
+  const index = indexPages(pages);
+  const b = normalizeQuote(before);
+  const a = normalizeQuote(after);
+  if (b || a) {
+    const at = index.text.indexOf([b, q, a].filter(Boolean).join(' '));
+    if (at >= 0) return rangesOf(index, at + (b ? b.length + 1 : 0), q.length);
+  }
+  const at = index.text.indexOf(q);
+  return at < 0 ? [] : rangesOf(index, at, q.length);
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findQuote, normalizeQuote } from './pdfQuote.ts';
+import { findPassage, findQuote, normalizeQuote } from './pdfQuote.ts';
 
 test('a quote is normalized like the evidence check', () => {
   assert.equal(normalizeQuote('  «Er kommt» – zu   spät!  '), '"er kommt" - zu spät');
@@ -28,4 +28,14 @@ test('ß in the text matches ss in the quote, and spaces of the text are not cou
 test('nothing for a missing or empty quote', () => {
   assert.deepEqual(findQuote([['abc']], 'xyz'), []);
   assert.deepEqual(findQuote([['abc']], ' … '), []);
+});
+
+test('a passage is found by the words around it, not the first same words', () => {
+  const pages = [['Lena wartete vor dem Schulhaus.', 'Später wartete sie wieder vor dem Schulhaus, bis der Vater kam.']];
+  // "vor dem Schulhaus" stands twice; the words after it name the second.
+  assert.deepEqual(findPassage(pages, 'vor dem Schulhaus', 'wartete sie wieder', 'bis der Vater'), [{ page: 0, item: 1, start: 26, end: 43 }]);
+  // Without context, or with context that is gone, the first occurrence.
+  assert.deepEqual(findPassage(pages, 'vor dem Schulhaus'), [{ page: 0, item: 0, start: 13, end: 30 }]);
+  assert.deepEqual(findPassage(pages, 'vor dem Schulhaus', 'geändert', 'auch'), [{ page: 0, item: 0, start: 13, end: 30 }]);
+  assert.deepEqual(findPassage(pages, 'gibt es nicht', 'a', 'b'), []);
 });
