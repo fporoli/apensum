@@ -8,7 +8,8 @@ import { TWO_FACTOR_ATTEMPTS_PER_HOUR } from './auth.controller';
 import { DbService, type Db } from './db.service';
 import type { AuthenticatedRequest } from './jwt.guard';
 import { purposeKey, ssoPublicConfig, verifySsoIdToken } from './jwt';
-import { dexConnectorOf, linkedLoginsAllowed, linkedLoginsOf } from './linked-logins';
+import { dexConnectorOf, linkedLoginsAllowed, linkedLoginsOf, linkedMail } from './linked-logins';
+import { sendMail } from './mailer';
 import { HourlyLimiter, mintResetToken, passwordStamp, readResetToken } from './password-reset';
 import { forgetSessions } from './session-state';
 import { twoFactorOff, twoFactorRow, useSecondFactor } from './two-factor';
@@ -125,6 +126,9 @@ export class LinkedLoginsController {
       VALUES (${me}::uuid, 'oidc', ${principal.sub}, ${JSON.stringify({ email, connector: dexConnectorOf(principal.sub), ...(linked ? { linked: true } : {}) })}::jsonb)
       ON CONFLICT (provider, provider_user_id) DO NOTHING`);
     void this.versions.record('users', me, 'update_delta', me, { login: 'linked' }).catch(() => {});
+    // The account's own address hears of it (best effort): a link it did not make is seen at once.
+    const [acct] = (await db.execute(sql`SELECT email::text AS email, display_name, locale FROM users WHERE id = ${me}::uuid`)).rows as { email: string; display_name: string | null; locale: string | null }[];
+    if (acct) void sendMail({ to: acct.email, ...linkedMail(acct.locale, acct.display_name || acct.email, dexConnectorOf(principal.sub)) }).catch(() => {});
     return { ok: true };
   }
 

@@ -87,3 +87,13 @@ test('the Admin organization\'s rule cannot be changed', async () => {
   const { c } = controller(() => [{ id: OTHER }]);
   assert.deepEqual(await c.setPolicy(OPERATOR_ORG_ID, { policy: 'on' }, req(OTHER)), { ok: false, error: 'forbidden' });
 });
+
+test('the mail about a linked login goes in the account\'s language and names the provider, never the linked address', async () => {
+  const { linkedMail } = await import('../../apps/api/src/linked-logins');
+  const de = linkedMail('de', 'Ueli\nA', 'google');
+  assert.match(de.subject, /verknüpft/);
+  assert.match(de.text, /Grüezi Ueli A\n/);
+  assert.match(de.text, /mit Google/);
+  assert.match(linkedMail('fr', 'X', 'microsoft').text, /Microsoft/);
+  assert.match(linkedMail(null, 'X', null).text, /SSO/);
+});

@@ -49,6 +49,16 @@ test('required at login when any organization asks it of the person; always in t
   assert.equal(await twoFactorRequired(db([{ id: 'a', policy: 'privileged' }], { a: ['nav.admin:see:all'] }), 'u'), true);
 });
 
+test('HR always needs it, whatever the organization\'s rule (personnel files, performance reviews); admins only by the rule', async () => {
+  const { holdsHr } = await import('@worktime3/shared/twoFactor');
+  assert.equal(holdsHr(['section.people.employment:edit:all']), true);
+  assert.equal(holdsHr(['section.people.employment:edit:reports']), true);
+  assert.equal(holdsHr(['section.people.employment:edit:own', 'nav.admin:see:all']), false);
+  assert.equal(await twoFactorRequired(db([{ id: 'a', policy: 'off' }], { a: ['section.people.employment:edit:all'] }), 'u'), true);
+  assert.equal(await twoFactorRequired(db([{ id: 'a', policy: null }], { a: ['section.people.employment:edit:all'] }), 'u'), true);
+  assert.equal(await twoFactorRequired(db([{ id: 'a', policy: 'off' }], { a: ['nav.admin:see:all'] }), 'u'), false);
+});
+
 function guardFor(allowed: boolean) {
   const reflector = { getAllAndOverride: (key: string) => (key === TWO_FACTOR_SETUP_KEY ? allowed : false) };
   return new JwtAuthGuard(reflector as any);

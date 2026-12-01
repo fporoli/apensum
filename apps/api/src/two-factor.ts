@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { OPERATOR_ORG_ID } from '@worktime3/shared/operator';
-import { isPrivileged, membershipRequires, parseTwoFactorPolicy } from '@worktime3/shared/twoFactor';
+import { holdsHr, isPrivileged, membershipRequires, parseTwoFactorPolicy } from '@worktime3/shared/twoFactor';
 import { permissionIdsOf, type Executor } from './access';
 import { purposeKey } from './jwt';
 import { isRecoveryCodeShape, openSecret, recoveryHash, verifyTotp } from './totp';
@@ -38,7 +38,7 @@ export const twoFactorOff = (): boolean => (process.env.TWO_FACTOR ?? '').trim()
 
 /**
  * Whether any organization the person is an active member of requires a second step of them: the
- * Admin organization always, others by their rule (everyone, or admins and HR).
+ * Admin organization always, HR always, others by their rule (everyone, or admins and HR).
  */
 export async function twoFactorRequired(db: Executor, userId: string): Promise<boolean> {
   if (twoFactorOff()) return false;
@@ -51,9 +51,11 @@ export async function twoFactorRequired(db: Executor, userId: string): Promise<b
   for (const r of rows) {
     if (r.id === OPERATOR_ORG_ID) return true;
     const policy = parseTwoFactorPolicy(r.policy);
-    if (policy === 'off') continue;
-    const privileged = policy === 'privileged' ? isPrivileged(await permissionIdsOf(db, r.id, userId)) : false;
-    if (membershipRequires(policy, privileged)) return true;
+    if (policy === 'all') return true;
+    const held = await permissionIdsOf(db, r.id, userId);
+    // HR always (personnel files, performance reviews), whatever the organization's rule.
+    if (holdsHr(held)) return true;
+    if (membershipRequires(policy, policy === 'privileged' && isPrivileged(held))) return true;
   }
   return false;
 }

@@ -179,6 +179,8 @@ export { VersionsService } from './versions.service';
 // Exchange rates (the core's, Organization settings): the rates in force for an organization and its reporting currency.
 export { effectiveRates, exchangeRatesOf, FALLBACK_REPORTING_CURRENCY, reportingCurrencyOf } from './exchange-rates';
 export { AuditService } from './audit.service';
+// A push to the operator's phone (ntfy, NTFY_TOPIC_URL): never personal data.
+export { pushToOperator } from './operator-push';
 
 // Authentication and authorization (CLAUDE.md: every org-scoped handler authorizes itself)
 export { Public, type AuthenticatedRequest } from './jwt.guard';
