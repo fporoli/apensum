@@ -1,5 +1,5 @@
 import { defineApiPlugin } from '@worktime3/api/plugin';
-import { NotesController } from './notes.controller';
+import { NOTE_KIND, NotesController, noteVaultAccess } from './notes.controller';
 import { NOTES_ASSISTANT_TOOLS } from './assistant-tools';
 
 // Everything the plugin adds to the API is declared here; the core registers it (docs/PLUGINS.md).
@@ -8,4 +8,6 @@ export default defineApiPlugin({
   controllers: [NotesController],
   // The AI assistant may list, write and delete the caller's own notes, through the controller above.
   assistantTools: NOTES_ASSISTANT_TOOLS,
+  // Private notes are end to end: only their author holds the key (the core's vault, docs/VAULT.md).
+  vaultObjects: [{ kind: NOTE_KIND, module: 'notes', access: noteVaultAccess }],
 });

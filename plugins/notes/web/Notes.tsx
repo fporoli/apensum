@@ -20,12 +20,16 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { ConfirmDialog, EmptyState, EditIcon, ExpandLessIcon, ExpandMoreIcon, formatLocaleDateTime, MarkdownHelp, MarkdownView, PageHeader, SearchIcon, useI18n, Button, VisibilityIcon } from '@worktime3/web/plugin';
+import { ConfirmDialog, EmptyState, EditIcon, ExpandLessIcon, ExpandMoreIcon, formatLocaleDateTime, LockIcon, MarkdownHelp, MarkdownView, PageHeader, SearchIcon, useI18n, Button, VisibilityIcon, VaultControl, createObjectKeyFor, forgetObjectKey, objectKeyFor, useKeyringState } from '@worktime3/web/plugin';
+import { decryptJson, encryptJson, isEnvelope, type Envelope } from '@worktime3/shared/vault';
 import { isMailAddress, MAX_MAIL_ADDRESSES, splitAddresses } from '../shared/mail';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
 
-interface Note { id: string; text: string; created_at: string; shared_with?: { userId: string; name: string }[] }
+interface Note { id: string; text: string; created_at: string; shared_with?: { userId: string; name: string }[]; private?: boolean; sealed?: Envelope | null }
+
+/** The vault's object kind of a private note (end to end: only its author holds the key, docs/VAULT.md). */
+const NOTE_KIND = 'notes.note';
 interface SharedNote { id: string; text: string; created_at: string; author: string; hidden?: boolean }
 interface Person { userId: string; name: string; departmentId: string | null; department: string | null }
 
@@ -61,9 +65,32 @@ const linkedId = () => new URLSearchParams(window.location.hash.split('?')[1] ??
  * or a department, forward it by e-mail, copy its link; and read the notes others shared. Like every page, it calls
  * the API with the caller's token and shows the API's errors (CLAUDE.md, "Web conventions").
  */
-export default function Notes({ orgId, authHeaders }: { orgId: string; authHeaders: () => Promise<Record<string, string>> }) {
+export default function Notes({ orgId, userId, authHeaders }: { orgId: string; userId: string; authHeaders: () => Promise<Record<string, string>> }) {
   const { t, locale } = useI18n();
-  const [notes, setNotes] = useState<Note[] | null>(null);
+  const [stored, setNotes] = useState<Note[] | null>(null);
+  // Private notes: opened in this browser while the keys are unlocked (their text never leaves it unencrypted).
+  const keyring = useKeyringState();
+  const [opened, setOpened] = useState<Record<string, string>>({});
+  const [privateNew, setPrivateNew] = useState(false);
+  useEffect(() => {
+    if (keyring !== 'unlocked') { setOpened({}); return; }
+    let cancelled = false;
+    void (async () => {
+      const next: Record<string, string> = {};
+      for (const n of stored ?? []) {
+        if (!n.private) continue;
+        if (!isEnvelope(n.sealed)) { next[n.id] = ''; continue; }
+        try {
+          const key = await objectKeyFor(orgId, authHeaders, NOTE_KIND, n.id);
+          if (key) next[n.id] = (await decryptJson<{ text: string }>(key, n.sealed, n.id)).text;
+        } catch { /* stays closed */ }
+      }
+      if (!cancelled) setOpened(next);
+    })();
+    return () => { cancelled = true; };
+  }, [stored, keyring, orgId, authHeaders]);
+  const notes = useMemo(() => stored?.map((n) => (n.private ? { ...n, text: opened[n.id] ?? '' } : n)) ?? null, [stored, opened]);
+  const locked = (n: Note) => !!n.private && opened[n.id] === undefined;
   const [shared, setShared] = useState<SharedNote[]>([]);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -134,10 +161,36 @@ export default function Notes({ orgId, authHeaders }: { orgId: string; authHeade
     if (focus && notes) document.getElementById(`note-${focus}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, [focus, notes, shared]);
 
+  /** A private note's envelope: its text encrypted in this browser with the note's key, bound to its id. */
+  async function envelopeFor(id: string, value: string, fresh: boolean): Promise<Envelope> {
+    const key = fresh ? await createObjectKeyFor(orgId, authHeaders, NOTE_KIND, id, userId) : await objectKeyFor(orgId, authHeaders, NOTE_KIND, id);
+    if (!key) throw new Error('no-key');
+    return encryptJson(key, { text: value }, id);
+  }
+
   async function add(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
+    if (privateNew) {
+      // The note first (its id chosen here), then its key, then its text sealed in this browser.
+      const id = crypto.randomUUID();
+      const made = await call('', { method: 'POST', body: JSON.stringify({ private: true, id }) });
+      if (made?.ok) {
+        try {
+          const sealed = await envelopeFor(id, text.trim(), true);
+          const data = await call(`/${id}`, { method: 'PUT', body: JSON.stringify({ sealed }) });
+          if (data?.ok) setText('');
+        } catch {
+          forgetObjectKey(NOTE_KIND, id);
+          await call(`/${id}`, { method: 'DELETE' });
+          setError(t('notes.error.private-failed'));
+        }
+      }
+      setBusy(false);
+      await load();
+      return;
+    }
     const data = await call('', { method: 'POST', body: JSON.stringify({ text }) });
     setBusy(false);
     if (data?.ok) {
@@ -150,7 +203,18 @@ export default function Notes({ orgId, authHeaders }: { orgId: string; authHeade
     if (!editing) return;
     setBusy(true);
     setError(null);
-    const data = await call(`/${editing.id}`, { method: 'PUT', body: JSON.stringify({ text: editing.text }) });
+    const isPrivate = stored?.find((n) => n.id === editing.id)?.private;
+    let payload: Record<string, unknown> = { text: editing.text };
+    if (isPrivate) {
+      try {
+        payload = { sealed: await envelopeFor(editing.id, editing.text.trim(), false) };
+      } catch {
+        setBusy(false);
+        setError(t('notes.error.private-failed'));
+        return;
+      }
+    }
+    const data = await call(`/${editing.id}`, { method: 'PUT', body: JSON.stringify(payload) });
     setBusy(false);
     if (data?.ok) {
       setEditing(null);
@@ -211,9 +275,17 @@ export default function Notes({ orgId, authHeaders }: { orgId: string; authHeade
       {info && <Alert severity="success" onClose={() => setInfo(null)}>{info}</Alert>}
       <Paper variant="outlined" component="form" onSubmit={add} sx={{ p: 2 }}>
         <NoteEditor text={text} onChange={setText} placeholder={t('notes.placeholder')} />
-        <Box sx={{ mt: 1, display: 'flex', justifyContent: 'flex-end' }}>
-          <Button type="submit" variant="contained" disabled={busy || !text.trim()}>{t('notes.add')}</Button>
+        <Box sx={{ mt: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+          <FormControlLabel
+            control={<Checkbox size="small" checked={privateNew} disabled={keyring !== 'unlocked'} onChange={(e) => setPrivateNew(e.target.checked)} />}
+            label={t('notes.private.new')}
+          />
+          <Button type="submit" variant="contained" disabled={busy || !text.trim() || (privateNew && keyring !== 'unlocked')}>{t('notes.add')}</Button>
         </Box>
+        {(privateNew || keyring !== 'unlocked') && (
+          <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.5 }}>{t('notes.private.hint')}</Typography>
+        )}
+        {keyring !== 'unlocked' && <Box sx={{ mt: 1 }}><VaultControl orgId={orgId} authHeaders={authHeaders} /></Box>}
       </Paper>
       {((notes?.length ?? 0) > 0 || shared.length > 0) && (
         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -253,7 +325,8 @@ export default function Notes({ orgId, authHeaders }: { orgId: string; authHeade
       )}
       {shownNotes.map((n) => (
         <Paper key={n.id} id={`note-${n.id}`} variant="outlined" sx={{ p: 2, ...(isOpen(n.id) ? {} : { py: 1 }), ...mark(n.id) }}>
-          {header(n.id, n.text, <>
+          {header(n.id, locked(n) ? t('notes.private.locked') : n.text, <>
+            {n.private && <Chip size="small" variant="outlined" icon={<LockIcon fontSize="small" />} label={t('notes.private.chip')} />}
             {(n.shared_with?.length ?? 0) > 0 && <Chip size="small" variant="outlined" label={t('notes.sharedCount', { count: String(n.shared_with!.length) })} />}
             <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>{formatLocaleDateTime(n.created_at, locale)}</Typography>
           </>)}
@@ -267,7 +340,7 @@ export default function Notes({ orgId, authHeaders }: { orgId: string; authHeade
                 <Button variant="contained" disabled={busy || !editing.text.trim() || editing.text === n.text} onClick={() => void save()}>{t('common.save')}</Button>
               </Box>
             </>
-          ) : body(n.id, n.text)}
+          ) : locked(n) ? <VaultControl orgId={orgId} authHeaders={authHeaders} /> : body(n.id, n.text)}
           {(n.shared_with?.length ?? 0) > 0 && (
             <Box sx={{ mt: 1, display: 'flex', gap: 0.5, flexWrap: 'wrap', alignItems: 'center' }}>
               <Typography variant="caption" color="text.secondary">{t('notes.sharedWith')}</Typography>
@@ -279,10 +352,10 @@ export default function Notes({ orgId, authHeaders }: { orgId: string; authHeade
           {editing?.id !== n.id && <Box sx={{ mt: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
             <Typography variant="caption" color="text.secondary">{formatLocaleDateTime(n.created_at, locale)}</Typography>
             <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-              <Button size="small" onClick={() => setEditing({ id: n.id, text: n.text })}>{t('notes.edit')}</Button>
-              <Button size="small" onClick={() => toggleSource(n.id)}>{t(source.has(n.id) ? 'notes.preview' : 'notes.source')}</Button>
-              <Button size="small" onClick={() => setSharing(n)}>{t('notes.share')}</Button>
-              <Button size="small" onClick={() => setMailing(n)}>{t('notes.mail')}</Button>
+              {!locked(n) && <Button size="small" onClick={() => setEditing({ id: n.id, text: n.text })}>{t('notes.edit')}</Button>}
+              {!locked(n) && <Button size="small" onClick={() => toggleSource(n.id)}>{t(source.has(n.id) ? 'notes.preview' : 'notes.source')}</Button>}
+              {!n.private && <Button size="small" onClick={() => setSharing(n)}>{t('notes.share')}</Button>}
+              {!n.private && <Button size="small" onClick={() => setMailing(n)}>{t('notes.mail')}</Button>}
               <Button size="small" onClick={() => void copyLink(n.id)}>{t('notes.copyLink')}</Button>
               <Button size="small" color="error" onClick={() => setDeleting(n)}>{t('notes.delete')}</Button>
             </Box>

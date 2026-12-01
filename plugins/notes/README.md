@@ -20,6 +20,10 @@ The module is on by default; an organization's admin switches it off under Organ
 | `web/texts.ts` | The texts in English, German, French and Italian. |
 | `test/` | The controller's checks, the texts and the changelog against the manifest; `npm test` in the core runs them. |
 
+## Private notes
+
+A note can be "Nur für mich, Ende-zu-Ende verschlüsselt" (`changelog/004-private.sql`): encrypted in the author's browser with the core's vault (docs/VAULT.md, object `notes.note`, the author the only holder), its text never on the server (`text` empty, `sealed` the envelope); it needs the encryption passphrase unlocked, cannot be shared or mailed (`note-private`), the assistant sees it without text, and a lost passphrase loses it.
+
 ## Development
 
 It lives in the core's repository, so `npm run build`, `npm test` and `npm run dev:migrate` include it.\

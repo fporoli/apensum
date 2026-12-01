@@ -17,7 +17,7 @@ export default defineWebPlugin({
       hash: '#/notes',
       object: 'nav.notes',
       nav: { group: 'personal', label: 'nav.notes', icon: <EditIcon fontSize="small" /> },
-      render: ({ orgId, authHeaders }) => <Notes orgId={orgId} authHeaders={authHeaders} />,
+      render: ({ orgId, userId, authHeaders }) => <Notes orgId={orgId} userId={userId} authHeaders={authHeaders} />,
     },
   ],
 });

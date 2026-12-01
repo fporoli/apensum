@@ -31,7 +31,7 @@ function setup(grants: string[]) {
       if (text.includes('DELETE FROM notes.notes')) return { rows: params[0] === NOTE ? [{ id: NOTE }] : [] };
       if (text.includes('UPDATE notes.notes SET text')) return { rows: params[1] === NOTE && params[3] === ME ? [{ id: NOTE, text: params[0], created_at: '2026-11-23 10:00:00+01' }] : [] };
       // The caller's own note (ownNote): only NOTE, only theirs.
-      if (text.startsWith('SELECT id, text FROM notes.notes')) return { rows: params[0] === NOTE && params[2] === ME ? [{ id: NOTE, text: 'Idee' }] : [] };
+      if (text.startsWith('SELECT id, text, private FROM notes.notes')) return { rows: params[0] === NOTE && params[2] === ME ? [{ id: NOTE, text: 'Idee', private: false }] : [] };
       // The recipients: the active members among those named.
       if (text.includes('FROM organization_memberships m') && text.includes('leader_user_id')) return { rows: [{ user_id: OTHER }, { user_id: ME }] };
       if (text.includes('UPDATE notes.notes SET shared_with = shared_with ||')) return { rows: [{ added: [OTHER] }] };
@@ -106,4 +106,17 @@ test('forwarding by mail: valid addresses only, at most ten, a limit per hour, t
   assert.ok(inside.text.includes('Idee') && inside.text.includes('Schau mal') && inside.text.includes('https://app/#/notes?id=1'));
   const outside = noteMail('fr', { sender: 'Ueli', senderEmail: 'ueli@acme.com', text: 'Idee', link: null });
   assert.ok(!outside.text.includes('Ouvrir dans Apensum') && outside.text.includes('ueli@acme.com'));
+});
+
+test('a private note takes only an envelope made in the browser; only its author holds its key', async () => {
+  const { cleanEnvelope, noteVaultAccess } = await import('../api/notes.controller');
+  assert.deepEqual(cleanEnvelope({ v: 1, iv: 'AAAAAAAAAAAAAAAA', ct: 'abc' }), { v: 1, iv: 'AAAAAAAAAAAAAAAA', ct: 'abc' });
+  assert.equal(cleanEnvelope({ v: 1, iv: 'short', ct: 'abc' }), null);
+  assert.equal(cleanEnvelope({ v: 1, iv: 'AAAAAAAAAAAAAAAA', ct: 'x'.repeat(12001) }), null);
+  assert.equal(cleanEnvelope('plain text'), null);
+  const note = '33333333-3333-3333-3333-333333333333';
+  const dbOf = (rows: unknown[]) => ({ execute: async () => ({ rows }) }) as never;
+  assert.equal(await noteVaultAccess(dbOf([]), { orgId: 'o', objectId: note, userId: 'u', action: 'see' }), null);
+  assert.equal(await noteVaultAccess(dbOf([{ user_id: 'someone-else' }]), { orgId: 'o', objectId: note, userId: 'u', action: 'see' }), false);
+  assert.equal(await noteVaultAccess(dbOf([]), { orgId: 'o', objectId: 'not-a-uuid', userId: 'u', action: 'see' }), null);
 });

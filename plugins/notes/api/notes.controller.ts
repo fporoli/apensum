@@ -14,6 +14,28 @@ export function cleanNoteText(value: unknown): string | null {
 }
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** The vault's object kind of a private note (docs/VAULT.md): only its author holds its key. */
+export const NOTE_KIND = 'notes.note';
+
+/** A private note's envelope as the browser made it (`{v, iv, ct}`, base64), bounded; null when it is not one. */
+export function cleanEnvelope(value: unknown): { v: number; iv: string; ct: string } | null {
+  const e = value as { v?: unknown; iv?: unknown; ct?: unknown } | null;
+  if (!e || typeof e !== 'object' || typeof e.v !== 'number' || typeof e.iv !== 'string' || typeof e.ct !== 'string') return null;
+  if (!/^[A-Za-z0-9+/=_-]{8,64}$/.test(e.iv) || !/^[A-Za-z0-9+/=_-]{1,12000}$/.test(e.ct)) return null;
+  return { v: e.v, iv: e.iv, ct: e.ct };
+}
+
+/**
+ * Who may hold a private note's key (the vault's access rule, ApiPlugin.vaultObjects): its author, with the notes
+ * page; null when there is no such private note.
+ */
+export async function noteVaultAccess(db: Db, q: { orgId: string; objectId: string; userId: string; action: 'see' | 'edit' }): Promise<boolean | null> {
+  if (!UUID.test(q.objectId)) return null;
+  const [n] = (await db.execute(sql`SELECT user_id FROM notes.notes WHERE id = ${q.objectId}::uuid AND organization_id = ${q.orgId}::uuid AND private`)).rows as { user_id: string }[];
+  if (!n) return null;
+  return n.user_id === q.userId && (await can(db, q.orgId, q.userId, 'nav.notes', q.action, q.userId));
+}
 const ids = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && UUID.test(x)))] : []);
 const uuidArray = (list: readonly string[]) => `{${list.join(',')}}`;
 /** Per person and hour across the instance: forwarding by mail sends the text out of the app. */
@@ -52,7 +74,7 @@ export class NotesController {
     if (!userId) return { ok: true, notes: [], shared: [] };
     const [own, shared] = await Promise.all([
       db.execute(sql`
-        SELECT n.id, n.text, n.created_at::text AS created_at, n.shared_with
+        SELECT n.id, n.text, n.created_at::text AS created_at, n.shared_with, n.private, n.sealed
         FROM notes.notes n
         WHERE n.organization_id = ${orgId}::uuid AND n.user_id = ${userId}::uuid
         ORDER BY n.created_at DESC LIMIT 500`),
@@ -64,14 +86,14 @@ export class NotesController {
         ORDER BY n.created_at DESC LIMIT 500`),
     ]);
     // Names through the core (one query for every person shown).
-    const ownRows = own.rows as { id: string; text: string; created_at: string; shared_with: string[] | null }[];
+    const ownRows = own.rows as { id: string; text: string; created_at: string; shared_with: string[] | null; private: boolean; sealed: unknown }[];
     const sharedRows = shared.rows as { id: string; text: string; created_at: string; author_id: string; hidden: boolean }[];
     const names = await this.people.names(db, orgId, [...ownRows.flatMap((n) => n.shared_with ?? []), ...sharedRows.map((n) => n.author_id)]);
     const nameOf = (id: string) => names.get(id) ?? '';
     return {
       ok: true,
       notes: ownRows.map((n) => ({
-        id: n.id, text: n.text, created_at: n.created_at,
+        id: n.id, text: n.text, created_at: n.created_at, ...(n.private ? { private: true, sealed: n.sealed } : {}),
         shared_with: (n.shared_with ?? []).filter((id) => names.has(id)).map((id) => ({ userId: id, name: nameOf(id) }))
           .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())),
       })),
@@ -80,10 +102,10 @@ export class NotesController {
   }
 
   /** The caller's own note, or null. */
-  private async ownNote(db: Db, orgId: string, userId: string, id: string): Promise<{ id: string; text: string } | null> {
+  private async ownNote(db: Db, orgId: string, userId: string, id: string): Promise<{ id: string; text: string; private: boolean } | null> {
     if (!UUID.test(id)) return null;
-    const rows = await db.execute(sql`SELECT id, text FROM notes.notes WHERE id = ${id}::uuid AND organization_id = ${orgId}::uuid AND user_id = ${userId}::uuid`);
-    return (rows.rows[0] as { id: string; text: string } | undefined) ?? null;
+    const rows = await db.execute(sql`SELECT id, text, private FROM notes.notes WHERE id = ${id}::uuid AND organization_id = ${orgId}::uuid AND user_id = ${userId}::uuid`);
+    return (rows.rows[0] as { id: string; text: string; private: boolean } | undefined) ?? null;
   }
 
   /** The active members among `userIds`, and everyone of `departmentIds` (their assignment in force, and its leader) today. */
@@ -124,6 +146,7 @@ export class NotesController {
     if (!userId) return { ok: false, error: 'forbidden' };
     const note = await this.ownNote(db, orgId, userId, id);
     if (!note) return { ok: false, error: 'not-found' };
+    if (note.private) return { ok: false, error: 'note-private' };
     const people = await this.recipients(db, orgId, ids(body?.userIds), ids(body?.departmentIds));
     if (!people.some((p) => p !== userId)) return { ok: false, error: 'no-recipients' };
     const added = await this.give(db, orgId, userId, note, people);
@@ -180,6 +203,7 @@ export class NotesController {
     if (!userId) return { ok: false, error: 'forbidden' };
     const note = await this.ownNote(db, orgId, userId, id);
     if (!note) return { ok: false, error: 'not-found' };
+    if (note.private) return { ok: false, error: 'note-private' };
     const parsed = parseAddresses(body?.addresses);
     if (!parsed.ok) return parsed;
     const message = typeof body?.message === 'string' ? body.message.trim().slice(0, 1000) : '';
@@ -204,11 +228,22 @@ export class NotesController {
 
 
   @Post()
-  async create(@Param('orgId') orgId: string, @Body() body: { text?: unknown }, @Req() req: AuthenticatedRequest) {
+  async create(@Param('orgId') orgId: string, @Body() body: { text?: unknown; private?: unknown; id?: unknown }, @Req() req: AuthenticatedRequest) {
     const db = this.db.getDb();
     if (!db) return { ok: true, offline: true };
     const userId = await this.caller(db, orgId, req, 'edit');
     if (!userId) return { ok: false, error: 'forbidden' };
+    // A private note: the browser picks its id (its envelope is bound to it), then takes its key from the vault and
+    // stores the envelope with PUT; the server never sees its text.
+    if (body?.private === true) {
+      if (typeof body.id !== 'string' || !UUID.test(body.id)) return { ok: false, error: 'invalid-note' };
+      const made = (await db.execute(sql`
+        INSERT INTO notes.notes (id, organization_id, user_id, text, private, created_at) VALUES (${body.id}::uuid, ${orgId}::uuid, ${userId}::uuid, '', true, ${sqlNow()})
+        ON CONFLICT (id) DO NOTHING RETURNING id, created_at::text AS created_at`)).rows as { id: string; created_at: string }[];
+      if (!made.length) return { ok: false, error: 'invalid-note' };
+      void this.versions.record('notes.notes', body.id, 'insert', userId, { private: true }).catch(() => {});
+      return { ok: true, note: { id: body.id, text: '', created_at: made[0].created_at, private: true, sealed: null } };
+    }
     const text = cleanNoteText(body?.text);
     if (!text) return { ok: false, error: 'invalid-note' };
     const [note] = (await db.execute(sql`
@@ -220,12 +255,23 @@ export class NotesController {
 
   /** Changes the text of one of the caller's own notes (someone else's is "not found"); whom it is shared with see the new text. */
   @Put(':id')
-  async update(@Param('orgId') orgId: string, @Param('id') id: string, @Body() body: { text?: unknown }, @Req() req: AuthenticatedRequest) {
+  async update(@Param('orgId') orgId: string, @Param('id') id: string, @Body() body: { text?: unknown; sealed?: unknown }, @Req() req: AuthenticatedRequest) {
     const db = this.db.getDb();
     if (!db) return { ok: true, offline: true };
     const userId = await this.caller(db, orgId, req, 'edit');
     if (!userId) return { ok: false, error: 'forbidden' };
-    if (!UUID.test(id)) return { ok: false, error: 'not-found' };
+    const own = await this.ownNote(db, orgId, userId, id);
+    if (!own) return { ok: false, error: 'not-found' };
+    // A private note takes only its envelope (made in the author's browser); history says that it changed, never what.
+    if (own.private) {
+      const sealed = cleanEnvelope(body?.sealed);
+      if (!sealed) return { ok: false, error: 'note-private' };
+      const [note] = (await db.execute(sql`
+        UPDATE notes.notes SET sealed = ${JSON.stringify(sealed)}::jsonb WHERE id = ${id}::uuid AND organization_id = ${orgId}::uuid AND user_id = ${userId}::uuid
+        RETURNING id, created_at::text AS created_at`)).rows as { id: string; created_at: string }[];
+      void this.versions.record('notes.notes', id, 'update_delta', userId, { sealed: 'changed' }).catch(() => {});
+      return { ok: true, note: { id, text: '', created_at: note.created_at, private: true, sealed } };
+    }
     const text = cleanNoteText(body?.text);
     if (!text) return { ok: false, error: 'invalid-note' };
     const [note] = (await db.execute(sql`
