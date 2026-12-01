@@ -2,7 +2,7 @@
 
 Postgres · Liquibase · Drizzle ORM
 
-31 documented core application tables are covered across thirteen subsystems; plugin-owned tables are inventoried separately below.\
+72 core tables in `apps/api/src/db/schema.ts` (plus the `audit` view and 10 enum types) are covered below across subsystems; plugin-owned tables (51 tables across 8 plugins) are inventoried separately below.\
 Many tenant-owned tables carry `organization_id` directly; global tables and tables scoped through a parent relationship do not.\
 `project_times.organization_id` is required because every entry belongs to an organization whether or not it is tagged to a project.\
 Each section below is a self-contained entity-relationship diagram for one subsystem; tables that also appear elsewhere (mainly `organizations` and `users`) are shown with just their primary key for context — their full column list lives in the section where they're introduced.
@@ -34,9 +34,17 @@ erDiagram
     USERS {
         uuid id PK
         citext email UK
+        timestamptz email_verified_at "nullable"
         varchar display_name
+        varchar avatar_url "nullable"
         enum status
         varchar locale
+        varchar timezone
+        varchar first_name "nullable"
+        varchar middle_name "nullable"
+        varchar last_name "nullable"
+        boolean is_active
+        jsonb settings
         jsonb basicdata "personal data"
     }
     USER_IDENTITIES {
@@ -45,6 +53,8 @@ erDiagram
         enum provider "password / google / apple / github / saml_sso / oidc / passkey"
         varchar provider_user_id
         varchar password_hash "nullable"
+        jsonb metadata "connector, email, linked flag"
+        timestamptz last_sign_in_at "nullable"
     }
     USER_TWO_FACTOR {
         uuid user_id PK "FK users"
@@ -59,7 +69,10 @@ erDiagram
         citext slug UK
         varchar name
         enum type "personal / team / enterprise"
+        varchar avatar_url "nullable"
         uuid created_by_user_id FK
+        boolean is_active
+        varchar country
         boolean enforce_sso
         boolean enforce_mfa
         text_array allowed_email_domains
@@ -72,6 +85,8 @@ erDiagram
         uuid id PK
         uuid organization_id FK
         citext domain UK
+        varchar verification_token "nullable"
+        timestamptz verified_at "nullable"
         boolean auto_join_enabled
     }
 ```
@@ -86,7 +101,7 @@ Each user has a JSON document for personal data on `users.basicdata`.
 Change requests and approved/rejected revisions are recorded in one history per user: the `versions` row with `source_table = 'basicdata'` and the user's id (116; before, the table `basicdata_versions`).
 The application owns the shape and status values in its `history` array (`basicdata.service.ts`); the row is created with the first entry.
 
-## Access Control / RBAC (6 tables)
+## Access Control / RBAC (8 tables)
 
 Roles can be system-wide (`organization_id` null) or scoped to one org. A
 membership now holds **any number** of roles at once, through
@@ -114,9 +129,11 @@ erDiagram
         uuid id PK
         uuid organization_id FK "null = system role"
         varchar name
+        text description "nullable"
         boolean is_system_role
+        jsonb settings
         jsonb translations "locale -> display_name"
-        uuid_array admin_user_ids "may grant/revoke THIS role for others"
+        uuid_array admin_user_ids "legacy, no longer read"
     }
     PERMISSIONS {
         varchar id PK "e.g. teams:manage"
@@ -131,15 +148,20 @@ erDiagram
         uuid organization_id FK
         uuid user_id FK
         enum status "active / invited / suspended"
+        varchar scim_external_id "nullable"
         timestamptz joined_at "nullable — when the account joined"
+        boolean is_active
         date start_date "nullable — employment start (balances count from it)"
+        date probation_until "nullable"
         timestamptz exit_at "nullable — membership end; must be after joined_at when both are set"
+        uuid deputy_user_id FK "nullable — substitute for flows when absent"
         jsonb settings "free-form per-membership bucket: validity dates, planned holidays, etc."
     }
     DEPARTMENTS {
         uuid id PK
         uuid organization_id FK
         text name "unique per org"
+        text code "unique per org"
         uuid leader_user_id FK "nullable — default leader, only suggested as manager"
         boolean is_active
         int sort_order
@@ -152,6 +174,8 @@ erDiagram
         uuid department_id FK "nullable"
         text job_function "nullable"
         uuid manager_user_id FK "nullable — who approvals route to; null = top of chain"
+        uuid location_id FK "nullable"
+        boolean is_management
     }
     MEMBERSHIP_ROLES {
         uuid membership_id PK "FK -> organization_memberships"
@@ -165,7 +189,9 @@ erDiagram
         citext email
         uuid role_id FK "single role — extra roles are granted after acceptance"
         varchar token UK
+        uuid invited_by_user_id FK "nullable"
         enum status "pending / accepted / revoked / expired"
+        timestamptz expires_at "nullable"
     }
     USERS { uuid id PK }
     ORGANIZATIONS { uuid id PK }
@@ -173,12 +199,13 @@ erDiagram
 
 > One membership row per `(organization_id, user_id)` — `uq_org_user_membership`
 > — but any number of rows in `membership_roles` for it. Granting or revoking a
-> role requires being an org owner/admin, or being listed in that role's own
-> `admin_user_ids`. A member's manager is the `manager_user_id` of their
-> `employee_assignments` row in force (latest `valid_from` on or before the day):
-> who their timesheet, absence and expense submissions route to (see Timesheets
-> below); a change is a new dated row, so the history stays. An org admin can
-> always review/approve regardless of this chain.
+> role is governed by `canManageRole` (`owner` appoints `owner`, `admin`, `hr`,
+> `billing_admin`, and org-defined roles; `admin` can manage `manager`, `member`,
+> `guest`, and `developer`; `roles.admin_user_ids` is no longer read). A member's
+> manager is the `manager_user_id` of their `employee_assignments` row in force
+> (latest `valid_from` on or before the day): who their timesheet, absence and
+> expense submissions route to (see Timesheets below); a change is a new dated
+> row, so the history stays.
 
 ## Teams (2 tables)
 
@@ -199,6 +226,7 @@ erDiagram
         uuid id PK
         uuid organization_id FK
         varchar name "unique per org"
+        text code "unique per org"
         varchar description
         uuid lead_user_id FK "nullable — onboard/offboard rights on this team"
     }
@@ -243,14 +271,23 @@ erDiagram
         uuid organization_id FK
         varchar name
         uuid owner_user_id FK "nullable"
+        varchar cost_item "nullable"
         enum type "internal / customer / research"
+        uuid customer_id FK "nullable"
+        text customer_reference "nullable"
+        uuid customer_contact_id FK "nullable"
     }
     SUBPROJECTS {
         uuid id PK
         uuid project_id FK
         uuid organization_id FK
         varchar name
+        uuid owner_user_id FK "nullable"
+        varchar cost_item "nullable"
         enum type "phase / work_package / task"
+        text customer_reference "nullable"
+        uuid customer_contact_id FK "nullable"
+        timestamptz closed_at "nullable"
     }
     PROJECT_TIMES {
         uuid id PK
@@ -271,7 +308,7 @@ erDiagram
 143 adds a customer's `number` (unique per organization, the next free one on creation), `category` (customer, prospect, supplier, partner), `website`, `vat_number`, `register_number`, `owner_user_id` (whom of the organization it deals with) and `notes`; `customer_notes` is its history (kind note, call, meeting or mail, `happened_on`, subject, text, optionally one of its projects, the author).\
 What the organization calls them (Kunde, Auftraggeber, Mandant) is `organizations.settings.customers.term`.
 
-## Timesheets (1 table)
+## Timesheets (2 tables)
 
 Month-end lock/approve state for a person's booked hours.
 
@@ -288,7 +325,9 @@ erDiagram
         date period_start
         date period_end "check: period_end > period_start"
         enum status "open / submitted / approved / rejected"
+        timestamptz submitted_at "nullable"
         uuid reviewed_by_user_id FK "nullable"
+        timestamptz reviewed_at "nullable"
         text review_note
     }
     ORGANIZATIONS { uuid id PK }
@@ -363,6 +402,8 @@ erDiagram
         timestamptz check_in
         timestamptz check_out "nullable — null means still checked in"
         text comment "nullable"
+        boolean home_office
+        inet client_ip "nullable"
     }
     ABSENCES {
         uuid id PK
@@ -375,6 +416,7 @@ erDiagram
         uuid document_id FK "nullable -> documents; evidence for this request"
         enum status "pending / approved / rejected"
         uuid reviewed_by_user_id FK "nullable"
+        timestamptz reviewed_at "nullable"
         text review_note "nullable"
         text note "nullable — requester's own note"
     }
@@ -385,6 +427,8 @@ erDiagram
         date valid_from
         numeric workload_percent
         int_array day_minutes "Mon..Sun"
+        text time_recording
+        text exemption_reason "nullable"
     }
     ORG_HOLIDAYS {
         uuid id PK
@@ -393,6 +437,7 @@ erDiagram
         text name
         numeric fraction
         boolean observed "false = canton holiday worked"
+        uuid location_id FK "nullable"
     }
     WORK_TIME_MONTHS {
         uuid id PK
@@ -400,20 +445,27 @@ erDiagram
         uuid user_id FK
         date month
         uuid timesheet_period_id FK
+        int scheduled_minutes
+        int holiday_minutes
+        jsonb absence_minutes "per absence type"
         int target_minutes
         int actual_minutes
         int delta_minutes
-        jsonb absence_minutes "per absence type"
+        int legal_overtime_minutes
         numeric vacation_days
+        uuid closed_by_user_id FK "nullable"
+        timestamptz closed_at "nullable"
     }
     BALANCE_ADJUSTMENTS {
         uuid id PK
         uuid organization_id FK
         uuid user_id FK
-        text balance "overtime | vacation"
+        text balance "overtime | legal_overtime | vacation"
         text kind "opening | correction | payout"
         date effective_date
         numeric amount "minutes or days"
+        text note "nullable"
+        uuid created_by_user_id FK "nullable"
     }
     VACATION_ENTITLEMENTS {
         uuid id PK
@@ -421,6 +473,7 @@ erDiagram
         uuid user_id FK
         int year
         numeric days
+        text note "nullable"
     }
     TIMESHEET_PERIODS { uuid id PK }
     ORGANIZATIONS { uuid id PK }
@@ -509,7 +562,12 @@ erDiagram
         text title
         text category
         date document_date "nullable"
+        date effective_date "nullable"
+        date follow_up_date "nullable"
         boolean visible_to_employee
+        boolean visible_to_manager
+        boolean require_ack
+        timestamptz acknowledged_at "nullable"
         uuid uploaded_by_user_id FK "nullable"
     }
     DOCUMENTS { uuid id PK }
@@ -538,7 +596,7 @@ erDiagram
     TIMESHEET_PERIODS { uuid id PK }
 ```
 
-## Expenses (5 tables; 3 diagrammed here)
+## Expenses (7 tables; 3 diagrammed here)
 
 Employees log ad hoc expense line items and bundle a self-chosen subset into
 an expense report for approval — unlike `timesheet_periods` (an implicit
@@ -572,17 +630,27 @@ erDiagram
         char currency "ISO 4217"
         numeric quantity "nullable, must be >= 0"
         text comment "nullable"
+        text description "nullable"
         numeric value "default 0 — org-currency amount, hand-entered"
+        numeric exchange_rate "nullable"
+        numeric unit_rate "nullable"
+        text vat_kind "nullable"
+        text correction_note "nullable"
+        boolean billable
         uuid document_id FK "nullable -> documents; e.g. a pay slip"
+        jsonb data
     }
     EXPENSE_REPORTS {
         uuid id PK
         uuid organization_id FK
         uuid user_id FK
-        text status "in_preparation / submitted / approved / rejected / submitted_processing / processing_finished / request_payment / finished — CHECK constraint, not a DB enum"
+        text status "in_preparation / submitted / approved / rejected / correction / submitted_processing / processing_finished / request_payment / finished — CHECK constraint, not a DB enum"
+        text number "nullable"
         timestamptz date_submitted "nullable"
         uuid reviewed_by_user_id FK "nullable"
+        timestamptz reviewed_at "nullable"
         text review_note "nullable"
+        uuid payrun_id "nullable -> expense_payruns"
         jsonb data
     }
     EXPENSE_REPORT_ITEMS {
@@ -602,7 +670,7 @@ erDiagram
 > reporting currency (`currency`), defaulting to 0 until filled in.
 > `category`/`sub_category` are free-text picklists backed by `static_data`
 > (entity `expenses`), not DB enums or FKs; `currency` is a three-letter ISO code.
-> The expenses plugin owns these tables in `public` and declares them in `apensum.tables`; the two additional tables are listed in Plugin-owned data.
+> The expenses plugin owns these tables in `public` and declares them in `apensum.tables`; all 7 expenses tables are listed in Plugin-owned data.
 
 ## Workflows & Notifications (3 tables)
 
@@ -626,13 +694,16 @@ erDiagram
         text name
         text description "nullable"
         jsonb steps "ordered step definitions — shape owned by the app, not enforced here"
+        jsonb config "nullable — configurable workflow JSON"
     }
     WORKFLOWS {
         uuid workflow_id PK
         uuid workflow_def_id FK
+        uuid organization_id FK "nullable"
         text source_table "polymorphic — no FK, like versions.source_table"
         uuid source_table_uuid "polymorphic — no FK"
         jsonb workflow_data
+        jsonb steps "nullable — snapshot at start"
         timestamptz workflow_started "nullable"
         timestamptz workflow_finished "nullable"
         timestamptz workflow_to_be_finished_until "nullable"
@@ -657,6 +728,7 @@ erDiagram
         uuid workflow_id FK "nullable"
         jsonb data
         timestamptz read_at "nullable"
+        timestamptz created_at
     }
     ORGANIZATIONS { uuid id PK }
     USERS { uuid id PK }
@@ -698,14 +770,24 @@ erDiagram
     FLOWS {
         uuid id PK
         uuid organization_id FK
-        uuid requester_user_id FK
-        text target_kind "manager | department | workflow"
+        uuid requester_user_id FK "nullable — NULL for module/trigger tasks"
+        text target_kind "manager | department | workflow | person"
         uuid target_department_id FK "nullable — set iff target_kind = department"
+        uuid about_user_id FK "nullable — person the flow or task is about"
         text subject
         text status "open | in_progress | resolved"
         text flow_type "nullable — key of static_data flows/flow_type"
         boolean urgent
+        boolean confidential
         text link_url "nullable — http(s) link, e.g. another ticket"
+        date due_date "nullable"
+        timestamptz overdue_alerted_at "nullable"
+        timestamptz urgent_alerted_at "nullable"
+        text source "nullable — trigger or plugin id"
+        text source_key "nullable"
+        text source_section "nullable"
+        jsonb task_data "nullable"
+        jsonb custom
         uuid assignee_user_id FK "nullable — the handler who took it"
         timestamptz opened_at
         timestamptz last_activity_at
@@ -877,6 +959,7 @@ erDiagram
         varchar target_type
         varchar target_id
         jsonb metadata
+        timestamptz created_at
     }
     ORGANIZATIONS { uuid id PK }
     USERS { uuid id PK }
@@ -887,9 +970,9 @@ erDiagram
 
 ## Static Data (1 table)
 
-Admin-managed dropdown/enum values (e.g. a project type list), scoped per
-organization so different orgs can define their own — not a platform-wide
-catalog.
+Admin-managed dropdown/enum values (e.g. a project type list), with global
+platform defaults (`organization_id IS NULL`, maintained by migrations and
+operators) and optional per-organization overrides (`organization_id` set).
 
 ```mermaid
 erDiagram
@@ -897,11 +980,14 @@ erDiagram
 
     STATIC_DATA {
         uuid id PK
-        uuid organization_id FK
+        uuid organization_id FK "nullable — NULL = platform default"
         varchar entity "the table/resource this enum belongs to, e.g. 'projects'"
+        uuid entity_uuid "nullable"
         varchar enum_name "e.g. 'project_type'"
         jsonb values "key -> default label"
         jsonb translation "locale -> (key -> translated label), optional overrides"
+        text_array operator_keys "keys added by instance operators"
+        jsonb description "nullable — localized list descriptions"
     }
     ORGANIZATIONS { uuid id PK }
 ```
@@ -1004,25 +1090,33 @@ erDiagram
     DOCUMENTS { uuid id PK }
 ```
 
+## Additional Core Tables (13 tables)
+
+Additional core tables in `apps/api/src/db/schema.ts` omitted from the subsystem ER diagrams above:
+
+- **Security, provisioning & integrations:** `scim_tokens` (134: bearer tokens per org for SCIM 2.0 provisioning), `organization_esign_keys` (135: BYOK Skribble/DeepSign credentials, `sealed_secret`), `esign_requests` (135/136: pending/signed e-signature requests), `organization_ai_keys` (125: organization's own Azure OpenAI key sealed under `DOCUMENTS_KEY`).
+- **Configuration, rates, locations & year close:** `field_config` (030/063: global and per-org configurable form layers), `exchange_rates` (100: global and org currency conversion rates), `locations` (087: office/work locations with canton and municipality for holiday rules), `balance_years` (086: yearly closed overtime, legal overtime, and vacation carry-over snapshots).
+- **AI, flow triggers & demo pool:** `ai_usage` (078/125: per-call CHF estimates, actual token/audio costs, status, and AI level), `assistant_prompts` (084: saved/favourite user assistant questions), `flow_triggers` (123: automated flow rules and lead days), `flow_trigger_runs` (124: trigger execution log and counts), `demo_companies` (133: pre-built demo tenant pool status).
+
 ## Plugin-owned data
 
 The plugin tables below are not part of the core Drizzle schema.\
 They are created by each plugin's Liquibase changelog and introspected into that plugin's `api/db/schema.ts`.\
 Standard product builds include the private plugin code; rebuilding from source requires the supplied plugin source trees or authorized access to their repositories.\
-These plugins own 39 tables: 34 in plugin schemas and 5 expenses tables in `public`; the tables exist in a database after their changelogs are migrated.\
+These plugins own 51 tables: 44 in plugin schemas and 7 expenses tables in `public`; the tables exist in a database after their changelogs are migrated.\
 Installing the code does not by itself enable a module or satisfy its license requirement.\
 Tables reference core records where appropriate, but polymorphic references such as `(source_table, source_id)` intentionally have no foreign key.
 
 | Plugin / schema | Tables | Purpose |
 |---|---|---|
-| `billing` | `settings`, `customer_terms`, `project_rates`, `person_rates`, `invoices`, `invoice_lines`, `invoice_items`, `written_off` | Organization billing settings; each customer's payment term (the customers are the core's `customers`, 127); project and person rates; invoices and their lines; source-record links and write-offs. |
-| `cases` | `cases`, `case_documents`, `case_interviews`, `assessment_templates`, `assessments`, `user_keys`, `case_keys` | Confidential case dossiers, document and interview records, assessment templates and drafts, and the per-user/per-case key envelopes used by browser-side encryption. |
-| `expenses` (`public`) | `expenses`, `expense_reports`, `expense_report_items`, `expense_payruns`, `expense_vat_lines` | Expenses and approval reports; report membership; payout runs; per-expense VAT amounts and booking lines. |
-| `hr` | `work_permits`, `year_statements`, `exit_statements`, `reviews` | Work permits; issued year-end and exit balance statements; employee review records. |
+| `billing` | `settings`, `customer_terms`, `project_rates`, `person_rates`, `pricing`, `billing_requests`, `invoices`, `invoice_lines`, `invoice_items`, `invoice_payments`, `reminders`, `written_off` | Organization billing settings; each customer's payment term (core `customers`); project/person rates and fixed/cap pricing; billing requests; invoices, lines, source links, payments, reminders, and write-offs. |
+| `cases` | `cases`, `case_documents`, `case_interviews`, `case_notes`, `case_members`, `assessment_templates`, `assessments`, `user_keys`, `case_keys` | Confidential case dossiers, document/interview records, passage notes (`case_notes`), explicit case sharing (`case_members`), assessment templates and drafts, and legacy key tables (`user_keys`/`case_keys`). |
+| `expenses` (`public`) | `expenses`, `expense_reports`, `expense_report_items`, `expense_payruns`, `expense_vat_lines`, `expense_inbox_tokens`, `expense_inbox_items` | Expenses and approval reports; report membership; payout runs; per-expense VAT split lines; receipt-by-email forwarding tokens and queued inbox items. |
+| `hr` | `work_permits`, `year_statements`, `exit_statements`, `reviews`, `review_reads`, `review_readers` | Work permits; issued year-end and exit balance statements; sealed performance review records, read logs, and delegated reviewers/readers. |
 | `hrplus` | `settings`, `templates`, `checklists`, `certificates`, `items`, `loans` | Organization settings and onboarding/offboarding templates and checklists; employee certificates; tracked equipment and loans. |
-| `notes` | `notes` | Personal and organization notes, scoped by organization and user. |
-| `roster` | `shift_types`, `demand`, `profiles`, `assignments`, `published`, `wishes` | Shift definitions and staffing demand; roster profiles and assignments; published plans and employee shift wishes. |
-| `whistle` | `reports`, `messages` | Confidential whistleblowing reports and their reporter/handler message thread. |
+| `notes` | `notes` | Personal, shared (`shared_with`, `hidden_by`), and private E2EE (`private`, `sealed`) notes per organization and user. |
+| `roster` | `shift_types`, `demand`, `profiles`, `assignments`, `published`, `wishes`, `calendar_mails`, `answers` | Shift definitions and staffing demand; roster profiles, assignments, published plans, shift wishes, mailed calendar invitations (`calendar_mails`), and member responses (`answers`). |
+| `whistle` | `reports`, `messages` | Anonymous whistleblowing reports and reporter/handler messages (subjects and message bodies sealed via `sealed`). |
 
 `cases.assessments` stores the section content, custom values, evidence and assessor guidance; for encrypted cases those sensitive fields are sealed in the `enc` envelope, and plaintext compute requests are not persisted.\
 The `cases.case_documents` and `cases.case_interviews` rows can also carry encrypted content; file bytes remain in the core document store.\
@@ -1049,5 +1143,5 @@ The HR and HR Plus plugins use different schemas (`hr` and `hrplus`), and their 
 
 ---
 
-Refreshed against the generated core and plugin Drizzle schemas and the Liquibase changelogs on 2026-11-26.\
+Refreshed against the generated core and plugin Drizzle schemas and the Liquibase changelogs on 2026-12-02.\
 A styled, interactive version of this reference is also published as a Claude artifact.

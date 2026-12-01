@@ -13,7 +13,7 @@ file key   (random, one per document / audio) --sealed inside that file's row (e
 ```
 
 - Code: the core's vault (docs/VAULT.md): `packages/shared/src/vault.ts`, re-exported by `plugins/cases/shared/caseCrypto.ts` (WebCrypto only, no dependency, same file in browser and Node tests).
-- A user sets a passphrase the first time they open Cases (`CaseKeyControl`). The unlocked private key and case keys
+- A user sets a passphrase the first time they open Cases (`CaseKeyControl`, alias of core `VaultControl`). The unlocked private key and case keys
   live in memory only (the core's `vaultKeyring.ts`, wrapped by `web/caseKeyring.ts`): gone on reload, on lock and after the organization's idle minutes without use (default 30).
 - **A lost passphrase cannot be recovered**, not even by an administrator. The cases a person alone holds are then
   unreadable to them, and there is no reset of the key pair (that would need a new feature). Colleagues who hold the
@@ -29,9 +29,10 @@ cannot move a secret to another row). The plaintext columns are blanked (`''`, `
 | Row | Sealed in `enc` | Readable on purpose |
 | --- | --- | --- |
 | case | title, subject name and date of birth, metadata, custom fields | reference number, domain, status, lead, confidentiality |
-| interview | name, transcript, summary, tags, audio type and key | role, date, duration, interviewer |
-| assessment | title, section texts, custom fields, AI evidence, the assessor's notes for the AI | status, template, version |
-| document | title, extracted text, file name and type, file key | category |
+| interview | name, transcript, summary, tags, audio type and key, `audio_files` | role, date, duration, interviewer |
+| assessment | title, section texts, custom fields, AI evidence, questions (`questions`), the assessor's notes for the AI | status, template, version |
+| document | title, extracted text, file name and type, file key, `metadata` | category |
+| note (`case_notes`) | note body, quote, context (`quote_before`, `quote_after`), page, source title | case id, source reference, author |
 
 Files (documents, interview audio) are stored as ciphertext named `document.bin` / `interview-audio.bin`, under their
 own key, which is sealed in the row. Fields list: `shared/caseVault.ts`.
@@ -50,10 +51,7 @@ routes enforce who may hold one, asking this plugin's rule (`api/case-vault.ts`,
 holder gives it to an organization member who has set up keys and may see the case. Access to the row (`nav.cases`
 scopes) still applies on top: a key alone opens nothing the person may not list.
 
-**Removing a member** replaces the case key (`POST cases/:id/rotate`): the browser opens every row with the old key,
-seals it with a new one, wraps that for those who stay, and the server swaps everything in one transaction. It
-refuses with `case-changed` if the case was edited meanwhile, and requires every row exactly once. Files are not
-touched (own keys). A removed person keeps what they already read.
+**Removing a member** replaces the case key (`POST cases/:id/rotate`): the browser opens each rotated row (`cases`, `case_interviews`, `assessments`, `case_documents`) with the old key, seals it with a new one, wraps that for those who stay, and the server swaps everything in one transaction (`case_notes` is not rotated by this pass). It refuses with `case-changed` if the case was edited meanwhile, and requires every rotated row exactly once. Files are not touched (own keys). A removed person keeps what they already read.
 
 ## What the server cannot do for an encrypted case
 
@@ -87,14 +85,11 @@ for encrypted ones. They are not in the PDF/Word export yet.
 
 ## Database
 
-Changelogs in `plugins/cases/changelog/`: `002` (`user_keys`, `case_keys`, moved to the core's vault tables by `011`), `003`
-(`enc`, `custom` on cases, interviews, assessments), `004` (`enc` on documents); the core's `130` (`vault_user_keys`,
-`vault_object_keys`).
+Changelogs in `plugins/cases/changelog/`: `002` (`user_keys`, `case_keys`, moved to the core's vault tables by `011`), `003` (`enc`, `custom` on cases, interviews, assessments), `004` (`enc` on documents), `008` (`evidence`/`guidance`), `009` (`questions`), `011`–`014` (`vault_level`, trigger cascades, `audio_parts`), and `018` (`case_notes`); the core's `130` (`vault_user_keys`, `vault_object_keys`) and `131` (`vault_object_escrow`).
 
 ## Tests
 
-`plugins/cases/test/`: `case-crypto` (key wrapping, tampering, passphrase change), the core's `test/api/vault.test.ts` (who may hold a key),
-`case-encryption` (write rules, rotation coverage, compute content), `case-draft`, `case-docx`, `cases`. Run by `npm test`.
+`plugins/cases/test/`: `case-crypto` (key wrapping, tampering, passphrase change), the core's `test/api/vault.test.ts` (who may hold a key), `case-encryption` (write rules, rotation coverage, compute content), `case-notes`, `case-archive`, `case-esign`, `case-members`, `case-evidence`, `case-ai`, `case-ai-draft`, `case-draft`, `case-docx`, `cases`. Run by `npm test`.
 
 ## Claims
 

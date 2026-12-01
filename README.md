@@ -25,7 +25,7 @@ Experience Apensum as a native-like Progressive Web App (PWA) on your smartphone
 - **Install on iOS (iPhone / iPad)**: Open [https://appdemo.apensum.ch](https://appdemo.apensum.ch) in Safari, tap the **Share** button (box with upward arrow), and select **"Add to Home Screen"**.
 - **Install on Android**: Open [https://appdemo.apensum.ch](https://appdemo.apensum.ch) in Chrome, tap the menu (three dots) or install prompt, and select **"Install app"** / **"Add to Home screen"**.
 - **Desktop (Chrome / Edge / macOS)**: Click the install icon in the URL address bar to run Apensum in its own dedicated, native-feeling window.
-- **Instant Demo Logins**: The login page provides 1-click logins for **Admin**, **Manager (Marta)**, and **Employee (Ulla)** with pre-seeded demo hours, absences, and expenses.
+- **Instant Demo Logins**: The login page provides 1-click logins for **Admin**, **Manager (Marta)**, **HR User (Ulla)**, **User (Ueli)**, **Team Lead (Marco)**, **Finance (Fido)**, **Super**, and **Verein (Social)** with pre-seeded demo hours, absences, and expenses.
 
 ## Architecture
 
@@ -47,11 +47,10 @@ directly.
 | --- | --- |
 | `apps/web` | React 18 + MUI + Vite. One PascalCase file per page, registered in `corePages.tsx` like a plugin page; `App.tsx` builds nav drawer, routing and gating from them. |
 | `apps/api` | NestJS API, one controller per resource. |
-| `apps/site` | Static marketing website and developer docs in 4 languages (de/en/fr/it). Built with modern zero-dependency generator (`build.mjs`). |
-| `packages/shared` | Code shared by web and API: `permissions.ts` (permission catalogue), `fields.ts` (configurable form fields), `branding.ts`, `worktime.ts` (daily targets, holidays, month summaries, vacation entitlement), and `pluginApi.ts`. |
-| `plugins/cases` | Private plugin (`fporoli/apensum-assessment`, cloned here): Gutachten / Assessments with client-side zero-knowledge AES-256-GCM encryption, interview audio transcription, and AI draft synthesis. |
-| `plugins/expenses` | Private plugin (`fporoli/apensum-expenses`, cloned here): Multi-currency expense claims, receipt OCR, multi-tier approval workflow, and payroll exports. |
-| `plugins/notes` | Bundled example plugin: personal notes, the smallest complete plugin to start a new module from (see its README). |
+| `apps/site` | Static marketing website, showcases (`story`, `fixed`), clubs page, and support docs in 4 languages (de/en/fr/it). Built with zero-dependency generator (`build.mjs`). |
+| `packages/shared` | Code shared by web and API: `permissions.ts` (permission catalogue), `fields.ts` (configurable form fields), `homeLayout.ts` (Home widget layout), `branding.ts`, `worktime.ts` (daily targets, holidays, month summaries, vacation entitlement), and `pluginApi.ts`. |
+| `plugins/<id>` | Optional modules in separate private repositories cloned into `plugins/` (`billing`, `cases`, `expenses`, `hr`, `hrplus`, `roster`, `whistle`). See [docs/PLUGINS.md](docs/PLUGINS.md) and [docs/dev/MODULES.md](docs/dev/MODULES.md). |
+| `plugins/notes` | Bundled example plugin: personal and private E2EE notes, the smallest complete plugin to start a new module from (see its README). |
 | `infra/liquibase` | The database schema's source of truth (see below). |
 | `infra/postgres/seeds` | `seed.sql`: demo orgs/users/projects/project times/expenses. Run manually, separate from schema migrations. |
 | `infra/keycloak` | Realm export (`realm-worktime.json`) imported on Keycloak startup (VPS instances with `SSO_PROVIDER=keycloak`, Azure). |
@@ -73,25 +72,27 @@ directly.
 
 | Area | Files |
 | --- | --- |
-| Session and shell | `App.tsx` (session, org switcher, branding), `corePages.tsx` (pages and nav groups), `Login.tsx` (password, single sign-on, invite-accept), `Home`, `NotificationBell`, `UserMenu` |
-| My work | `WorkTime` (check-in/out), `Absences` (requests, approvals, calendar, RFC 5545 iCal/WebCal subscriptions), `Timesheet` (monthly working-time timesheet for the line manager), `MyData` (`BasicDataPanel`), `BalancesPanel` (overtime/vacation by month) |
-| Projects | `ProjectTime` (hours per project), `ProjectTimesheet` (monthly submission to each project's owner) |
-| Expenses | `Expenses`, `ExpenseReports`, `ExpenseProcessing` |
-| Organization | `Approvals`, `BalanceReport` (Time balances with alerts), `Management` (teams/projects/subprojects), `Users` (`WorkSchedulePanel`, `Invitations` nested in submenu), `ImportExport` (Payroll exports, employee CSV onboarding), `OrganizationSettings` (`WorkTimeSettings`, `BrandingSettings`) |
-| Admin | `AdminSettings` (static-data enums), `RolesPermissions`, `FormDesigner`, `AuditLog` |
-| Form fields | `ConfigField`, `designMode.tsx` (configurable forms, see `docs/FIELD_CONFIG.md`) |
+| Session and shell | `App.tsx` (session, org switcher, branding), `corePages.tsx` (pages and nav groups), `Login.tsx` (password, single sign-on, invite-accept), `Home` (`HomeCustomizeDialog`), `NotificationBell`, `UserMenu` (`SecurityDialog`, `LinkedLogins`) |
+| My work | `WorkTime` (check-in/out), `Absences` (requests, approvals, calendar, RFC 5545 iCal/WebCal subscriptions), `Timesheet` (monthly working-time timesheet for the line manager), `MyData` (`BasicDataPanel`), `BalancesPanel` (overtime/vacation by month), `Events` (Termine) |
+| Projects | `ProjectTime` (hours per project), `ProjectTimesheet` (monthly submission to each project's owner), `Customers` |
+| Organization | `Flows` (`Approvals` embedded, Flow-Designer in Admin), `BalanceReport` (Time balances with alerts), `Management` (teams/projects/subprojects), `Users` (`WorkSchedulePanel`, `Invitations` nested in submenu), `Directory`, `Documents`, `News`, `Reports`, `ImportExport` (Payroll exports, employee CSV onboarding), `OrganizationSettings` (`WorkTimeSettings`, `BrandingSettings`) |
+| Admin & Operator | `AdminSettings` (static-data enums), `RolesPermissions`, `FormDesigner`, `WorkflowSettings`, `AuditLog`, `SuperAdmin` (`SuperAdminJobs`) |
+| Form fields & history | `ConfigField`, `designMode.tsx` (configurable forms, see `docs/FIELD_CONFIG.md`), `RecordHistory` |
 | AI | `Assistant` (chat) |
 | Support modules | `auth.ts` (single sign-on: OIDC code flow with PKCE, `oidc-client-ts`), `aggregate.ts` (daily/weekly/monthly bucketing), `i18n.tsx` (en/de/fr/it) |
+
+Plugin pages (such as `Expenses`, `Cases`, `Billing`, `Roster`, `Hr`, `HrPlus`, `Whistle`, `Notes`) live in `plugins/<id>/web/`.
 
 #### API (`apps/api/src`)
 
 | Area | Controllers |
 | --- | --- |
-| Identity | `auth`, `users`, `basicdata`, `orgs`, `roles`, `permissions`, `fields` |
-| Organization | `teams`, `projects` (+ subprojects) |
+| Identity & security | `auth`, `users`, `basicdata`, `orgs`, `roles`, `permissions`, `fields`, `linked-logins`, `two-factor`, `vault`, `scim` |
+| Organization | `teams`, `projects` (+ subprojects), `customers`, `events`, `news`, `documents`, `directory` |
 | Time | `work-time`, `absences`, `calendar-feed`, `work-schedules`, `timesheets`, `balances`, `project-time`, `project-timesheets` |
-| Expenses | `expenses`, `expense-reports` |
-| Cross-cutting | `workflows`, `import-export`, `static-data`, `audit`, `assistant`, `notifications` (+ WebSocket gateway) |
+| Cross-cutting & operator | `workflows`, `history`, `jobs`, `reports`, `import-export`, `static-data`, `audit`, `assistant`, `notifications` (+ WebSocket gateway), `esign`, `operator`, `support`, `site-contact`, `site-newsletter`, `site-chat` |
+
+Plugin controllers (such as `expenses`, `expense-reports`) live in `plugins/<id>/api/`.
 
 | Module | Role |
 | --- | --- |
@@ -152,7 +153,12 @@ The API keeps these concerns separate; each has its own controller/service and t
 | Import & Export | Swiss payroll exports (Abacus AbaSalary Lohnarten CSV, Bexio, Generic XLSX) and dry-run bulk employee CSV import | `import-export.*` |
 | Basic data | Personal data with an HR change-request/approval history | `basicdata.*` |
 | Static data | Admin-editable dropdown vocabularies | `static-data.controller.ts` |
-| Audit | Version history of changed rows | `versions.service.ts`, `audit.*` |
+| Audit & history | Version history of changed rows and user-facing record history | `versions.service.ts`, `audit.*`, `history.*` |
+| Background jobs | Single shared interval scheduler (`JobsService`) across core and plugins | `jobs.*` |
+| Flows & triggers | Approval requests, custom flows, and event-driven triggers | `workflows.service.ts`, `flows.*`, `triggers.service.ts` |
+| Termine & Customers | Team/org dates with mail/app replies, customer records | `events.*`, `customers.*` |
+| Security & sealing | Vault E2EE keys, Azure Key Vault sealed fields, linked SSO logins | `vault.*`, `sealed.ts`, `key-store.ts`, `linked-logins.*` |
+| Home layout | Customizable per-user and per-org Home widget order & visibility | `users.controller.ts`, `orgs.controller.ts`, `packages/shared/src/homeLayout.ts` |
 
 ### Approval workflows and notifications
 
@@ -171,11 +177,11 @@ No list polls for this; one API process holds the sockets (a second one would ne
   - Integrates Swiss cantonal public holidays and organization-specific holidays directly into external calendar apps.
   - Native 1-click WebCal subscription or copyable URL directly in the Absences view.
 - **Swiss Payroll Export**:
-  - **Abacus (AbaSalary)**: Semicolon-delimited CSV mapped to Swiss standard wage types (Lohnarten: 1000 standard hours, 1010/1020 overtime & Überzeit, 1200 vacation days, 1210/1220 sick leave/unpaid leave, approved expenses).
+  - **Abacus (AbaSalary)**: Semicolon-delimited CSV mapped to Swiss wage types (`1000` Normalarbeitszeit, `1200` Ueberstunden Auszahlung, `1250` Ueberzeit Art. 13 ArG, `2000` Unbezahlter Urlaub, `2050` Krankheit / Unfall, plus plugin `PAYROLL_ITEMS` such as `3000` expenses and `3010` flat-rate allowances).
   - **Bexio**: Compatible CSV export format for Swiss SME accounting.
   - **Generic Excel (XLSX) & CSV**: Full monthly payroll summaries with totals.
 - **No organization ZIP**: there is no export or restore of a whole organization.\
-  Recovery, and a leaving customer's data, are the operator's: a database dump, the documents volume and `DOCUMENTS_KEY`.
+  Recovery, and a leaving customer's data, are the operator's: a database dump, the documents volume, `DOCUMENTS_KEY`, and Azure Key Vault (`KEY_VAULT_*`, for sealed fields).
 - **Bulk Employee Onboarding**:
   - CSV import with automatic column alias detection (English, German, French, Italian).
   - Interactive dry-run validation preview highlighting errors (malformed dates, unknown managers, invalid workloads) before database commit.
@@ -215,7 +221,7 @@ Applying it uses the official `liquibase/liquibase` Docker image with the Postgr
 
 **Drizzle owns the query layer**, typed against whatever Liquibase has applied.\
 `apps/api/src/db/schema.ts` and `relations.ts` are generated by introspecting the live database — never hand-edit them.\
-`scripts/ fix-introspected-schema.mjs` patches what `drizzle-kit introspect` gets wrong (Postgres's `citext` type, used by `users.email`/`organizations.slug`/ etc., has no built-in mapping; some `COALESCE(... ::uuid)` index expressions come out truncated) so the command stays a single, rerunnable step.
+`apps/api/scripts/fix-introspected-schema.mjs` patches what `drizzle-kit introspect` gets wrong (Postgres's `citext` type, used by `users.email`/`organizations.slug`/ etc., has no built-in mapping; some `COALESCE(... ::uuid)` index expressions come out truncated) so the command stays a single, rerunnable step.
 
 **Making a schema change:**
 1. Add a new changelog file (e.g. `003-my-change.sql`) with its own `--changeset` header(s); add it to `db.changelog-master.xml`.
@@ -235,7 +241,7 @@ A deployed instance is never seeded by `deploy`: use the `vps` workflow's `seed`
 |---|---|----|----------|-----|-----|
 | dev (pg in a container, api+web local) | 1 | 5431 | 8091 | 3001 | 8001 |
 | local (all dockerized) | 2 | 5432 | 8092 | 3002 | 8002 |
-| VPS instances (one stack each; only `pg` is published, on `127.0.0.1:PG_PORT`, reachable via SSH tunnel) | — | 5436 production, 5434 preprod, 5437 demo (configured per server) | edge | edge | edge |
+| VPS instances (one stack each; only `pg` is published, on `127.0.0.1:PG_PORT`, reachable via SSH tunnel) | — | 5433 production, 5434 preprod, 5435 test (configured per server via `PG_PORT`) | edge | edge | edge |
 
 Azure uses Container Apps ingress, not host ports.\
 On the VPS the shared edge proxy routes each instance's three hostnames (`WEB_SUB`, `API_SUB`, `AUTH_SUB` under `DOMAIN`; production uses `app`, `api`, `auth` under `apensum.ch`, the demo `appdemo`, `apidemo`, `authdemo`) to its web and API containers and, when it has single sign-on, to Dex or Keycloak.
@@ -265,10 +271,10 @@ To run any other command with an environment loaded: `node scripts/with-env.mjs 
 
 ### One command for every environment
 
-`npm run stack -- <env> <steps...>` (`scripts/stack.mjs`) does the usual round in any environment: `dev`, `local`, a VPS instance (`prod`, `preprod`, `test`, … = its GitHub Environment) or `azure`.\
-Steps always run in the same order, whatever order you give them:
+`npm run stack -- <env> <steps...> [--reset] [--yes] [--skip-ci]` (`scripts/stack.mjs`) does the usual round in any environment: `dev`, `local`, a VPS instance (`prod`, `preprod`, `test`, … = its GitHub Environment) or `azure`.\
+Steps always run in the same order, whatever order you give them (`--skip-ci` skips waiting for CI on VPS deploys in emergencies):
 
-| Step | dev / local | VPS instance / azure (through the GitHub workflows, `gh` CLI) |
+| Step | Local (`dev` / `local`) | Remote (`vps` / `azure` via `gh` CLI) |
 | --- | --- | --- |
 | `push` | `git push` of the current branch (commit first) | the same, then the plugin repositories cloned into `plugins/` |
 | `build` | dev: `npm run build`; local: build the Docker images | wait for `build-push` of HEAD (dispatched off `main`); on `main` the push's own build, built again only when its log shows an older commit of a plugin |
@@ -319,7 +325,7 @@ npm run local:seed
 
 ### Demo accounts
 
-The live demo at [https://appdemo.apensum.ch](https://appdemo.apensum.ch) as well as local dev builds show a demo-account dropdown on the login screen with Admin, Manager (Marta), HR User (Ulla), User (Ueli) and Team Lead (Marco); picking one signs in.\
+The live demo at [https://appdemo.apensum.ch](https://appdemo.apensum.ch) as well as local dev builds show a demo-account dropdown on the login screen with Admin, Manager (Marta), HR User (Ulla), User (Ueli), Team Lead (Marco), Finance (Fido), Super (all roles in Acme), and Verein (Admin S in Social); picking one signs in.\
 Each seeded `<name>@acme.com` user's password is `<name>` (e.g. `admin@acme.com` / `admin`).\
 Its entries are global static data (entity `login`, enum `demo_accounts`; each value a JSON string `{"name","user","password"}`), served by the public `GET /api/v1/auth/demo-accounts`.\
 On the VPS the dropdown is controlled per instance by the `SHOW_DEMO_ACCOUNTS` variable (default `false`); the Azure image always shows them.\
@@ -334,11 +340,14 @@ Invite token `dev-invite-0001` accepts an invitation as `invited@acme.com`.
 
 Default grants of the global roles (organizations can change them, see Multi-tenancy and authorization above):
 
-- `user`: own work time, absences, timesheets, project time and data.
+- `guest`: minimal read-only member default (no write grants).
+- `member`: own work time, absences, timesheets, project time and data.
 - `manager`: + their reports' data and approvals, balance report, invitations, teams, subprojects (only if project owner).
 - `hr`: + everyone's personal data and balances, adjustments.
-- `admin`: + static data, organization settings (name/domains/SSO, work time, branding), roles & permissions, audit read.
-- `owner`: everything.
+- `developer`: form designer (`section.admin.forms`, `FormDesigner`).
+- `billing_admin`: + billing administration (`plugins/billing`).
+- `admin`: organization/system administration (static data, organization settings, audit read, invitations, users, flows, events), without `roles & permissions` or managing people's time/absences/basic data.
+- `owner`: governance and admin-view permissions (`OWNER_PERMISSIONS`: users, invitations, admin/roles, workflows, audit, events, plus plugin `owner` grants); owns role edits and does not see people's work/HR data by itself.
 
 ## Auth
 
