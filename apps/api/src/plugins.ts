@@ -3,7 +3,7 @@ import { registerProjectBillingSource } from './project-billing.service';
 import { registerVaultObjects } from './vault.service';
 import { registerEsignSource } from './esign-sources';
 import { registerPlannedMinutes } from './work-time-model.service';
-import { registerCalendarAnswers, registerCalendarItems } from './calendar-items';
+import { registerCalendarAnswers, registerCalendarPeople, registerCalendarItems } from './calendar-items';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Logger, type Provider, type Type } from '@nestjs/common';
@@ -160,6 +160,7 @@ export function loadApiPlugins(dir = pluginsDir()): LoadedPlugins {
       if (plugin.plannedMinutes) registerPlannedMinutes(plugin.plannedMinutes);
       if (plugin.calendarItems) registerCalendarItems(manifest.module?.id ?? manifest.id, plugin.calendarItems);
       if (plugin.calendarAnswers) registerCalendarAnswers(manifest.module?.id ?? manifest.id, plugin.calendarAnswers);
+      if (plugin.calendarPeople) registerCalendarPeople(manifest.module?.id ?? manifest.id, plugin.calendarPeople);
       for (const source of plugin.billables ?? []) registerBillableSource(source);
       if (plugin.projectBilling) registerProjectBillingSource(plugin.projectBilling);
       for (const source of plugin.vaultObjects ?? []) registerVaultObjects(source);

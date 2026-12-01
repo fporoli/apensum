@@ -22,7 +22,7 @@ import type { PersonalDocumentSource } from './documents.service';
 import type { SourceOrgResolver, SourceRecordLoader, WorkflowActionContext, WorkflowKind } from './workflows.service';
 import type { AssistantTool } from './assistant-tools';
 import type { PlannedMinutesSource } from './work-time-model.service';
-import type { CalendarAnswerHandler, CalendarItemSource } from './calendar-items';
+import type { CalendarAnswerHandler, CalendarItemSource, CalendarPeopleSource } from './calendar-items';
 import type { TriggerSource } from './triggers';
 import type { BillableSource } from './billables.service';
 import type { VaultObjectSource } from './vault.service';
@@ -93,6 +93,8 @@ export interface ApiPlugin {
    * the calendar's filter, only those the caller may see; asked while the plugin's module is on (docs/PLUGINS.md "Calendar").
    */
   calendarItems?: CalendarItemSource;
+  /** Whose entries the caller may see: the calendar's filter by people offers them (e.g. the whole plan with "see all"). */
+  calendarPeople?: CalendarPeopleSource;
   /**
    * Answers to its entries (yes, maybe, no), given in Termine or by a mail calendar's reply to a CalendarMailService
    * invitation (UID `<module>-<uid>@apensum.ch`); the module checks the entry is the person's and still open.
@@ -161,7 +163,7 @@ export type { ApiTeamView } from './team-overview.controller';
 export type { ApiPayrollItem } from './import-export.service';
 export type { PlannedMinutesSource } from './work-time-model.service';
 // The Termine calendar: a module's entries in it (ApiPlugin.calendarItems), and calendar mails (iTIP) to a person.
-export type { CalendarAnswer, CalendarAnswerHandler, CalendarItem, CalendarItemSource } from './calendar-items';
+export type { CalendarAnswer, CalendarAnswerHandler, CalendarItem, CalendarItemSource, CalendarPeopleSource } from './calendar-items';
 export { CalendarMailService, type CalendarMailEvent } from './calendar-mail.service';
 
 // Reports

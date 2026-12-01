@@ -10,7 +10,7 @@ import { VersionsService } from './versions.service';
 import { clock } from './clock';
 import { EventMailService, type Invitee } from './event-mail.service';
 import { eventsMailbox } from './ical';
-import { answerCalendarItem, calendarItemsOf, moduleOfItem } from './calendar-items';
+import { answerCalendarItem, calendarItemsOf, calendarPeopleOf, moduleOfItem } from './calendar-items';
 import { NotificationsService } from './notifications.service';
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -182,16 +182,19 @@ export class EventsController {
       for (const r of inv) byEvent.set(r.event_id, [...(byEvent.get(r.event_id) ?? []), { userId: r.user_id, answer: r.answer ?? null }]);
       for (const e of events) if (shown(e)) e.invitees = byEvent.get(e.id) ?? [];
     }
-    // The people the calendar's filter offers: whom the caller may set dates for, and those of the dates whose
-    // answers they see.
+    // The people the calendar's filter offers: whom the caller may set dates for, those of the dates whose answers
+    // they see, and those whose entries a module shows them (e.g. the whole shift plan with "see all").
     const seenIds = [...new Set(events.flatMap((e) => (e.invitees ?? []).map((p) => p.userId)))];
     const own = [...a.r.ownTeams];
-    const members: { id: string; name: string }[] = canCreate ? (await a.db.execute(sql`
+    const byModules = await calendarPeopleOf(a.db, { orgId, callerId: a.callerId });
+    const moduleIds = byModules === 'all' ? [] : byModules.filter((id) => UUID.test(id));
+    const members: { id: string; name: string }[] = canCreate || byModules === 'all' || moduleIds.length ? (await a.db.execute(sql`
       SELECT DISTINCT u.id, COALESCE(NULLIF(u.display_name, ''), u.email::text) AS name
       FROM organization_memberships m JOIN users u ON u.id = m.user_id AND u.is_active
-      WHERE m.organization_id = ${orgId}::uuid AND m.status = 'active' AND (${a.r.all} OR EXISTS (
-        SELECT 1 FROM teams t WHERE t.id = ANY(${`{${own.join(',')}}`}::uuid[]) AND (t.lead_user_id = m.user_id
-          OR EXISTS (SELECT 1 FROM team_members tm WHERE tm.team_id = t.id AND tm.membership_id = m.id))))
+      WHERE m.organization_id = ${orgId}::uuid AND m.status = 'active' AND (${byModules === 'all'} OR m.user_id = ANY(${`{${moduleIds.join(',')}}`}::uuid[])
+        OR (${canCreate} AND (${a.r.all} OR EXISTS (
+          SELECT 1 FROM teams t WHERE t.id = ANY(${`{${own.join(',')}}`}::uuid[]) AND (t.lead_user_id = m.user_id
+            OR EXISTS (SELECT 1 FROM team_members tm WHERE tm.team_id = t.id AND tm.membership_id = m.id))))))
       ORDER BY name`)).rows as { id: string; name: string }[] : [];
     const known = new Set(members.map((m) => m.id));
     const others = seenIds.filter((id) => !known.has(id));

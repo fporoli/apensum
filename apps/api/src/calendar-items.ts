@@ -102,3 +102,35 @@ export async function calendarItemsOf(db: Db, query: { orgId: string; callerId: 
   }
   return out.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }
+
+/**
+ * Whose entries of a module the caller may see (`all`, or ids): the calendar's filter by people offers them, besides
+ * whom the caller may set dates for. E.g. the roster's: everyone with "see all" of the shift plan.
+ */
+export type CalendarPeopleSource = (db: Db, query: { orgId: string; callerId: string }) => Promise<'all' | string[]>;
+
+const PEOPLE: { module: string; source: CalendarPeopleSource }[] = [];
+
+/** Registers a plugin's people (ApiPlugin.calendarPeople); asked only while its module is on. */
+export function registerCalendarPeople(module: string, source: CalendarPeopleSource): void {
+  PEOPLE.push({ module, source });
+}
+
+/** Everyone whose entries some module on shows the caller (a module that fails is logged and left out). */
+export async function calendarPeopleOf(db: Db, query: { orgId: string; callerId: string }): Promise<'all' | string[]> {
+  if (PEOPLE.length === 0) return [];
+  const modules = await modulesOf(db, query.orgId);
+  const ids = new Set<string>();
+  for (const { module, source } of PEOPLE) {
+    if (modules[module] !== true) continue;
+    try {
+      const seen = await source(db, query);
+      if (seen === 'all') return 'all';
+      for (const id of seen) ids.add(id);
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.error(`calendarPeople of ${module} failed: ${err instanceof Error ? err.message : err}`);
+    }
+  }
+  return [...ids];
+}

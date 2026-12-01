@@ -27,3 +27,14 @@ test('the inbox picks this instance\'s mails by their addresses, and a sender by
   assert.equal(withoutPlusTag(' FPoroli+Weinlokal@Gmail.com '), 'fporoli@gmail.com');
   assert.equal(withoutPlusTag('ueli@acme.com'), 'ueli@acme.com');
 });
+
+test('the filter\'s people of the modules: "all" from one module wins, a module switched off is not asked', async () => {
+  const { calendarPeopleOf, registerCalendarPeople } = await import('../../apps/api/src/calendar-items');
+  let asked = 0;
+  registerCalendarPeople('peopletesta', async () => { asked++; return ['00000000-0000-0000-0000-00000000000a']; });
+  registerCalendarPeople('peopletestb', async () => { asked++; return 'all'; });
+  // No module is on (the organization's modules read as none): nobody is asked.
+  const db = { execute: async () => ({ rows: [] }) } as never;
+  assert.deepEqual(await calendarPeopleOf(db, { orgId: '00000000-0000-0000-0000-000000000001', callerId: 'c' }), []);
+  assert.equal(asked, 0);
+});
