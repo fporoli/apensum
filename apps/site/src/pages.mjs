@@ -1389,12 +1389,14 @@ export function support(ctx) {
 }
 
 const PLUGIN_STEPS = [
-  ['folder', 'layers', `plugins/demo/package.json
+  ['folder', 'layers', `node scripts/plugins.mjs new demo   # a working plugin to start from
+
+plugins/demo/package.json
 {
   "name": "@acme/demo",
   "apensum": {
     "id": "demo",
-    "apensumApi": 2,
+    "apensumApi": 3,
     "dbSchema": "demo",
     "permissions": [
       { "id": "nav.demo", "kind": "nav",
@@ -1448,6 +1450,9 @@ const PLUGIN_POINTS = [
   ['reports', 'scale'],
   ['documents', 'receipt'],
   ['ai', 'sparkle'],
+  ['history', 'history'],
+  ['jobs', 'clock'],
+  ['triggers', 'bell'],
 ];
 
 export function plugins(ctx) {
