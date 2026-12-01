@@ -649,6 +649,14 @@ export default function App() {
         flowFocus,
         liveNotification,
         onModulesChanged: () => setPermissionsVersion((v) => v + 1),
+        onUserSettingsChanged: (nextSettings) => {
+          setSession((prev) => {
+            if (!prev) return prev;
+            const updated = { ...prev, settings: nextSettings };
+            saveSession(updated);
+            return updated;
+          });
+        },
         homeActions: PAGES.filter((p) => p.homeAction && allowed(p.section)).map((p) => ({
           section: p.section,
           label: t(p.homeAction!.label),

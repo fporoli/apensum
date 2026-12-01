@@ -89,6 +89,8 @@ export interface CorePageContext extends PluginPageContext {
   liveNotification: unknown;
   /** An organization's modules changed: permissions and navbar reload. */
   onModulesChanged: () => void;
+  /** Updates stored user settings (e.g. customized Home widget layout). */
+  onUserSettingsChanged: (settings: Session['settings']) => void;
   /** The plugin pages' Home quick actions the person may use (PluginPage.homeAction), labels translated. */
   homeActions: { section: string; label: string; icon: ReactNode; after?: string }[];
 }
@@ -132,6 +134,8 @@ export const CORE_PAGES: AppPage[] = [
         onNavigate={(target) => c.navigate(target)}
         pluginActions={c.homeActions}
         permissions={c.permissions}
+        userSettings={c.session.settings}
+        onUserSettingsChanged={c.onUserSettingsChanged}
         onWorkTimeChanged={c.onWorkTimeChanged}
         onReviewResolved={c.onBadgesChanged}
       />

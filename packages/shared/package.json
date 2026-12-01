@@ -151,6 +151,11 @@
       "source": "./src/vault.ts",
       "types": "./dist/vault.d.ts",
       "default": "./dist/vault.js"
+    },
+    "./homeLayout": {
+      "source": "./src/homeLayout.ts",
+      "types": "./dist/homeLayout.d.ts",
+      "default": "./dist/homeLayout.js"
     }
   }
 }

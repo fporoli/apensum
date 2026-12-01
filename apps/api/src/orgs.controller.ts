@@ -13,6 +13,7 @@ import { isValidEmail } from './auth.controller';
 import { AuditService } from './audit.service';
 import { VersionsService } from './versions.service';
 import { parseBranding, validateBranding, type OrgBranding } from '@worktime3/shared/branding';
+import { normalizeHomeLayout, validateHomeLayout } from '@worktime3/shared/homeLayout';
 import { MODULES, licensedIn, parseKind, readOnlyModules, resolveModules, switchKind, validateModules, type ModuleSettings } from '@worktime3/shared/modules';
 import { OPERATOR_ORG_ID } from '@worktime3/shared/operator';
 import {
@@ -148,6 +149,37 @@ export class OrgsController {
     void this.audit.record(id, callerId, 'organization.branding', 'organization', id, logged).catch(() => {});
     void this.versions.record('organizations', id, 'update_delta', callerId, logged).catch(() => {});
     return { ok: true, branding };
+  }
+
+  @Get(':id/home-layout')
+  async getHomeLayout(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    const db = this.db.getDb();
+    if (!db) return { ok: true, offline: true, layout: null };
+    const callerId = req.user ? await callerUserId(db, req.user) : null;
+    if (!callerId || !(await isOrgMember(db, id, callerId))) return { ok: true, layout: null };
+    const [org] = await db.select({ settings: organizations.settings }).from(organizations).where(eq(organizations.id, id));
+    const settings = (org?.settings ?? {}) as Record<string, unknown>;
+    return { ok: true, layout: settings.home ? normalizeHomeLayout(settings.home) : null };
+  }
+
+  @Put(':id/home-layout')
+  async setHomeLayout(@Param('id') id: string, @Body() body: { layout?: unknown }, @Req() req: AuthenticatedRequest) {
+    const db = this.db.getDb();
+    if (!db) return { ok: true, offline: true };
+    const callerId = req.user ? await callerUserId(db, req.user) : null;
+    if (!callerId) return { ok: false, error: 'unauthenticated' };
+    if (!(await can(db, id, callerId, 'nav.orgSettings', 'edit'))) return { ok: false, error: 'forbidden' };
+    const checked = validateHomeLayout(body?.layout);
+    if (!checked.ok) return checked;
+    const settings = checked.layout
+      ? sql`${organizations.settings} || ${JSON.stringify({ home: checked.layout })}::jsonb`
+      : sql`${organizations.settings} - 'home'`;
+    const updated = await db.update(organizations).set({ settings }).where(eq(organizations.id, id)).returning({ id: organizations.id });
+    if (updated.length === 0) return { ok: false, error: 'not-found' };
+    const logged = { settings: { home: checked.layout } };
+    void this.audit.record(id, callerId, 'organization.homeLayout', 'organization', id, logged).catch(() => {});
+    void this.versions.record('organizations', id, 'update_delta', callerId, logged).catch(() => {});
+    return { ok: true, layout: checked.layout };
   }
 
   /**

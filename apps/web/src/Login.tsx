@@ -44,6 +44,7 @@ export interface Session {
      * starting at 08:00, so overlap doesn't apply.
      */
     useProjectTimeMinutesRanges?: boolean;
+    homeByOrg?: Record<string, { hidden: string[]; order: string[] }>;
   };
 }
 

@@ -5,6 +5,7 @@
  * plugins declare, App.tsx, main.tsx and OrganizationSettings.tsx show it. docs/PLUGINS.md.
  */
 import type { ComponentType, ReactNode } from 'react';
+import type { HomeSlot } from '@worktime3/shared/homeLayout';
 import type { ReportDefinition } from '@worktime3/shared/reports';
 import type { Locale, TFunction } from './i18n';
 
@@ -312,6 +313,12 @@ export interface HomeCardContext {
 /** A plugin's card on Home: it loads its own data and renders nothing where it does not apply. */
 export interface PluginHomeCard {
   id: string;
+  /** i18n key shown in the "Customize Home" dialog; falls back to `id`. */
+  title?: string;
+  /** Placement on Home (`'top' | 'main' | 'side'`, defaults to `'top'`). */
+  slot?: HomeSlot;
+  /** Hidden by default until the user/org enables it. */
+  defaultHidden?: boolean;
   /** The permission object whose `see` the person needs (the module being on too). */
   object: string;
   render: (ctx: HomeCardContext) => ReactNode;
