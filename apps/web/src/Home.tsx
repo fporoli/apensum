@@ -195,7 +195,7 @@ export default function Home({
 
   const userHomePref = useMemo(() => readUserHomeLayout(userSettings, orgId), [userSettings, orgId]);
 
-  const pluginCards = getHomeCards().filter((c) => sees(c.object));
+  const pluginCards = useMemo(() => getHomeCards().filter((c) => sees(c.object)), [sees]);
   const catalogMeta = useMemo(() => {
     const list: Array<{ id: string; label: string; slot: HomeSlot; defaultHidden?: boolean }> = [];
     if (sees('nav.news')) list.push({ id: 'core.news', label: t('news.title'), slot: 'top' });

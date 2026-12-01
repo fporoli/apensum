@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Box,
@@ -56,11 +56,13 @@ export function HomeCustomizeDialog({
 }: Props) {
   const { t } = useI18n();
   const [items, setItems] = useState<Array<HomeWidgetMeta & { visible: boolean }>>([]);
+  const wasOpen = useRef(false);
 
   useEffect(() => {
-    if (open) {
+    if (open && !wasOpen.current) {
       setItems(resolved.map((r) => ({ ...r.widget, visible: r.visible })));
     }
+    wasOpen.current = open;
   }, [open, resolved]);
 
   function toggle(id: string) {
