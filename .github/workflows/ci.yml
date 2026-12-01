@@ -64,8 +64,6 @@ jobs:
     env:
       DATABASE_URL: postgresql://worktime:worktime_ci_only@localhost:5432/worktime
       APENSUM_PLUGINS_DIR: ${{ github.workspace }}/.no-plugins
-      # The smoke signs in as the seed's HR person, who always needs two-step login (docs/dev/ACCESS.md); off here, as on demo.
-      TWO_FACTOR: 'off'
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -77,6 +75,10 @@ jobs:
       - run: npm run db:migrate
       - run: npm run db:seed
       - name: API without plugins
+        # The smoke signs in as the seed's HR person, who always needs two-step login (docs/dev/ACCESS.md); off for
+        # this API only, as on demo (the unit tests above keep it on).
+        env:
+          TWO_FACTOR: 'off'
         run: |
           npm run start --workspace=@worktime3/api > api.log 2>&1 &
           node scripts/smoke-no-plugins.mjs || { cat api.log; exit 1; }
