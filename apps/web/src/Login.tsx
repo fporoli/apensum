@@ -118,6 +118,30 @@ async function post(path: string, body: unknown) {
   return res.json();
 }
 
+
+/**
+ * The provider's answer, handled once per page load: its code can be used only once, and React's development mode
+ * runs an effect twice (the first run's result would be dropped, the second would find the code used up).
+ */
+let ssoCallback: Promise<{ kind: 'link-lost' } | { kind: 'exchange'; data: Record<string, unknown> & { ok?: boolean; error?: string; token?: unknown } }> | null = null;
+function ssoCallbackOnce() {
+  ssoCallback ??= (async () => {
+    // A link (Security) whose session ended meanwhile: never a login of the account it was meant for.
+    if (takeSsoLinkTicket()) {
+      await completeSsoLogin().catch(() => {});
+      return { kind: 'link-lost' as const };
+    }
+    const idToken = await completeSsoLogin();
+    const res = await fetch(`${API}/auth/sso/exchange`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken }),
+    });
+    return { kind: 'exchange' as const, data: await res.json() };
+  })();
+  return ssoCallback;
+}
+
 export default function Login({ onLoggedIn }: { onLoggedIn: (s: Session) => void }) {
   const { t, locale, setLocale } = useI18n();
   const { mode: themeMode, toggleMode } = useThemeMode();
@@ -174,22 +198,15 @@ export default function Login({ onLoggedIn }: { onLoggedIn: (s: Session) => void
     if (!isSsoCallback()) return () => { cancelled = true; };
     void (async () => {
       try {
-        // A link (Security) whose session ended meanwhile: never a login of the account it was meant for.
-        if (takeSsoLinkTicket()) {
-          await completeSsoLogin().catch(() => {});
-          if (!cancelled) setError(t('security.logins.signInAgain'));
+        const outcome = await ssoCallbackOnce();
+        if (cancelled) return;
+        if (outcome.kind === 'link-lost') {
+          setError(t('security.logins.signInAgain'));
           return;
         }
-        const idToken = await completeSsoLogin();
-        const res = await fetch(`${API}/auth/sso/exchange`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ idToken }),
-        });
-        const data = await res.json();
-        if (cancelled) return;
+        const data = outcome.data;
         if (data.ok && typeof data.token === 'string') {
-          const session = { ...(data as Session), sso: true };
+          const session = { ...(data as unknown as Session), sso: true };
           saveSession(session);
           onLoggedIn(session);
           return;
