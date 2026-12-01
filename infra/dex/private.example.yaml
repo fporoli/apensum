@@ -1,6 +1,7 @@
 # Dex for dev or local with real Google / Microsoft logins (docs/OPERATIONS.md "Single sign-on").
 # Copy to infra/dex/dev.private.yaml (or local.private.yaml; never committed), fill in the keys, set
-# DEX_CONFIG=../infra/dex/dev.private.yaml in .env.dev, then `npm run dev:up`.
+# DEX_CONFIG=../infra/dex/dev.private.yaml in .env.dev, then `npm run dev:up`; after changing it, restart Dex
+# (`docker restart worktime-dev-dex-1`: dev:up leaves a running one as it is). Keep the connectors' indentation.
 # For local: 8092 instead of 8091 and 3002 instead of 3001 below.
 # At Google / Microsoft, add http://localhost:8091/callback (local: 8092) as a redirect URI.
 issuer: http://localhost:8091

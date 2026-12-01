@@ -152,8 +152,13 @@ async function jwksUrl(): Promise<string> {
   return doc.jwks_uri;
 }
 
-async function getJwks(): Promise<Jwk[]> {
-  if (jwksCache && Date.now() - jwksCache.fetchedAt < JWKS_TTL_MS) return jwksCache.keys; // real time: token expiry
+/** A key the cache lacks (the provider rotated its keys, e.g. Dex every 6 hours and at a restart) fetches them again, at most this often. */
+const JWKS_REFETCH_MS = 30 * 1000;
+
+async function getJwks(kid?: string): Promise<Jwk[]> {
+  const age = jwksCache ? Date.now() - jwksCache.fetchedAt : Infinity; // real time: token expiry, key rotation
+  const lacksKid = !!kid && !!jwksCache && !jwksCache.keys.some((k) => k.kid === kid);
+  if (jwksCache && age < JWKS_TTL_MS && !(lacksKid && age >= JWKS_REFETCH_MS)) return jwksCache.keys;
   const res = await fetch(await jwksUrl());
   if (!res.ok) throw new Error(`jwks-fetch-failed:${res.status}`);
   const data = (await res.json()) as { keys?: Jwk[] };
@@ -180,7 +185,7 @@ export async function verifySsoIdToken(
   if (!checkAudience(parsed.payload, ssoClientId())) return null;
   let jwks = keys ?? null;
   try {
-    jwks = jwks ?? (await getJwks());
+    jwks = jwks ?? (await getJwks(parsed.header.kid));
   } catch {
     return null;
   }

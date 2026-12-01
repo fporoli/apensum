@@ -175,3 +175,31 @@ test('a session ends when the password changes or the account is deactivated (se
   assert.equal(await sessionHolds(db, principal(passwordStamp('h2')), 40_000), false, 'deactivated: over');
   assert.equal(await sessionHolds(null, principal('x'), 0), true, 'offline: nothing to check');
 });
+
+test('a token signed with a key the cache lacks (the provider rotated its keys) fetches the keys again', async (t) => {
+  const { resetJwksCache } = await import('../../apps/api/src/jwt');
+  process.env.SSO_PROVIDER = 'keycloak';
+  process.env.JWT_JWKS_URL = 'http://kc-test/keys';
+  resetJwksCache();
+  const rotated = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const rotatedJwk = { ...(rotated.publicKey.export({ format: 'jwk' }) as Record<string, unknown>), kid: 'rotated-key' };
+  let served: Record<string, unknown>[] = [publicJwk];
+  let fetches = 0;
+  t.mock.method(globalThis, 'fetch', async () => { fetches += 1; return new Response(JSON.stringify({ keys: served })); });
+  let clock = 1_000_000_000_000;
+  t.mock.method(Date, 'now', () => clock);
+  const nowSec = Math.floor(clock / 1000);
+  const payload = { ...kcPayload(), iat: nowSec, exp: nowSec + 300 };
+  assert.ok(await verifySsoIdToken(signRs256({ alg: 'RS256', kid: 'test-key' }, payload, privateKey), undefined, nowSec));
+  served = [publicJwk, rotatedJwk];
+  const fresh = signRs256({ alg: 'RS256', kid: 'rotated-key' }, payload, rotated.privateKey);
+  // Right after a fetch the cache is trusted (no fetch per forged kid)...
+  assert.equal(await verifySsoIdToken(fresh, undefined, nowSec), null);
+  assert.equal(fetches, 1);
+  // ...30 seconds on, an unknown key fetches them again, long before the cache's 10 minutes.
+  clock += 31_000;
+  assert.ok(await verifySsoIdToken(fresh, undefined, nowSec + 31));
+  assert.equal(fetches, 2);
+  delete process.env.JWT_JWKS_URL;
+  resetJwksCache();
+});
