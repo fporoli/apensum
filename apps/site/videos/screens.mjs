@@ -199,6 +199,17 @@ const SHOTS = {
   'support-operator-1': { user: 'operator', hash: '#/home', full: true },
   'support-operator-2': { user: 'operator', hash: '#/super-admin/licenses' },
   'support-operator-3': { user: 'operator', hash: '#/super-admin/instance' },
+  // HR-Prozesse (the hr plugin): the deadlines HR works through.
+  'hr-1': { user: 'ulla', hash: '#/hr' },
+  // The club Social (seed.sql, docs/dev/DEMO_DATA.md): its dates with the members' answers, then the hours on its projects.
+  'club-1': { user: 'admin', domain: 'social.com', hash: '#/events' },
+  'club-2': { user: 'ueli', domain: 'social.com', hash: '#/time', async go(p) {
+    await p.getByRole('button', { name: /^(Monat|Mois|Mese|Month)$/ }).first().click();
+    await sleep(1200);
+    // last month: the current one may have no hours yet
+    await p.locator('main').getByRole('button', { name: /Zurück|Précédent|Prec|Prev/ }).first().click();
+    await sleep(1500);
+  } },
   // The login screen itself (nobody signed in): its first tab, then Register.
   'access-1': { signedOut: 0 },
   'access-2': { signedOut: 1 },
@@ -228,7 +239,7 @@ async function shootSignedOut(browser, lang, tab, file) {
 }
 
 let operator = null;
-async function login(browser, user, lang, phone = false) {
+async function login(browser, user, lang, phone = false, domain = 'acme.com') {
   const context = await browser.newContext(phone ? PHONE : CONTEXT);
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
@@ -254,7 +265,7 @@ async function login(browser, user, lang, phone = false) {
   // dev signs a visitor in as the demo auto-login account (DEMO_AUTO_LOGIN): as after "Log out", the login page instead.
   await page.addInitScript(() => sessionStorage.setItem('worktime.demoAutoLoginOff', '1'));
   await page.goto(BASE);
-  await page.getByRole('textbox').first().fill(`${user}@acme.com`);
+  await page.getByRole('textbox').first().fill(`${user}@${domain}`);
   await page.locator('input[type=password]').first().fill(user);
   await page.keyboard.press('Enter');
   await page.locator('header').first().waitFor(); // on a phone the navbar is a hidden drawer
@@ -340,8 +351,9 @@ try {
         continue;
       }
       // One fresh login per user and language; shots that open menus get their own.
-      const key = shot.full ? `${shot.user}:${id}` : shot.phone ? `${shot.user}:phone` : shot.user;
-      if (!sessions.has(key)) sessions.set(key, await login(browser, shot.user, lang, !!shot.phone));
+      const who = shot.domain ? `${shot.user}@${shot.domain}` : shot.user;
+      const key = shot.full ? `${who}:${id}` : shot.phone ? `${who}:phone` : who;
+      if (!sessions.has(key)) sessions.set(key, await login(browser, shot.user, lang, !!shot.phone, shot.domain));
       const { page } = sessions.get(key);
       const file = join(MEDIA, `feature-${id}-${lang}.jpg`);
       try {

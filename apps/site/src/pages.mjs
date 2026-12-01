@@ -139,6 +139,54 @@ function mockup(ctx) {
 </div>`;
 }
 
+/**
+ * The modules under the hero (`home.mods.<id>`): each links to its page and, on hover or focus, shows its screen
+ * in the hero (static/assets/hero.js). Screens are media/<shot>-<lang>.jpg (else German), a phone beside some.
+ */
+const HOME_MODULES = [
+  { id: 'time', icon: 'clock', page: 'features', shot: 'feature-time-1', phone: 'feature-mobile-1' },
+  { id: 'expenses', icon: 'receipt', page: 'expenses', shot: 'feature-expenses-1', phone: 'feature-mobile-2' },
+  { id: 'hr', icon: 'users', page: 'hr', shot: 'feature-hr-1' },
+  { id: 'cases', icon: 'lock', page: 'cases', shot: 'story-case' },
+  { id: 'clubs', icon: 'calendar', page: 'clubs', shot: 'feature-club-1' },
+  { id: 'platform', icon: 'layers', page: 'platform', shot: 'feature-support-flowdesigner-1' },
+];
+
+/** A recorded picture in the page's language, else German: its url and size, or null. */
+function mediaShot(ctx, base) {
+  const name = [`${base}-${ctx.lang}.jpg`, `${base}-de.jpg`].find((n) => ctx.assets.media?.[n]);
+  if (!name) return null;
+  const size = ctx.assets.mediaSize?.[name];
+  return { url: ctx.assets.media[name], dims: size ? ` width="${size.width}" height="${size.height}"` : '' };
+}
+
+/** The hero's picture: the modules' real screens in a browser window (one shown), a phone beside; the mock-up without them. */
+function heroShowcase(ctx) {
+  const shown = HOME_MODULES.map((m) => ({ ...m, screen: mediaShot(ctx, m.shot), mobile: m.phone ? mediaShot(ctx, m.phone) : null })).filter((m) => m.screen);
+  if (!shown.length || shown[0].id !== 'time') return mockup(ctx);
+  const img = (m, pic, first) =>
+    `<img data-id="${m.id}"${first ? ' class="on" fetchpriority="high"' : ' loading="lazy"'} src="${pic.url}" alt=""${pic.dims} decoding="async">`;
+  return `<div class="showcase has-phone" data-showcase aria-hidden="true">
+      <div class="sc-window"><div class="sc-screens">${shown.map((m, i) => img(m, m.screen, i === 0)).join('')}</div></div>
+      <div class="sc-phone">${shown.filter((m) => m.mobile).map((m, i) => img(m, m.mobile, i === 0)).join('')}</div>
+    </div>`;
+}
+
+/** The six tiles under the hero: what Apensum has, each to its page. */
+function moduleTiles(ctx) {
+  const { t, link } = ctx;
+  const tiles = HOME_MODULES.map((m) => `<a class="mod-tile" href="${link(m.page)}" data-shot="${m.id}">
+        <span class="feature-icon">${icon(m.icon)}</span>
+        <span class="mod-text"><strong>${t(`home.mods.${m.id}.title`)}</strong><span>${t(`home.mods.${m.id}.text`)}</span></span>
+        ${icon('arrow', 'icon mod-arrow')}
+      </a>`);
+  return `<section class="mods" aria-label="${t('home.mods.label')}">
+  <div class="wrap mods-grid">
+      ${tiles.join('\n      ')}
+  </div>
+</section>`;
+}
+
 function holidayCard(ctx) {
   const { t, lang, locale } = ctx;
   const now = new Date();
@@ -215,18 +263,11 @@ export function home(ctx) {
       <p class="hero-showcase"><b>${t('nav.showcase')}:</b> ${t('showcases.story.hint')}</p>
       <p class="note">${icon('globe')}${t('hero.note')}</p>
     </div>
-    ${mockup(ctx)}
+    ${heroShowcase(ctx)}
   </div>
 </section>
 
-<section class="facts" aria-label="${t('facts.label')}">
-  <div class="wrap facts-grid">
-    <div><strong>26</strong><span>${t('facts.cantons')}</span></div>
-    <div><strong>4</strong><span>${t('facts.languages')}</span></div>
-    <div><strong>AES-256</strong><span>${t('facts.encryption')}</span></div>
-    <div><strong>1</strong><span>${t('facts.approvals')}</span></div>
-  </div>
-</section>
+${moduleTiles(ctx)}
 
 <section class="section" id="pillars">
   <div class="wrap">
@@ -240,44 +281,6 @@ export function home(ctx) {
   </div>
 </section>
 
-<section class="section band" id="modules">
-  <div class="wrap">
-    <div class="section-head">
-      <p class="eyebrow">${icon('layers')}${t('home.modules.eyebrow')}</p>
-      <h2>${t('home.modules.title')}</h2>
-      <p class="lead">${t('home.modules.lead')}</p>
-    </div>
-    <div class="grid grid-2">
-      <article class="card feature" style="display: flex; flex-direction: column; justify-content: space-between;">
-        <div>
-          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
-            <div class="feature-icon">${icon('lock')}</div>
-            <span class="chip chip-brand"><b></b>${t('common.onRequestBadge')}</span>
-          </div>
-          <h3>${t('home.modules.cases.title')}</h3>
-          <p>${t('home.modules.cases.text')}</p>
-        </div>
-        <div style="margin-top: 20px;">
-          <a class="link-arrow" href="${link('cases')}">${t('home.modules.cases.link')}${icon('arrow')}</a>
-        </div>
-      </article>
-      <article class="card feature" style="display: flex; flex-direction: column; justify-content: space-between;">
-        <div>
-          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
-            <div class="feature-icon">${icon('receipt')}</div>
-            <span class="chip chip-ok"><b></b>${t('common.freeBadge')}</span>
-          </div>
-          <h3>${t('home.modules.expenses.title')}</h3>
-          <p>${t('home.modules.expenses.text')}</p>
-        </div>
-        <div style="margin-top: 20px;">
-          <a class="link-arrow" href="${link('expenses')}">${t('home.modules.expenses.link')}${icon('arrow')}</a>
-        </div>
-      </article>
-    </div>
-  </div>
-</section>
-
 <section class="section band">
   <div class="wrap split">
     <div>
@@ -287,6 +290,15 @@ export function home(ctx) {
       ${checklist(t.list('swiss.items'))}
     </div>
     ${holidayCard(ctx)}
+  </div>
+</section>
+
+<section class="facts facts-small" aria-label="${t('facts.label')}">
+  <div class="wrap facts-grid">
+    <div><strong>26</strong><span>${t('facts.cantons')}</span></div>
+    <div><strong>4</strong><span>${t('facts.languages')}</span></div>
+    <div><strong>AES-256</strong><span>${t('facts.encryption')}</span></div>
+    <div><strong>1</strong><span>${t('facts.approvals')}</span></div>
   </div>
 </section>
 
@@ -1229,6 +1241,68 @@ ${ctaBand(ctx)}`;
   return layout(ctx, { title: t('roster.meta.title'), description: t('roster.meta.description'), body });
 }
 
+/** Apensum for a club (Verein): an organization of the kind `club` (docs/dev/FEATURES.md, the demo's Social). */
+export function clubs(ctx) {
+  const { t } = ctx;
+  const cards = [
+    ['members', 'users'],
+    ['events', 'calendar'],
+    ['hours', 'clock'],
+    ['expenses', 'receipt'],
+    ['roster', 'check'],
+    ['news', 'bell'],
+  ];
+  const shots = [shot(ctx, 'club-1', t('clubs.shot.events')), shot(ctx, 'club-2', t('clubs.shot.hours'))].filter(Boolean);
+  const body = `
+<section class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">${t('clubs.hero.eyebrow')} · <span class="chip chip-ok"><b></b>${t('common.freeBadge')}</span></p>
+    <h1>${t('clubs.hero.title')}</h1>
+    <p class="lead">${t('clubs.hero.lead')}</p>
+    <div class="actions" style="margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap;">
+      <a class="btn btn-primary" href="${ctx.demo}">${t('cta.demo')}${icon('arrow')}</a>
+      <a class="btn btn-ghost" href="${ctx.contactLink('demo')}">${icon('mail')}${t('cta.contact')}</a>
+    </div>
+    <p class="muted small" style="margin-top: 14px;">${t('clubs.demoHint')}</p>
+  </div>
+</section>
+
+<section class="section tight">
+  <div class="wrap">
+    ${shots.length ? `<div class="shots${shots.length > 1 ? ' two' : ''}" style="margin-bottom: 48px;">\n        ${shots.join('\n        ')}\n      </div>` : ''}
+    <div class="section-head">
+      <h2>${t('clubs.features.title')}</h2>
+      <p class="lead">${t('clubs.features.lead')}</p>
+    </div>
+    <div class="grid grid-3">
+    ${cards.map(([k, ic]) => `<article class="card feature">
+        <div class="feature-icon">${icon(ic)}</div>
+        <h3>${t(`clubs.cards.${k}.title`)}</h3>
+        <p>${t(`clubs.cards.${k}.text`)}</p>
+      </article>`).join('\n    ')}
+    </div>
+  </div>
+</section>
+
+<section class="section band">
+  <div class="wrap split">
+    <div>
+      <p class="eyebrow">${icon('calendar')}${t('nav.clubs')}</p>
+      <h2>${t('module.glance')}</h2>
+      ${checklist(t.list('clubs.checkItems'))}
+    </div>
+    <div class="card">
+      <div class="feature-icon">${icon('building')}</div>
+      <h3>${t('clubs.switch.title')}</h3>
+      <p class="muted">${t('clubs.switch.text')}</p>
+    </div>
+  </div>
+</section>
+${ctaBand(ctx)}`;
+
+  return layout(ctx, { title: t('clubs.meta.title'), description: t('clubs.meta.description'), body });
+}
+
 /**
  * The licensed modules without a video or guide of their own (private plugins hr, hrplus, billing, whistle): one
  * page each, the same layout, texts `<id>.*` (hero, six cards, a checklist and who sees what). They must stay true
@@ -1773,4 +1847,4 @@ function storyMaterial(ctx, kind) {
     : `<div class="story-material"><p>${icon('chat')}${label}</p><audio controls preload="none" src="${assets.media[name]}"></audio></div>`;
 }
 
-export const RENDER = { home, showcases, features, platform, opensource, cases, story, expenses, roster, hr, hrplus, billing, whistle, plugins, brochures: brochuresPage, support, pricing, security, law, about, references, contact, news, impressum, privacy };
+export const RENDER = { home, showcases, features, platform, opensource, cases, story, expenses, roster, clubs, hr, hrplus, billing, whistle, plugins, brochures: brochuresPage, support, pricing, security, law, about, references, contact, news, impressum, privacy };

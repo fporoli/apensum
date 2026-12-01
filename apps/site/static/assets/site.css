@@ -236,6 +236,56 @@ a:hover { color: var(--brand-strong); }
 .note { display: flex; align-items: center; gap: 8px; margin: 22px 0 0; color: var(--muted); font-size: 0.92rem; }
 .note .icon { width: 18px; height: 18px; }
 
+/* Hero showcase: the modules' real screens (one shown, hero.js), a phone in front at the lower left. */
+.showcase { position: relative; width: 100%; max-width: 700px; justify-self: center; padding: 0 0 36px 44px; }
+.hero-grid:has(.showcase) { grid-template-columns: 1fr 1.08fr; gap: 44px; }
+@media (max-width: 960px) { .hero-grid:has(.showcase) { grid-template-columns: minmax(0, 1fr); } }
+.sc-window {
+  overflow: hidden; border-radius: 14px; background: var(--card);
+  border: 1px solid var(--shot-edge); box-shadow: var(--shadow-lg);
+}
+.sc-window::before {
+  content: ""; display: block; height: 28px; border-bottom: 1px solid var(--shot-edge);
+  background:
+    radial-gradient(circle at 16px 50%, var(--shot-dot) 0 4px, transparent 4.5px),
+    radial-gradient(circle at 30px 50%, var(--shot-dot) 0 4px, transparent 4.5px),
+    radial-gradient(circle at 44px 50%, var(--shot-dot) 0 4px, transparent 4.5px),
+    var(--shot-bar);
+}
+.sc-screens { position: relative; aspect-ratio: 4 / 3; background: var(--bg-alt); }
+.sc-screens img, .sc-phone img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: left top;
+  opacity: 0; transition: opacity 0.35s ease;
+}
+.sc-screens img.on, .sc-phone img.on { opacity: 1; }
+.sc-phone {
+  position: absolute; left: 0; bottom: 0; width: 24%; aspect-ratio: 390 / 844; overflow: hidden;
+  border-radius: 22px; border: 6px solid #111a33; background: #111a33; box-shadow: var(--shadow-lg);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+.showcase:not(.has-phone) .sc-phone { opacity: 0; transform: translateY(14px); }
+@media (max-width: 960px) { .showcase { padding-left: 24px; } }
+@media (prefers-reduced-motion: reduce) { .sc-screens img, .sc-phone img, .sc-phone { transition: none; } }
+
+/* The module tiles under the hero */
+.mods { margin-top: -36px; position: relative; padding-bottom: 24px; }
+.mods-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 900px) { .mods-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .mods-grid { grid-template-columns: minmax(0, 1fr); } }
+.mod-tile {
+  display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 14px;
+  background: var(--card); border: 1px solid var(--line); color: var(--ink); text-decoration: none;
+  box-shadow: 0 1px 2px rgba(17, 26, 51, 0.05); transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+.mod-tile .feature-icon { flex: none; margin: 0; }
+.mod-text { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.mod-text strong { font-size: 1.02rem; }
+.mod-text span { color: var(--muted); font-size: 0.88rem; line-height: 1.4; }
+.mod-arrow { flex: none; color: var(--muted); transition: transform 0.2s, color 0.2s; }
+.mod-tile:hover, .mod-tile:focus-visible { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+@media (hover: hover) { .mod-tile.active { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); } }
+.mod-tile:hover .mod-arrow, .mod-tile:focus-visible .mod-arrow { color: var(--brand); transform: translateX(3px); }
+
 /* App mock-up */
 .mock {
   background: var(--card); border: 1px solid var(--line); border-radius: 18px;
@@ -279,6 +329,9 @@ a:hover { color: var(--brand-strong); }
 .facts-grid div:first-child { border-left: 0; }
 .facts-grid strong { font-size: 1.8rem; color: var(--brand); letter-spacing: -0.03em; line-height: 1.1; }
 .facts-grid span { color: var(--muted); font-size: 0.92rem; }
+.facts-small .facts-grid div { padding: 16px 18px; }
+.facts-small .facts-grid strong { font-size: 1.2rem; }
+.facts-small .facts-grid span { font-size: 0.84rem; }
 @media (max-width: 760px) {
   .facts-grid { grid-template-columns: repeat(2, 1fr); }
   .facts-grid div:nth-child(3) { border-left: 0; }

@@ -5,7 +5,7 @@ export const DEFAULT_LANG = 'de';
 export const LOCALES = { de: 'de-CH', fr: 'fr-CH', it: 'it-CH', en: 'en-GB' };
 export const LANG_NAMES = { de: 'Deutsch', fr: 'Français', it: 'Italiano', en: 'English' };
 /** Pages per language; every page but home has a translated slug (`slug.<page>`). */
-export const PAGES = ['home', 'showcases', 'features', 'platform', 'opensource', 'cases', 'story', 'expenses', 'roster', 'hr', 'hrplus', 'billing', 'whistle', 'plugins', 'brochures', 'pricing', 'security', 'law', 'support', 'about', 'references', 'contact', 'news', 'impressum', 'privacy'];
+export const PAGES = ['home', 'showcases', 'features', 'platform', 'opensource', 'cases', 'story', 'expenses', 'roster', 'clubs', 'hr', 'hrplus', 'billing', 'whistle', 'plugins', 'brochures', 'pricing', 'security', 'law', 'support', 'about', 'references', 'contact', 'news', 'impressum', 'privacy'];
 
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export function esc(value) {
@@ -81,7 +81,7 @@ export function context(dicts, lang, page, config, assets) {
 }
 
 /** The modules submenu: the optional modules, then how to build one's own. */
-export const MODULE_PAGES = ['cases', 'expenses', 'roster', 'hr', 'hrplus', 'billing', 'whistle', 'plugins'];
+export const MODULE_PAGES = ['cases', 'expenses', 'roster', 'clubs', 'hr', 'hrplus', 'billing', 'whistle', 'plugins'];
 
 function header(ctx) {
   const { t, link, lang, page, config } = ctx;
@@ -290,6 +290,7 @@ export function layout(ctx, { title, description, body, noindex = false, reveal 
   ${reveal && config.operator.phone ? `<script src="${assets.reveal}" defer></script>` : ''}
   ${form ? `<script src="${assets.contact}" defer></script>` : ''}
   ${news ? `<script src="${assets.news}" defer></script>` : ''}
+  ${body.includes('data-showcase') ? `<script src="${assets.hero}" defer></script>` : ''}
   ${news || body.includes('class="shot') ? `<script src="${assets.zoom}" data-close="${t('shot.close')}" defer></script>` : ''}
   ${noindex ? '' : structuredData(ctx, description, faq)}
   ${chatScript(ctx)}
