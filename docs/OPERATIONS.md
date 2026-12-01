@@ -18,7 +18,8 @@ The API checks it (signature against the provider's keys, issuer, audience, at m
 The provider's own second step stands in for two-step login.\
 People can also link a Google or Microsoft login of another address to their account in Security, where their organizations allow it (docs/dev/ACCESS.md "Linked logins").
 
-For Google and Microsoft, `DEX_CONNECTORS` holds a `google` and a `microsoft` connector (their ids name them in Security), each with `clientID`, `clientSecret`, `redirectURI: https://<AUTH_SUB>.<DOMAIN>/callback` and `promptType: select_account` (so linking can pick another account than the browser's); Microsoft with `tenant: consumers` for personal accounts.\
+For Google and Microsoft, `DEX_CONNECTORS` holds a `google` and a `microsoft` connector (their ids name them in Security), each with `clientID`, `clientSecret`, `redirectURI: https://__AUTH_HOST__/callback` and `promptType: select_account` (so linking can pick another account than the browser's); Microsoft with `tenant: consumers` for personal accounts.\
+`remote.sh` puts each instance's Dex host in place of `__AUTH_HOST__`, so one repository secret `DEX_CONNECTORS` serves every instance (an environment's own secret of that name wins), with each instance's `https://<AUTH_SUB>.<DOMAIN>/callback` entered as a redirect URI at Google and Microsoft.\
 Don't open Microsoft to every directory (`common`, `organizations`): there an address is whatever that directory's admin enters, and an SSO login finds an account by its address.
 
 Dex's configuration is written by `remote.sh` on every deploy: issuer `https://<AUTH_SUB>.<DOMAIN>`, the web host as the only client, and the connectors of the secret `DEX_CONNECTORS` (a YAML list as in [Dex's connector docs](https://dexidp.io/docs/connectors/), e.g. Microsoft Entra ID through the `oidc` connector).\
@@ -26,7 +27,8 @@ Without `DEX_CONNECTORS` Dex offers only its test login (no password; it signs i
 A connector Dex cannot open (wrong tenant, secret or address) stops Dex from starting: check `docker logs apensum-<env>-dex` after changing them.\
 Switching away from Keycloak removes its container; its `auth` schema stays in the database.
 
-On dev and local, `COMPOSE_PROFILES=dex` and `SSO_PROVIDER=dex` in `.env.dev` / `.env.local` start Dex with its test login (`infra/dex/dev.yaml`, `local.yaml`; on dev also `JWT_ISSUER=http://localhost:8091`).
+On dev and local, `COMPOSE_PROFILES=dex` and `SSO_PROVIDER=dex` in `.env.dev` / `.env.local` start Dex with its test login (`infra/dex/dev.yaml`, `local.yaml`; on dev also `JWT_ISSUER=http://localhost:8091`).\
+For real Google or Microsoft logins there, `DEX_CONFIG` names a private copy of `infra/dex/private.example.yaml` with the keys (`infra/dex/*.private.yaml`, never committed), and the apps at Google and Microsoft list `http://localhost:8091/callback` (local `8092`) as a redirect URI.
 
 ## Email
 

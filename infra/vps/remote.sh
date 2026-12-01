@@ -87,6 +87,9 @@ dex_config() {
   name: Test login"
     if [ "$SSO_PROVIDER" = dex ]; then echo "WARNING: SSO_PROVIDER=dex without DEX_CONNECTORS: Dex offers only its test login."; fi
   fi
+  # One secret for every instance (a repository secret): __AUTH_HOST__ becomes this instance's Dex host, e.g. in
+  # `redirectURI: https://__AUTH_HOST__/callback`.
+  connectors="$(printf '%s\n' "$connectors" | sed "s/__AUTH_HOST__/$AUTH_HOST/g")"
   (
     umask 022
     {

@@ -49,7 +49,13 @@ services:
     profiles: [dex]
     # No host port here — caddy is the single entrypoint, proxying :8092 to this container.
     volumes:
-      - ../infra/dex/local.yaml:/etc/dex/apensum.yaml:ro
+      # DEX_CONFIG in .env.local: a private config with real connectors (infra/dex/private.example.yaml), else the test login.
+      # A missing file is an error (not an empty folder Docker would create in its place).
+      - type: bind
+        source: ${DEX_CONFIG:-../infra/dex/local.yaml}
+        target: /etc/dex/apensum.yaml
+        read_only: true
+        bind: { create_host_path: false }
     command: ["dex", "serve", "/etc/dex/apensum.yaml"]
   api:
     build: { context: .., dockerfile: apps/api/Dockerfile }

@@ -51,5 +51,11 @@ services:
     profiles: [dex]
     ports: ["8091:5556"]
     volumes:
-      - ../infra/dex/dev.yaml:/etc/dex/apensum.yaml:ro
+      # DEX_CONFIG in .env.dev: a private config with real connectors (infra/dex/private.example.yaml), else the test login.
+      # A missing file is an error (not an empty folder Docker would create in its place).
+      - type: bind
+        source: ${DEX_CONFIG:-../infra/dex/dev.yaml}
+        target: /etc/dex/apensum.yaml
+        read_only: true
+        bind: { create_host_path: false }
     command: ["dex", "serve", "/etc/dex/apensum.yaml"]

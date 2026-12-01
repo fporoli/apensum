@@ -172,3 +172,6 @@ apps/api/.drizzle-*
 # Plugin seeds staged for the VPS and Azure seeders (scripts/plugins.mjs stage-seeds).
 infra/postgres/seeds/plugins/*
 !infra/postgres/seeds/plugins/.gitkeep
+
+# Dex configs with real connectors' secrets (dev/local, infra/dex/private.example.yaml)
+infra/dex/*.private.yaml
