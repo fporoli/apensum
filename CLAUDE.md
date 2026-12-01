@@ -144,6 +144,7 @@ The areas are described in `docs/dev/` (below); these rules hold in all of them.
   An invitation's link goes only to the invited address by mail, never into a response, log or history.\
   Ids from a request body (documents, people, rows) are checked against the organization and the caller before they are used.
 - Documents are read only through `DocumentsService.read`/`send` (encrypted at rest with `DOCUMENTS_KEY`).\
+  Sensitive values in rows (reviews, reports) are sealed with the organization's key (`sealValue`/`readValue`, docs/dev/ACCESS.md "Sealed fields") and opened only after the access check.\
   There is no ZIP export or restore of an organization: don't add one.
 - AI is Azure OpenAI in Switzerland only, every call through `AiBudgetService`; assistant tools call the controllers, so they check what the caller may do (`docs/dev/AI.md`).\
   Cases data is end-to-end encrypted: never read, log or index an encrypted row's fields on the server, never store a passphrase or key (`docs/dev/CASES.md`, `docs/CASES_ENCRYPTION.md`).\

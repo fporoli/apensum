@@ -81,6 +81,7 @@ On the 1st of each month the workflow tests the newest backup (`verify`): it res
 `restore` (manual, confirmation `RESTORE <environment>`, from main) replaces the instance's database and documents with a backup (input `backup` = its stamp, empty = the newest): restored next to the live database first, then swapped while the API and Keycloak are stopped; the database before stays as `worktime_before_<time>` (the next restore drops it), the documents before as a tar in `~/apensum-<env>-db-backups`.\
 A backup of an older version is brought up to date by the next `deploy` (its migrations).\
 The documents stay encrypted with `DOCUMENTS_KEY` inside the backup: a restore needs that key too.\
+Sealed fields stay sealed in the backup: a restore needs the instance's Key Vault too (the keys are not in the backup; the vault keeps them).\
 `verify` and `restore` send the private key to the server for the run only.\
 There is no restore of one organization (its rows hang together with everyone's): restore a backup into a scratch database, look up what is needed and enter it again.
 
@@ -132,6 +133,18 @@ The authenticator secrets are encrypted with a key derived from `API_JWT_SECRET`
 docker exec apensum-<env>-api node apps/api/dist/cli/operator.js twofactor status <e-mail>
 docker exec apensum-<env>-api node apps/api/dist/cli/operator.js twofactor reset <e-mail>
 ```
+
+## Sealed fields and the Key Vault
+
+Sensitive values in database rows (performance reviews, the reporting office's subjects and messages) are sealed: encrypted with a key per record, wrapped by the organization's key (docs/dev/ACCESS.md "Sealed fields").\
+On the VPS instances the organizations' keys live in an Azure Key Vault per instance, never in the database: `apensum-prod-keys`, `apensum-demo-keys`, `apensum-pp-keys`, `apensum-test-keys` (resource group `apensum-keys`, Switzerland North, tier Standard).\
+Each vault: RBAC, soft delete and purge protection for 90 days (a deleted key stays recoverable that long, nobody can destroy it sooner; the keys themselves never expire), firewall admitting only the VPS's address (109.66.233.61).\
+Each instance reaches only its own vault, through its own service principal `apensum-<short>-api` with the role Key Vault Crypto Officer on that vault (it makes an organization's key on first use, wraps and unwraps).\
+The GitHub Environment secrets `KEY_VAULT_URL`, `KEY_VAULT_TENANT_ID`, `KEY_VAULT_CLIENT_ID`, `KEY_VAULT_CLIENT_SECRET` reach the API through `vps.yml` and `remote.sh`; without them the instance seals with a key derived from `DOCUMENTS_KEY` (dev and local do the same), and without that either nothing is sealed.\
+**The service principals' secrets expire on 2028-12-01**: before then make a new one (`az ad sp credential reset --id <appId> --years 2`) and put it into `KEY_VAULT_CLIENT_SECRET`, or the instance can no longer open its sealed fields.\
+Every key operation goes to the Log Analytics workspace `apensum-keys-logs` (category AuditEvent, kept 365 days), in Azure, outside the VPS: who unwrapped, when, which organization's key.\
+Moving an instance to another server means adding the new address to its vault's firewall (`az keyvault network-rule add --name <vault> --ip-address <ip>/32`) before the move.\
+Deleting an organization's key (crypto-shredding) makes its sealed fields unreadable, in backups too; a vault set up after values were sealed with `DOCUMENTS_KEY` still opens them (`ks: local`), new ones go to the vault.
 
 ## Operator
 
@@ -273,7 +286,7 @@ Then connect a normal client to `localhost:5434` as role `worktime`, database `w
 ### Moving an instance to another server
 
 For a planned move, or when the server is lost (example: `prod`).\
-Nothing is needed from the old server: the backups are in the S3 storage, the keys and settings in the GitHub Environment (`BACKUP_AGE_KEY`, `DOCUMENTS_KEY`, `API_JWT_SECRET`, ...), the images in the container registry.\
+Nothing is needed from the old server: the backups are in the S3 storage, the keys and settings in the GitHub Environment (`BACKUP_AGE_KEY`, `DOCUMENTS_KEY`, `API_JWT_SECRET`, ...), the images in the container registry, the sealed fields' keys in the instance's Key Vault (add the new server's address to its firewall).\
 What was entered after the newest backup is lost (see Backups: hourly through the day, nightly at 01:30 UTC).\
 Prepared, it takes about an hour; the slowest part is DNS.
 

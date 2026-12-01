@@ -181,6 +181,8 @@ export { effectiveRates, exchangeRatesOf, FALLBACK_REPORTING_CURRENCY, reporting
 export { AuditService } from './audit.service';
 // A push to the operator's phone (ntfy, NTFY_TOPIC_URL): never personal data.
 export { pushToOperator } from './operator-push';
+// Sealed fields: a record's sensitive values encrypted with a key wrapped by the organization's (key-store.ts).
+export { isSealed, openValue, readValue, sealValue, sealingAvailable, type Sealed } from './sealed';
 
 // Authentication and authorization (CLAUDE.md: every org-scoped handler authorizes itself)
 export { Public, type AuthenticatedRequest } from './jwt.guard';

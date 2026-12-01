@@ -55,6 +55,13 @@ A module reads and writes keys only through `VaultService` (plugin contract: `ke
   Modules still ask for it where it is needed (Cases' "Entsperren").
 - Organization settings -> End-to-end encryption sets the idle minutes (`organizations.settings.vault.idleMinutes`, 5 to 480, default 30; `GET/PUT organizations/:orgId/vault/settings`, `nav.orgSettings`).
 
+## Modules using it
+
+- Cases (`cases.case`): the case's lead and members, shared and rotated in the case.
+- Notes (`notes.note`, notes changeset 004): a private note ("Nur für mich, Ende-zu-Ende verschlüsselt") has its author as the only holder; the browser picks the note's id, the page creates it, takes its key (`createObjectKeyFor`) and stores the envelope (`{v, iv, ct}`, bound to the note's id) with `PUT`; the server keeps `text` empty, never shares or mails it, and a deleted note takes its key along (trigger).
+
+Values the server still has to read (performance reviews, the reporting office) are not end to end but sealed with the organization's key (docs/dev/ACCESS.md "Sealed fields").
+
 ## Database
 
 Core changeset 130 (`vault_user_keys`, `vault_object_keys`).\

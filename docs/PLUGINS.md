@@ -339,7 +339,17 @@ A plugin that encrypts records end to end declares them in `vaultObjects` (`{ ki
 `access` says whether a person may see or edit one): the core's vault keeps the key pairs and each object's keys, lets a
 holder share them and lists who may be given one (docs/VAULT.md). The web part uses the contract's keyring
 (`objectKeyFor`, `newObjectKey`, `shareObjectKey`, ...) and `VaultControl`; the API uses `VaultService` (e.g. `grant` for
-an object's first key, `replaceKeys` in its rotation). The cases plugin is the example.
+an object's first key, `replaceKeys` in its rotation). The cases plugin is the example; the notes plugin's private notes
+are a small one (one holder, the author).
+
+## Sealed fields
+
+A record's sensitive values that the server still has to read (for the people allowed, the assistant, a PDF) are sealed,
+not end to end: `sealValue(orgId, { table, id }, value)` gives an envelope to store in a JSONB column (null when the
+instance seals nothing: then store the value plain), `readValue(orgId, { table, id }, stored)` opens it after the
+handler's access check, or returns a plain value from before as it is. The organization's key never leaves the key store
+(docs/dev/ACCESS.md "Sealed fields"); a module seals its old plain rows in a background pass (the hr plugin's
+`review-readers.service.ts`, the whistle plugin's `seal.service.ts`). Sealed columns cannot be searched in SQL.
 
 ## E-signature
 

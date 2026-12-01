@@ -134,6 +134,11 @@ services:
       # Master key for documents at rest (GitHub Environment secret; empty = unencrypted, warned).
       DOCUMENTS_KEY: ${DOCUMENTS_KEY:-}
       DOCUMENTS_KEY_PREVIOUS: ${DOCUMENTS_KEY_PREVIOUS:-}
+      # Sealed fields' organization keys in the instance's Azure Key Vault (GitHub Environment secrets; empty = DOCUMENTS_KEY).
+      KEY_VAULT_URL: ${KEY_VAULT_URL:-}
+      KEY_VAULT_TENANT_ID: ${KEY_VAULT_TENANT_ID:-}
+      KEY_VAULT_CLIENT_ID: ${KEY_VAULT_CLIENT_ID:-}
+      KEY_VAULT_CLIENT_SECRET: ${KEY_VAULT_CLIENT_SECRET:-}
       APP_BASE_URL: https://${WEB_HOST:?required}
       # Links the API puts into mails and feeds (newsletter pictures and unsubscribe, calendar feeds).
       PUBLIC_API_URL: https://${API_HOST:?required}/api/v1
