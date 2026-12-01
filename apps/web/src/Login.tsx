@@ -277,7 +277,8 @@ export default function Login({ onLoggedIn }: { onLoggedIn: (s: Session) => void
         <ApensumMark size={40} sx={{ boxShadow: '0 6px 16px rgba(26,86,219,0.3)', borderRadius: '10px' }} />
         <Typography variant="h5" sx={{ fontWeight: 700 }}>{t('appbar.title')}</Typography>
       </Box>
-      <Container maxWidth="xs" disableGutters>
+      {/* Wider than "xs" (444px): the four tabs with icons need room in every language. */}
+      <Container maxWidth={false} disableGutters sx={{ maxWidth: 540 }}>
       <Paper elevation={2} sx={{ p: 4, borderRadius: 3 }}>
         <Tabs
           value={mode}
