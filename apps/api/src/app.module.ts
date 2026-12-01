@@ -106,6 +106,7 @@ import { AiSettingsController } from './ai-settings.controller';
 import { OperatorController } from './operator.controller';
 import { OperatorStaticDataController } from './operator-static-data.controller';
 import { TwoFactorController } from './two-factor.controller';
+import { LinkedLoginsController } from './linked-logins.controller';
 import { ExchangeRatesController } from './exchange-rates.controller';
 import { ScimController } from './scim.controller';
 import { EsignController } from './esign.controller';
@@ -175,6 +176,7 @@ const plugins = loadApiPlugins();
     OperatorController,
     OperatorStaticDataController,
     TwoFactorController,
+    LinkedLoginsController,
     ExchangeRatesController,
     ScimController,
     EsignController,

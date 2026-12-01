@@ -23,6 +23,7 @@ import {
   verifyLink,
   verifyMail,
 } from './password-reset';
+import { dexConnectorOf, linkedLoginsAllowed } from './linked-logins';
 import { TWO_FACTOR_CHALLENGE_SEC, twoFactorChallengeKey, twoFactorOff, twoFactorRequired, twoFactorRow, useSecondFactor } from './two-factor';
 import { clock, sqlNow } from './clock';
 
@@ -628,8 +629,11 @@ export class AuthController {
     if (!ssoPublicConfig()) return { ok: false, error: 'sso-off' };
     const principal = typeof body?.idToken === 'string' ? await verifySsoIdToken(body.idToken) : null;
     if (!principal) return { ok: false, error: 'sso-invalid' };
-    const userId = await this.resolveSsoUserId(db, principal);
-    if (!userId) return { ok: false, error: 'email-not-verified' };
+    const resolved = await this.resolveSsoUserId(db, principal);
+    if (!resolved) return { ok: false, error: 'email-not-verified' };
+    const { userId, linkedId } = resolved;
+    // A linked login (another address, linked in Security) opens the account only while its organizations allow it.
+    if (linkedId && !(await linkedLoginsAllowed(db, userId))) return { ok: false, error: 'linked-logins-off' };
     const [user] = await db
       .select({ id: users.id, email: users.email, display_name: users.display_name })
       .from(users)
@@ -640,7 +644,7 @@ export class AuthController {
       userId: user.id,
       email: user.email,
       displayName: user.display_name,
-      token: await mintSessionToken(db, user.id, user.email),
+      token: await mintSessionToken(db, user.id, user.email, undefined, undefined, linkedId ?? undefined),
       memberships: await membershipsOf(db, user.id),
     };
   }
@@ -648,17 +652,21 @@ export class AuthController {
   /**
    * The account of an SSO login: the one it is linked to, else the one of the token's verified e-mail
    * (created if there is none). Nothing in the request body picks the account. Null = no verified e-mail.
+   * `linkedId`: the login is a linked one (linked-logins.ts), its identity's id.
    */
   private async resolveSsoUserId(
     db: Db,
     principal: { sub: string; email?: string; emailVerified?: boolean; name?: string },
-  ): Promise<string | null> {
+  ): Promise<{ userId: string; linkedId: string | null } | null> {
     const [found] = await db
-      .select({ user_id: user_identities.user_id })
+      .select({ id: user_identities.id, user_id: user_identities.user_id, metadata: user_identities.metadata })
       .from(user_identities)
-      .where(eq(user_identities.provider_user_id, principal.sub))
+      .where(and(eq(user_identities.provider, 'oidc'), eq(user_identities.provider_user_id, principal.sub)))
       .limit(1);
-    if (found) return found.user_id;
+    if (found) {
+      await db.update(user_identities).set({ last_sign_in_at: new Date().toISOString() }).where(eq(user_identities.id, found.id)); // real time: the last sign-in
+      return { userId: found.user_id, linkedId: (found.metadata as { linked?: unknown } | null)?.linked === true ? found.id : null };
+    }
     if (principal.emailVerified !== true || !isValidEmail(principal.email)) return null;
     const email = (principal.email as string).toLowerCase();
     const [created] = await db
@@ -676,10 +684,10 @@ export class AuthController {
     }
     await db
       .insert(user_identities)
-      .values({ user_id: userId, provider: 'oidc', provider_user_id: principal.sub })
+      .values({ user_id: userId, provider: 'oidc', provider_user_id: principal.sub, metadata: { email, connector: dexConnectorOf(principal.sub) }, last_sign_in_at: new Date().toISOString() }) // real time: the last sign-in
       .onConflictDoNothing();
     void this.versions.record('users', userId, 'insert', userId, { id: userId, email }).catch(() => {});
-    return userId;
+    return { userId, linkedId: null };
   }
 
   @Public()

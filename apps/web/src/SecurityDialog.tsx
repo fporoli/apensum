@@ -5,6 +5,7 @@ import { KeyIcon, LockIcon, MailIcon } from './icons';
 import { useI18n } from './i18n';
 import { apiRequest } from './apiRequest';
 import { TwoFactorPanel } from './TwoFactor';
+import { LinkedLoginsPanel, type LinkResult } from './LinkedLogins';
 import { VaultDialog, type VaultDialogMode } from './VaultControl';
 import { lockKeyring, minutesUntilAutoLock, useKeyringState } from './vaultKeyring';
 
@@ -16,8 +17,9 @@ type Headers = () => Promise<Record<string, string>>;
  * a link by e-mail, as "forgot password"; two-step login with it). The encryption passphrase (docs/VAULT.md) opens
  * encrypted data such as confidential cases, lives only in the browser and is never sent; here it is set up, unlocked
  * for the organization's minutes, locked or changed. Modules still ask for it where it is needed (e.g. Cases).
+ * Between them the Google and Microsoft logins that open the account (LinkedLogins.tsx), when the instance has SSO.
  */
-export function SecurityDialog({ open, onClose, email, orgId, authHeaders }: { open: boolean; onClose: () => void; email: string; orgId: string | null; authHeaders: Headers }) {
+export function SecurityDialog({ open, onClose, email, orgId, authHeaders, linkResult = null }: { open: boolean; onClose: () => void; email: string; orgId: string | null; authHeaders: Headers; linkResult?: LinkResult | null }) {
   const { t } = useI18n();
   const keyring = useKeyringState();
   const [vaultMode, setVaultMode] = useState<VaultDialogMode | null>(null);
@@ -48,6 +50,7 @@ export function SecurityDialog({ open, onClose, email, orgId, authHeaders }: { o
               </Button>
               <Box sx={{ mt: 2 }}><TwoFactorPanel authHeaders={authHeaders} /></Box>
             </Box>
+            <LinkedLoginsPanel authHeaders={authHeaders} linkResult={linkResult} />
             <Divider />
             <Box>
               <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>{t('security.vault.title')}</Typography>

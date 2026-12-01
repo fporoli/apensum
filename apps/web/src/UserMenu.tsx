@@ -43,6 +43,7 @@ import {
 } from './icons';
 import { useThemeMode } from './theme';
 import { SecurityDialog } from './SecurityDialog';
+import { useFinishSsoLink } from './LinkedLogins';
 import DemoMailbox from './DemoMailbox';
 import { demoLink } from './demoCompanies';
 import { loadKeyring } from './vaultKeyring';
@@ -76,6 +77,9 @@ interface UserMenuProps {
 
 export default function UserMenu({ session, authHeaders, currentOrgId, canDesign, designMode, onDesignModeChange, onShareScreen, onLogout, demo, onLocaleChange, onSettingsChange }: UserMenuProps) {
   const [securityOpen, setSecurityOpen] = useState(false);
+  // Back from Google or Microsoft with a login to link: Security opens with the answer.
+  const [linkResult, clearLinkResult] = useFinishSsoLink(authHeaders);
+  useEffect(() => { if (linkResult) setSecurityOpen(true); }, [linkResult]);
   const [mailboxOpen, setMailboxOpen] = useState(false);
   useEffect(() => {
     if (currentOrgId) loadKeyring(currentOrgId, authHeaders).catch(() => {});
@@ -258,7 +262,7 @@ export default function UserMenu({ session, authHeaders, currentOrgId, canDesign
         ]}
       </Menu>
       {mailboxOpen && currentOrgId && <DemoMailbox orgId={currentOrgId} authHeaders={authHeaders} onClose={() => setMailboxOpen(false)} />}
-      <SecurityDialog open={securityOpen} onClose={() => setSecurityOpen(false)} email={session.email} orgId={currentOrgId ?? null} authHeaders={authHeaders} />
+      <SecurityDialog open={securityOpen} onClose={() => { setSecurityOpen(false); clearLinkResult(); }} email={session.email} orgId={currentOrgId ?? null} authHeaders={authHeaders} linkResult={linkResult} />
 
       <Dialog open={!!switchError} onClose={() => setSwitchError(null)}>
         <DialogContent>

@@ -13,31 +13,39 @@ import { passwordStamp } from './password-reset';
 /** How long a check is reused per person and stamp, so a page's burst of requests asks the database once. */
 export const CACHE_MS = 30_000;
 
-/** The account's state: active or not, and its password's stamp ('' hashed for an account without a password). */
-async function accountState(db: Db, userId: string): Promise<{ active: boolean; pv: string } | null> {
+/**
+ * The account's state: active or not, its password's stamp ('' hashed for an account without a password), and whether
+ * the linked login `lk` (when given) is still linked to it.
+ */
+async function accountState(db: Db, userId: string, lk?: string): Promise<{ active: boolean; pv: string; linked: boolean } | null> {
+  const link = lk && /^[0-9a-f-]{36}$/i.test(lk) ? lk : null;
   const rows = await db.execute(sql`
-    SELECT u.status, (SELECT i.password_hash FROM user_identities i WHERE i.user_id = u.id AND i.provider = 'password' LIMIT 1) AS hash
+    SELECT u.status, (SELECT i.password_hash FROM user_identities i WHERE i.user_id = u.id AND i.provider = 'password' LIMIT 1) AS hash,
+      ${link ? sql`EXISTS (SELECT 1 FROM user_identities i WHERE i.id = ${link}::uuid AND i.user_id = u.id)` : sql`true`} AS linked
     FROM users u WHERE u.id = ${userId}::uuid`);
-  const row = rows.rows[0] as { status: string; hash: string | null } | undefined;
-  return row ? { active: row.status === 'active', pv: passwordStamp(row.hash) } : null;
+  const row = rows.rows[0] as { status: string; hash: string | null; linked: boolean } | undefined;
+  return row ? { active: row.status === 'active', pv: passwordStamp(row.hash), linked: lk === undefined || (!!link && row.linked === true) } : null;
 }
 
-/** A session token for the account as it is now (its password's stamp in it). */
-export async function mintSessionToken(db: Db, userId: string, email: string, expiresInSec?: number, scope?: 'two-factor-setup'): Promise<string> {
+/** A session token for the account as it is now (its password's stamp in it; `lk`: the linked login it came through). */
+export async function mintSessionToken(db: Db, userId: string, email: string, expiresInSec?: number, scope?: 'two-factor-setup', lk?: string): Promise<string> {
   const state = await accountState(db, userId);
-  return mintLocalToken(userId, email, expiresInSec, scope, state?.pv);
+  return mintLocalToken(userId, email, expiresInSec, scope, state?.pv, lk);
 }
 
 const checked = new Map<string, { ok: boolean; at: number }>();
 
-/** Whether a local token's session still holds: the account exists, is active and (with `pv`) has the same password. */
+/**
+ * Whether a local token's session still holds: the account exists, is active, (with `pv`) has the same password and
+ * (with `lk`) still has the linked login the session came through.
+ */
 export async function sessionHolds(db: Db | null | undefined, principal: AuthenticatedPrincipal, now = Date.now()): Promise<boolean> { // real time: sessions
   if (principal.kind !== 'local' || !db) return true;
-  const key = `${principal.sub}|${principal.pv ?? ''}`;
+  const key = `${principal.sub}|${principal.pv ?? ''}|${principal.lk ?? ''}`;
   const hit = checked.get(key);
   if (hit && now - hit.at < CACHE_MS) return hit.ok;
-  const state = /^[0-9a-f-]{36}$/i.test(principal.sub) ? await accountState(db, principal.sub) : null;
-  const ok = !!state && state.active && (principal.pv === undefined || principal.pv === state.pv);
+  const state = /^[0-9a-f-]{36}$/i.test(principal.sub) ? await accountState(db, principal.sub, principal.lk) : null;
+  const ok = !!state && state.active && state.linked && (principal.pv === undefined || principal.pv === state.pv);
   checked.set(key, { ok, at: now });
   if (checked.size > 20_000) for (const [k, v] of checked) if (now - v.at >= CACHE_MS) checked.delete(k);
   return ok;

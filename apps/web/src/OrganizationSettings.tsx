@@ -29,6 +29,7 @@ import { AiSettingsPanel } from './AiSettingsPanel';
 import { VaultSettingsPanel } from './VaultSettingsPanel';
 import ExchangeRateSettings from './ExchangeRateSettings';
 import { TwoFactorPolicyPanel } from './TwoFactor';
+import { LinkedLoginsPolicyPanel } from './LinkedLogins';
 import { ScimSettingsPanel } from './ScimSettingsPanel';
 import { EsignSettingsPanel } from './EsignSettingsPanel';
 import { SettingsSection } from './SettingsSection';
@@ -296,6 +297,7 @@ export default function OrganizationSettings({ orgId, authHeaders, onModulesChan
 
       <SettingsSection id="org.security" title={t('twoFactor.policy.title')} subtitle={t('twoFactor.policy.subtitle')}>
         <TwoFactorPolicyPanel orgId={orgId} authHeaders={authHeaders} />
+        <LinkedLoginsPolicyPanel orgId={orgId} authHeaders={authHeaders} />
       </SettingsSection>
 
       <SettingsSection id="org.vault" title={t('vault.settings.title')} subtitle={t('vault.settings.idleHint')}>

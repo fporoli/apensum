@@ -82,3 +82,24 @@ export async function completeSsoLogin(): Promise<string> {
     await users.removeUser().catch(() => {});
   }
 }
+
+const LINK_KEY = 'apensum.ssoLink';
+
+/**
+ * Links a login (Security, linked logins): with the ticket the API gave for the password, the browser signs in at the
+ * provider; back on the app, `takeSsoLinkTicket` says the answer is a link and not a login. Kept for this tab only.
+ */
+export async function startSsoLink(ticket: string): Promise<void> {
+  const config = await ssoConfig();
+  if (!config) throw new Error('sso-off');
+  window.sessionStorage.setItem(LINK_KEY, ticket);
+  // Which account Google or Microsoft offers is their connector's `promptType` (select_account, docs/OPERATIONS.md).
+  await manager(config).signinRedirect();
+}
+
+/** The ticket of a link on its way back from the provider (taken: asked once), else null. */
+export function takeSsoLinkTicket(): string | null {
+  const ticket = window.sessionStorage.getItem(LINK_KEY);
+  window.sessionStorage.removeItem(LINK_KEY);
+  return ticket;
+}

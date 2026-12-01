@@ -15,7 +15,11 @@ Optional, one identity provider per instance, chosen by the GitHub Environment v
 
 The web app asks `GET auth/sso` whether there is one and signs in there (OIDC code flow with PKCE, client `worktime-web`), then hands the ID token to `POST auth/sso/exchange` once.\
 The API checks it (signature against the provider's keys, issuer, audience, at most 10 minutes old) and returns a session like a password login's: the account linked to the token's `sub`, else the one of its verified e-mail (created if there is none).\
-The provider's own second step stands in for two-step login.
+The provider's own second step stands in for two-step login.\
+People can also link a Google or Microsoft login of another address to their account in Security, where their organizations allow it (docs/dev/ACCESS.md "Linked logins").
+
+For Google and Microsoft, `DEX_CONNECTORS` holds a `google` and a `microsoft` connector (their ids name them in Security), each with `clientID`, `clientSecret`, `redirectURI: https://<AUTH_SUB>.<DOMAIN>/callback` and `promptType: select_account` (so linking can pick another account than the browser's); Microsoft with `tenant: consumers` for personal accounts.\
+Don't open Microsoft to every directory (`common`, `organizations`): there an address is whatever that directory's admin enters, and an SSO login finds an account by its address.
 
 Dex's configuration is written by `remote.sh` on every deploy: issuer `https://<AUTH_SUB>.<DOMAIN>`, the web host as the only client, and the connectors of the secret `DEX_CONNECTORS` (a YAML list as in [Dex's connector docs](https://dexidp.io/docs/connectors/), e.g. Microsoft Entra ID through the `oidc` connector).\
 Without `DEX_CONNECTORS` Dex offers only its test login (no password; it signs in as `kilgore@kilgore.trout`, a new account without organizations).\

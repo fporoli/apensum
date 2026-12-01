@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Box, Container, Divider, IconButton, MenuItem, Paper, Tab, Tabs, TextField, Tooltip, Typography } from '@mui/material';
 import { Button } from './Button';
-import { completeSsoLogin, isSsoCallback, ssoConfig, startSsoLogin } from './auth';
+import { completeSsoLogin, isSsoCallback, ssoConfig, startSsoLogin, takeSsoLinkTicket } from './auth';
 import { LOCALES, useI18n } from './i18n';
 import { DarkModeIcon, LightModeIcon, LoginIcon, PersonAddIcon, MailIcon, KeyIcon } from './icons';
 import { infoUrl } from './infoUrl';
@@ -173,6 +173,12 @@ export default function Login({ onLoggedIn }: { onLoggedIn: (s: Session) => void
     if (!isSsoCallback()) return () => { cancelled = true; };
     void (async () => {
       try {
+        // A link (Security) whose session ended meanwhile: never a login of the account it was meant for.
+        if (takeSsoLinkTicket()) {
+          await completeSsoLogin().catch(() => {});
+          if (!cancelled) setError(t('security.logins.signInAgain'));
+          return;
+        }
         const idToken = await completeSsoLogin();
         const res = await fetch(`${API}/auth/sso/exchange`, {
           method: 'POST',
@@ -187,7 +193,7 @@ export default function Login({ onLoggedIn }: { onLoggedIn: (s: Session) => void
           onLoggedIn(session);
           return;
         }
-        setError(t(data.error === 'email-not-verified' ? 'login.error.email-not-verified' : 'login.error.sso-failed'));
+        setError(t(data.error === 'email-not-verified' ? 'login.error.email-not-verified' : data.error === 'linked-logins-off' ? 'errors.linked-logins-off' : 'login.error.sso-failed'));
       } catch {
         if (!cancelled) setError(t('login.error.sso-failed'));
       } finally {

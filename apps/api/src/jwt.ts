@@ -28,6 +28,11 @@ export interface AuthenticatedPrincipal {
    * `TwoFactorSetup`), for someone an organization requires it of who has not set it up yet.
    */
   scope?: 'two-factor-setup';
+  /**
+   * A local token from a linked login (linked-logins.ts: a Google or Microsoft login of another address, linked in
+   * Security): that identity's id. The session ends when the link is removed (session-state.ts `sessionHolds`).
+   */
+  lk?: string;
 }
 
 /** How long a setup-only token lasts. */
@@ -204,11 +209,11 @@ export async function verifySsoIdToken(
 }
 
 /** A local session token; `pv` is the stamp of the password it was issued for (session-state.ts). */
-export async function mintLocalToken(userId: string, email: string, expiresInSec = 12 * 3600, scope?: 'two-factor-setup', pv?: string): Promise<string> {
+export async function mintLocalToken(userId: string, email: string, expiresInSec = 12 * 3600, scope?: 'two-factor-setup', pv?: string, lk?: string): Promise<string> {
   const header = b64urlEncode(Buffer.from(JSON.stringify({ alg: LOCAL_ALG, typ: 'JWT' })));
   const now = Math.floor(Date.now() / 1000); // real time: token expiry
   const body = b64urlEncode(
-    Buffer.from(JSON.stringify({ iss: LOCAL_ISSUER, sub: userId, email, iat: now, exp: now + expiresInSec, ...(scope ? { scope } : {}), ...(pv ? { pv } : {}) })),
+    Buffer.from(JSON.stringify({ iss: LOCAL_ISSUER, sub: userId, email, iat: now, exp: now + expiresInSec, ...(scope ? { scope } : {}), ...(pv ? { pv } : {}), ...(lk ? { lk } : {}) })),
   );
   const sig = createHmac('sha256', localSecret()).update(`${header}.${body}`).digest();
   return `${header}.${body}.${b64urlEncode(sig)}`;
@@ -230,6 +235,7 @@ export async function verifyLocalToken(token: string): Promise<AuthenticatedPrin
     email: typeof parsed.payload.email === 'string' ? parsed.payload.email : undefined,
     ...(scope ? { scope } : {}),
     ...(typeof parsed.payload.pv === 'string' ? { pv: parsed.payload.pv } : {}),
+    ...(typeof parsed.payload.lk === 'string' ? { lk: parsed.payload.lk } : {}),
   };
 }
 
