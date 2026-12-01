@@ -64,6 +64,8 @@ jobs:
     env:
       DATABASE_URL: postgresql://worktime:worktime_ci_only@localhost:5432/worktime
       APENSUM_PLUGINS_DIR: ${{ github.workspace }}/.no-plugins
+      # The smoke signs in as the seed's HR person, who always needs two-step login (docs/dev/ACCESS.md); off here, as on demo.
+      TWO_FACTOR: 'off'
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
