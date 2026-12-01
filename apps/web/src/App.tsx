@@ -6,7 +6,6 @@ import {
   Collapse,
   Container,
   Drawer,
-  FormControl,
   IconButton,
   LinearProgress,
   List,
@@ -55,6 +54,7 @@ import {
   ExpandMoreIcon,
   MenuIcon,
   TimerIcon,
+  BusinessIcon,
 } from './icons';
 import type { FlowFocus } from './flowRows';
 import { markSessionEnded, SESSION_ENDED_EVENT, watchSession } from './sessionWatch';
@@ -895,24 +895,52 @@ export default function App() {
               />
             )}
 
+            {/* The organization as a pill like the assistant's: its full name (cut with … only when long), a menu with several. */}
             {session.memberships.length > 1 ? (
-              <FormControl size="small" sx={{ minWidth: 160 }}>
-                <Select
-                  value={currentOrgId ?? ''}
-                  onChange={(e) => switchOrg(e.target.value)}
-                  inputProps={{ 'aria-label': t('app.orgSwitcher') }}
-                  sx={{ bgcolor: 'background.paper', borderRadius: 1 }}
-                >
-                  {session.memberships.map((m) => (
-                    <MenuItem key={m.organizationId} value={m.organizationId}>{m.name}</MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
+              <Select
+                size="small"
+                value={currentOrgId ?? ''}
+                onChange={(e) => switchOrg(e.target.value)}
+                inputProps={{ 'aria-label': t('app.orgSwitcher') }}
+                renderValue={(id) => (
+                  <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}>
+                    <BusinessIcon fontSize="small" />
+                    <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {session.memberships.find((m) => m.organizationId === id)?.name ?? ''}
+                    </Box>
+                  </Box>
+                )}
+                sx={{
+                  color: 'inherit',
+                  fontWeight: 600,
+                  borderRadius: 999,
+                  bgcolor: 'rgba(255,255,255,0.1)',
+                  maxWidth: { xs: 160, sm: 260, md: 320 },
+                  '& .MuiSelect-select': { py: 0.75, pl: 1.5, display: 'flex', alignItems: 'center' },
+                  '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.6)' },
+                  '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'common.white' },
+                  '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: 'common.white', borderWidth: 1 },
+                  '& .MuiSelect-icon': { color: 'inherit' },
+                  '&:hover': { bgcolor: 'rgba(255,255,255,0.2)' },
+                }}
+              >
+                {session.memberships.map((m) => (
+                  <MenuItem key={m.organizationId} value={m.organizationId}>{m.name}</MenuItem>
+                ))}
+              </Select>
             ) : (
               session.memberships[0] && (
-                <Typography variant="body2" sx={{ opacity: 0.85, display: { xs: 'none', sm: 'block' } }}>
-                  {session.memberships[0].name}
-                </Typography>
+                <Box
+                  sx={{
+                    display: { xs: 'none', sm: 'flex' }, alignItems: 'center', gap: 0.75, minWidth: 0, maxWidth: 320,
+                    px: 1.5, py: 0.5, borderRadius: 999, border: '1px solid rgba(255,255,255,0.35)', fontWeight: 600,
+                  }}
+                >
+                  <BusinessIcon fontSize="small" />
+                  <Typography variant="body2" sx={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {session.memberships[0].name}
+                  </Typography>
+                </Box>
               )
             )}
 
