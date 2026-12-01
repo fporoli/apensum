@@ -1754,10 +1754,10 @@ ${ctaBand(ctx)}`;
  * The story page (`story`): one assessment from the mandate to the invoice and the archive, its screens
  * media/story-<shot>-<lang>.jpg (videos/story.mjs) and the source material (the school report and the interview,
  * story-report-<lang>.pdf / story-interview-<lang>.m4a).
- * The fixed-price page (`fixed`): an assessment at a Pauschale with an Akonto invoice, its video
+ * The fixed-price page (`fixed`): a customer project at a Pauschale with an Akonto invoice, its video
  * media/demo-fixed-<lang>.mp4 and its screens media/story-fixed-<shot>-<lang>.jpg (both videos/fixed.mjs).
  */
-const STORY_ROLES = ['owner', 'marta', 'adam', 'fido', 'client'];
+const STORY_ROLES = ['owner', 'marta', 'marco', 'ueli', 'adam', 'fido', 'client', 'customer'];
 const SHOWCASE_STORIES = {
   story: {
     shots: 'story',
@@ -1778,14 +1778,13 @@ const SHOWCASE_STORIES = {
   fixed: {
     shots: 'story-fixed',
     steps: [
-      ['owner', ['client']], ['marta', ['case']], ['fido', ['pricing']], ['fido', ['deposit', 'deposit-send']],
-      ['client', ['deposit-mail', 'deposit-pdf-p1']], ['marta', ['time']], ['marta', ['expense']], ['adam', ['approve']],
-      ['marta', ['case-done']], ['marta', ['flow', 'final-what', 'final-check']], ['fido', ['final-send']],
-      ['client', ['final-mail', 'final-pdf-p1', 'final-pdf-p2']], ['owner', ['client-overview']],
+      ['owner', ['client']], ['owner', ['project']], ['fido', ['deposit', 'deposit-send']], ['customer', ['deposit-mail', 'deposit-pdf-p1']],
+      ['ueli', ['time']], ['ueli', ['expense']], ['marco', ['approve']], ['fido', ['to-bill']], ['fido', ['final-what']],
+      ['fido', ['final-check', 'final-send']], ['customer', ['final-mail', 'final-pdf-p1', 'final-pdf-p2']], ['owner', ['client-overview']],
     ],
-    points: [3],
+    points: [2],
     /** The second chapter starts with this step: the work, on to the final invoice. */
-    chapter2: 6,
+    chapter2: 5,
     video: 'demo-fixed',
   },
 };

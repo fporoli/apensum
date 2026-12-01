@@ -1,11 +1,11 @@
 // Plays the website's Praxisbeispiel "Pauschale mit Akonto" through the app on the local stack, in each of the site's
 // four languages, and records it: one video per language (media/demo-fixed-<lang>.mp4 and its poster .jpg) and the
-// page's pictures (media/story-fixed-<shot>-<lang>.jpg); the page: src/pages.mjs FIXED_STEPS, texts fixed.* in the
+// page's pictures (media/story-fixed-<shot>-<lang>.jpg); the page: src/pages.mjs SHOWCASE_STORIES.fixed, texts fixed.* in the
 // site's dictionaries, which are also the video's captions.
-// An assessment billed at a fixed price: the owner records the client, the assessor opens the case, Finance agrees the
-// Pauschale and sends half of it as an Akonto invoice, the assessor records her hours and an expense, her manager
-// approves the expense for re-billing, the case card shows the effort against the Pauschale, completing the case opens
-// the flow "Kundenrechnung", the final invoice brings the Pauschale less the Akonto plus the expense, Finance sends it.
+// A customer project at a fixed price: the owner records the customer and creates the project with its lead, hourly
+// rate and Pauschale, Finance sends half of it as an Akonto invoice, an employee records his hours and an expense, his
+// manager (the project's lead) approves the expense for re-billing, at month end Finance finds the project under
+// "Zu verrechnen" and bills the Pauschale less the Akonto plus the expense, and the owner sees the effective rate.
 //
 //   npm run local:up                                   # the local stack (Docker): web :3002, API :8002, Mailpit :8026
 //   npm run site:fixed [-- de fr] [--no-reset]
@@ -33,41 +33,43 @@ const TEXTS = await appTexts();
 const SITE = await siteTexts();
 
 // ---------------------------------------------------------------------------------------------
-// What the story says in each language: the client, the case, the price, the work and the expense.
+// What the story says in each language: the customer, the project, its price, the work and the expense.
+/** Ten working days of eight hours: 80 hours. */
+const DAYS = ['02', '03', '04', '05', '06', '09', '10', '11', '12', '13'];
 const DATA = {
   de: {
-    client: { name: 'KESB Mustertal', street: 'Bahnhofstrasse', no: '5', zip: '8998', city: 'Mustertal', mail: 'rechnungen@kesb-mustertal.example', phone: '044 000 00 01', contact: 'Herr Thomas Beispiel', role: 'Präsident' },
-    caseRef: 'KESB-MT-2026-044', caseTitle: 'Abklärung Besuchsrecht', subject: 'Noah Brunner',
-    priceText: 'Gutachten Besuchsrecht gemäss Offerte',
-    time: [['03', '6h', 'Aktenstudium'], ['10', '4h', 'Gespräche mit den Eltern'], ['17', '4h', 'Hausbesuche'], ['24', '16h', 'Gutachten verfassen']],
-    expense: { day: '17', amount: '52.40', text: 'Bahnbillett Zürich–Mustertal retour (Hausbesuche)', receipt: ['Bahnreise', [['Zürich HB – Mustertal', ''], ['retour, 2. Klasse', '52.40']], 'Beispielquittung', 'MWST inkl. · Vielen Dank'] },
+    client: { name: 'Muster Immobilien AG', street: 'Seestrasse', no: '21', zip: '8002', city: 'Zürich', mail: 'rechnungen@muster-immobilien.example', phone: '044 000 00 02', contact: 'Frau Anna Beispiel', role: 'Leiterin Marketing' },
+    project: 'Website-Relaunch Muster Immobilien', reference: 'Offerte 2026-118',
+    priceText: 'Website-Relaunch gemäss Offerte 2026-118',
+    work: ['Konzept und Sitemap', 'Konzept und Sitemap', 'Design Startseite', 'Design Unterseiten', 'Design Unterseiten', 'Umsetzung', 'Umsetzung', 'Umsetzung', 'Inhalte und Tests', 'Go-live'],
+    expense: { day: '10', amount: '38.80', text: 'Bahnbillett Zürich–Winterthur retour (Fotoshooting Liegenschaften)', receipt: ['Bahnreise', [['Zürich HB – Winterthur', ''], ['retour, 2. Klasse', '38.80']], 'Beispielquittung', 'MWST inkl. · Vielen Dank'] },
   },
   fr: {
-    client: { name: 'APEA Val-Modèle', street: 'Rue de la Gare', no: '5', zip: '1999', city: 'Val-Modèle', mail: 'factures@apea-valmodele.example', phone: '021 000 00 01', contact: 'Monsieur Thomas Exemple', role: 'Président' },
-    caseRef: 'APEA-VM-2026-044', caseTitle: 'Évaluation du droit de visite', subject: 'Noah Rochat',
-    priceText: 'Expertise droit de visite selon offre',
-    time: [['03', '6h', 'Étude du dossier'], ['10', '4h', 'Entretiens avec les parents'], ['17', '4h', 'Visites à domicile'], ['24', '16h', 'Rédaction de l’expertise']],
-    expense: { day: '17', amount: '44.60', text: 'Billet de train Lausanne–Val-Modèle aller-retour (visites à domicile)', receipt: ['Voyage en train', [['Lausanne – Val-Modèle', ''], ['aller-retour, 2e classe', '44.60']], 'Quittance d’exemple', 'TVA incl. · Merci'] },
+    client: { name: 'Exemple Immobilier SA', street: 'Avenue de la Gare', no: '21', zip: '1003', city: 'Lausanne', mail: 'factures@exemple-immobilier.example', phone: '021 000 00 02', contact: 'Madame Anne Exemple', role: 'Responsable marketing' },
+    project: 'Refonte du site Exemple Immobilier', reference: 'Offre 2026-118',
+    priceText: 'Refonte du site selon offre 2026-118',
+    work: ['Concept et arborescence', 'Concept et arborescence', 'Design page d’accueil', 'Design pages', 'Design pages', 'Développement', 'Développement', 'Développement', 'Contenus et tests', 'Mise en ligne'],
+    expense: { day: '10', amount: '29.20', text: 'Billet de train Lausanne–Vevey aller-retour (photos des immeubles)', receipt: ['Voyage en train', [['Lausanne – Vevey', ''], ['aller-retour, 2e classe', '29.20']], 'Quittance d’exemple', 'TVA incl. · Merci'] },
   },
   it: {
-    client: { name: 'ARP Valle Esempio', street: 'Via Stazione', no: '5', zip: '6999', city: 'Valle Esempio', mail: 'fatture@arp-valleesempio.example', phone: '091 000 00 01', contact: 'Signor Tommaso Esempio', role: 'Presidente' },
-    caseRef: 'ARP-VE-2026-044', caseTitle: 'Valutazione del diritto di visita', subject: 'Noah Pedrazzini',
-    priceText: 'Perizia diritto di visita secondo offerta',
-    time: [['03', '6h', 'Studio degli atti'], ['10', '4h', 'Colloqui con i genitori'], ['17', '4h', 'Visite a domicilio'], ['24', '16h', 'Stesura della perizia']],
-    expense: { day: '17', amount: '31.20', text: 'Biglietto del treno Bellinzona–Valle Esempio andata e ritorno (visite a domicilio)', receipt: ['Viaggio in treno', [['Bellinzona – Valle Esempio', ''], ['andata e ritorno, 2a classe', '31.20']], 'Ricevuta d’esempio', 'IVA incl. · Grazie'] },
+    client: { name: 'Esempio Immobili SA', street: 'Via Nassa', no: '21', zip: '6900', city: 'Lugano', mail: 'fatture@esempio-immobili.example', phone: '091 000 00 02', contact: 'Signora Anna Esempio', role: 'Responsabile marketing' },
+    project: 'Rifacimento sito Esempio Immobili', reference: 'Offerta 2026-118',
+    priceText: 'Rifacimento del sito secondo offerta 2026-118',
+    work: ['Concetto e struttura', 'Concetto e struttura', 'Design pagina iniziale', 'Design pagine', 'Design pagine', 'Sviluppo', 'Sviluppo', 'Sviluppo', 'Contenuti e test', 'Messa online'],
+    expense: { day: '10', amount: '24.40', text: 'Biglietto del treno Lugano–Locarno andata e ritorno (foto degli immobili)', receipt: ['Viaggio in treno', [['Lugano – Locarno', ''], ['andata e ritorno, 2a classe', '24.40']], 'Ricevuta d’esempio', 'IVA incl. · Grazie'] },
   },
   en: {
-    client: { name: 'KESB Sample Valley', street: 'Station Road', no: '5', zip: '3999', city: 'Sample Valley', mail: 'invoices@kesb-samplevalley.example', phone: '031 000 00 01', contact: 'Mr Thomas Example', role: 'President' },
-    caseRef: 'KESB-SV-2026-044', caseTitle: 'Assessment of visiting rights', subject: 'Noah Brunner',
-    priceText: 'Assessment of visiting rights as quoted',
-    time: [['03', '6h', 'Reading the file'], ['10', '4h', 'Interviews with the parents'], ['17', '4h', 'Home visits'], ['24', '16h', 'Writing the assessment']],
-    expense: { day: '17', amount: '52.40', text: 'Train ticket Zurich–Sample Valley return (home visits)', receipt: ['Train journey', [['Zürich HB – Sample Valley', ''], ['return, 2nd class', '52.40']], 'Sample receipt', 'VAT incl. · Thank you'] },
+    client: { name: 'Sample Properties Ltd', street: 'Lake Road', no: '21', zip: '8002', city: 'Zurich', mail: 'invoices@sample-properties.example', phone: '044 000 00 03', contact: 'Ms Anna Example', role: 'Head of Marketing' },
+    project: 'Website relaunch Sample Properties', reference: 'Quote 2026-118',
+    priceText: 'Website relaunch as quoted (2026-118)',
+    work: ['Concept and sitemap', 'Concept and sitemap', 'Home page design', 'Page designs', 'Page designs', 'Build', 'Build', 'Build', 'Content and testing', 'Go-live'],
+    expense: { day: '10', amount: '38.80', text: 'Train ticket Zurich–Winterthur return (property photo shoot)', receipt: ['Train journey', [['Zürich HB – Winterthur', ''], ['return, 2nd class', '38.80']], 'Sample receipt', 'VAT incl. · Thank you'] },
   },
 };
 /** The Pauschale (CHF, net), the Akonto's share of it (%) and the project's hourly rate (for the effort). */
-const PRICE = '4800';
+const PRICE = '12000';
 const AKONTO = '50';
-const RATE = '180';
+const RATE = '160';
 
 // ---------------------------------------------------------------------------------------------
 /**
@@ -121,8 +123,8 @@ async function makeReceipt(browser, lang) {
 // ---------------------------------------------------------------------------------------------
 async function run(browser, lang) {
   const T = TEXTS[lang];
-  /** An app text; a billing text that names the customer in the variant for "Auftraggeber". */
-  const L = (key) => { const v = T[`${key}.client`] ?? T[key]; if (v === undefined) throw new Error(`no text ${key} (${lang})`); return v; };
+  /** An app text. */
+  const L = (key) => { const v = T[key]; if (v === undefined) throw new Error(`no text ${key} (${lang})`); return v; };
   const exact = (key) => new RegExp(`^${esc(L(key))}[\\s\\u2009\\u00a0]*\\*?$`);
   /** A website text (the captions and title cards). */
   const S = (key) => { const v = SITE[lang][key]; if (v === undefined) throw new Error(`no site text ${key} (${lang})`); return v; };
@@ -174,18 +176,7 @@ async function run(browser, lang) {
     await sleep(500);
     if ((await field.inputValue()) !== date) throw new Error(`date field shows ${await field.inputValue()}, not ${date}`);
   };
-  const unlockCases = async (page) => {
-    const unlock = page.getByRole('button', { name: L('cases.keys.unlock'), exact: true });
-    if (await unlock.count()) {
-      await unlock.first().click();
-      const d = page.getByRole('dialog');
-      await d.locator('input[type=password]').first().fill('marta-cases-demo');
-      await d.getByRole('button').last().click();
-      await d.waitFor({ state: 'detached' });
-      await sleep(1500);
-    }
-  };
-  /** A mail and a PDF page on a recorded page of their own, as the client sees them. */
+  /** A mail and a PDF page on a recorded page of their own, as the customer sees them. */
   const showMail = async (step, prefix) => {
     const full = await latestMail(D.client.mail);
     const pdfs = (full.Attachments ?? []).filter((x) => /pdf/i.test(x.ContentType));
@@ -204,7 +195,7 @@ async function run(browser, lang) {
     try {
       const img = (n) => `data:image/png;base64,${readFileSync(join(OUT, `${prefix}-pdf-p${n}-${lang}.png`)).toString('base64')}`;
       const imgs = Array.from({ length: Math.min(pages, 2) }, (_, i) => `<img src="${img(i + 1)}" style="display:block;width:820px;margin:24px auto;box-shadow:0 8px 30px rgba(0,0,0,.25)">`).join('');
-      const caption = `${S('story.role.client')}: ${S(`fixed.s${step}.title`)}`;
+      const caption = `${S('story.role.customer')}: ${S(`fixed.s${step}.title`)}`;
       // The mail, centred.
       await page.setContent(mailHtml(full, lang).replace('max-width:820px', 'max-width:820px;margin:80px auto 0'));
       await page.evaluate(overlay);
@@ -230,31 +221,12 @@ async function run(browser, lang) {
     }
   };
 
-  // An assessor's office calls its customers "Auftraggeber" (Billing -> Settings; the demo data says "Kunden").
-  {
-    const owner = await session('super');
-    const r = await api(owner.token, 'PUT', `/organizations/${ORG}/customers-term`, { term: 'client' });
-    if (!r.ok) throw new Error(`customers-term: ${r.error}`);
-  }
-
-  // --- Set up, not in the video: the flow "Kundenrechnung" opens when a case is completed ---------------------------
-  {
-    const { context, page } = await open(browser, 'super', lang);
-    await go(page, '#/admin/workflows');
-    await page.getByRole('tab', { name: L('flowTriggers.tab') }).click();
-    await page.getByRole('button', { name: L('flowTriggers.templates') }).click();
-    await page.getByRole('menuitem', { name: { de: 'Kundenrechnung', fr: 'Facture client', it: 'Fattura cliente', en: 'Customer invoice' }[lang] }).click();
-    await page.getByRole('dialog').getByRole('button', { name: L('flowTriggers.create') }).click();
-    await page.getByRole('dialog').waitFor({ state: 'detached' });
-    await context.close();
-  }
-
-  // --- Chapter 1: the order and the Akonto ---------------------------------------------------------------------------
+  // --- Chapter 1: the order, the Pauschale and the Akonto ------------------------------------------------------------
   await as('super', null, async (s, page) => {
     await card(s, S('fixed.video.title'), S('fixed.video.subtitle'), 3600);
     await card(s, S('fixed.chapter.1'), '', 2200);
     await s.caption(`${S('story.role.owner')}: ${S('fixed.s1.title')}`, 1500);
-    await s.click(page.getByRole('button', { name: L('customers.add.client') }));
+    await s.click(page.getByRole('button', { name: L('customers.add') }));
     const d = page.getByRole('dialog');
     await s.type(d.getByLabel(exact('customers.name')).first(), D.client.name);
     await quietly(async () => {
@@ -277,35 +249,27 @@ async function run(browser, lang) {
     await sleep(1200);
   }, { hash: '#/customers' });
 
-  await as('marta', 2, async (s, page) => {
-    await s.click(page.getByRole('button', { name: L('cases.newCase') }).first());
+  await as('super', 2, async (s, page) => {
+    await s.click(page.getByRole('button', { name: L('management.createProject') }).first());
     const d = page.getByRole('dialog');
-    await s.type(d.getByLabel(exact('cases.reference_number')), D.caseRef);
-    await s.type(d.getByLabel(exact('cases.caseTitle')), D.caseTitle);
-    await s.type(d.getByLabel(exact('cases.subject_name')), D.subject);
-    await s.click(d.getByLabel(L('cases.time.onCreate')));
-    await sleep(1000);
-    await s.choose(d.getByLabel(exact('customers.customer.client')), D.client.name);
+    await s.type(d.getByLabel(exact('management.projectName')), D.project);
+    await s.choose(d.getByLabel(L('approvals.col.type'), { exact: true }), L('management.projectType.customer'));
+    await s.choose(d.getByLabel(L('management.projectOwner'), { exact: true }), /^Marco A/);
+    // (The type select reads "Art Kunde" now: the customer's select by its own name.)
+    await s.choose(d.getByRole('combobox', { name: L('customers.customer'), exact: true }), D.client.name);
     await sleep(800);
-    await shot(page, 'case');
-    await s.click(d.getByRole('button', { name: L('common.create') }));
+    await s.type(d.getByLabel(L('customers.reference'), { exact: true }), D.reference);
+    // The billing part of the dialog: the hourly rate (for the effort) and the Pauschale.
+    await s.type(d.getByLabel(L('billing.projects.rate'), { exact: true }), RATE);
+    await s.choose(d.getByLabel(L('billing.pricing.label'), { exact: true }), L('billing.pricing.kind.fixed'));
+    await s.type(d.getByRole('textbox', { name: exact('billing.pricing.amountFixed') }), PRICE);
+    await s.type(d.getByLabel(L('billing.pricing.text'), { exact: true }), D.priceText);
+    await sleep(800);
+    await shot(page, 'project');
+    await s.click(d.getByRole('button', { name: L('common.save'), exact: true }));
     await d.waitFor({ state: 'detached' });
-    await sleep(2500);
-  }, { hash: '#/cases', prepare: unlockCases });
-
-  // Not in the video: the project's hourly rate, against which the effort is counted.
-  {
-    const { context, page } = await open(browser, 'fido', lang);
-    await go(page, '#/billing');
-    await page.getByRole('tab', { name: L('billing.tab.projects') }).click();
-    await sleep(1500);
-    await page.locator('tr', { hasText: D.client.name }).first().locator('button').first().click();
-    const d = page.getByRole('dialog');
-    await d.getByLabel(L('billing.projects.rate'), { exact: true }).fill(RATE);
-    await d.getByRole('button', { name: L('common.save'), exact: true }).click();
-    await d.waitFor({ state: 'detached' });
-    await context.close();
-  }
+    await sleep(2000);
+  }, { hash: '#/projects' });
 
   await as('fido', 3, async (s, page) => {
     await s.click(page.getByRole('button', { name: L('billing.invoices.new') }));
@@ -313,24 +277,12 @@ async function run(browser, lang) {
     await s.click(d.getByRole('button', { name: L('billing.deposit.kindDeposit') }));
     await s.choose(d.getByLabel(L('billing.invoices.customer'), { exact: true }), D.client.name);
     await sleep(800);
-    await s.choose(d.getByLabel(L('billing.invoices.scope'), { exact: true }), D.caseRef);
+    await s.choose(d.getByLabel(L('billing.invoices.scope'), { exact: true }), D.project);
     await sleep(1500);
-    // The Pauschale, agreed for this case.
-    await s.click(d.getByRole('button', { name: L('billing.basis.change') }));
-    const p = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: L('billing.pricing.dialogTitle'), exact: true }) });
-    await s.choose(p.getByLabel(L('billing.pricing.label'), { exact: true }), L('billing.pricing.kind.fixed'));
-    await s.type(p.getByRole('textbox', { name: exact('billing.pricing.amountFixed') }), PRICE);
-    await s.type(p.getByLabel(L('billing.pricing.text'), { exact: true }), D.priceText);
-    await sleep(600);
-    await shot(page, 'pricing');
-    await s.click(p.getByRole('button', { name: L('common.save'), exact: true }));
-    await p.waitFor({ state: 'detached' });
-    await sleep(1500);
-    // Half of it as an Akonto invoice.
-    await s.caption(`${S('story.role.fido')}: ${S('fixed.s4.title')}`);
+    // Half of the Pauschale.
     await s.click(d.getByRole('button', { name: L('billing.deposit.byPercent') }));
     await s.type(d.getByLabel(exact('billing.deposit.percent')), AKONTO);
-    await sleep(1200);
+    await sleep(1500);
     await shot(page, 'deposit');
     await s.click(d.getByRole('button', { name: L('billing.invoices.createDraft') }));
     await sleep(3000);
@@ -345,30 +297,24 @@ async function run(browser, lang) {
     await sleep(4000);
   }, { hash: '#/billing' });
 
-  await showMail(5, 'deposit');
+  await showMail(4, 'deposit');
 
   // --- Chapter 2: the work and the final invoice ---------------------------------------------------------------------
-  const openCase = async (page) => {
-    await go(page, '#/cases');
-    await unlockCases(page);
-    await page.getByText(D.caseRef).first().click();
-    await sleep(2500);
-  };
-  await as('marta', null, async (s, page) => {
+  await as('ueli', null, async (s, page) => {
     await card(s, S('fixed.chapter.2'), '', 2200);
-    await s.caption(`${S('story.role.marta')}: ${S('fixed.s6.title')}`, 1500);
-    for (const [n, [dd, dur, text]] of D.time.entries()) {
+    await s.caption(`${S('story.role.ueli')}: ${S('fixed.s5.title')}`, 1500);
+    for (const [n, dd] of DAYS.entries()) {
       const entry = async () => {
-        if (n > 0) { await openCase(page); }
-        await s.click(page.getByRole('button', { name: L('cases.time.record') }));
+        await s.click(page.getByRole('button', { name: L('workTime.addEntry') }).first());
         const d = page.getByRole('dialog').filter({ has: page.getByLabel(exact('time.description')) });
         await d.waitFor();
         await typeDate(s, d.getByLabel(exact('time.date')), day(dd));
         // The field comes with a default duration: replaced, not added to.
         const duration = d.getByLabel(new RegExp(`^${esc(L('workTime.duration'))}`));
         await duration.fill('');
-        await s.type(duration, dur);
-        await s.type(d.getByLabel(exact('time.description')), text);
+        await s.type(duration, '8h');
+        await s.choose(d.getByLabel(L('time.project'), { exact: true }), D.project);
+        await s.type(d.getByLabel(exact('time.description')), D.work[n]);
         if (n === 0) await shot(page, 'time');
         await s.click(d.getByRole('button', { name: L('time.save'), exact: true }));
         await sleep(1500);
@@ -378,14 +324,14 @@ async function run(browser, lang) {
       // The first entry in the video, the others cut.
       if (n === 0) await entry(); else await quietly(entry);
     }
-  }, { prepare: openCase });
+    await sleep(1500);
+  }, { hash: '#/time' });
 
-  await as('marta', 7, async (s, page) => {
+  await as('ueli', 6, async (s, page) => {
     await typeDate(s, page.getByLabel(new RegExp(`^${esc(L('common.date'))}`)).first(), day(D.expense.day));
     await s.choose(page.getByLabel(new RegExp(`^${esc(L('expenses.category'))}`)).first(), /Reise|Voyage|Viagg|Travel/i);
-    await s.choose(page.getByLabel(L('time.project'), { exact: true }), D.client.name);
+    await s.choose(page.getByLabel(L('time.project'), { exact: true }), D.project);
     await sleep(800);
-    await s.choose(page.getByLabel(L('time.subproject'), { exact: true }), D.caseRef);
     await s.type(page.getByLabel(L('expenses.originalValue')), D.expense.amount);
     await s.type(page.getByLabel(exact('expenses.description')), D.expense.text);
     await page.locator('input[type=file]').first().setInputFiles(receipt);
@@ -404,9 +350,9 @@ async function run(browser, lang) {
     if (await page.getByRole('dialog').count()) { await s.click(page.getByRole('dialog').getByRole('button').last()); await sleep(1500); }
   }, { hash: '#/expenses' });
 
-  await as('adam', 8, async (s, page) => {
+  await as('marco', 7, async (s, page) => {
     await sleep(1000);
-    await s.click(page.locator('main').getByText(/Marta/).first());
+    await s.click(page.locator('main').getByText(/Ueli/).first());
     await sleep(2000);
     await s.click(page.getByRole('button', { name: L('approvals.inspect') }));
     const d = page.getByRole('dialog');
@@ -421,54 +367,41 @@ async function run(browser, lang) {
     await sleep(2500);
   }, { hash: '#/flows' });
 
-  await as('marta', 9, async (s, page) => {
-    // The case's card: the hours and the billing state.
-    await s.moveTo(page.getByText(L('billing.state.open'), { exact: true }).first());
-    await sleep(2000);
-    await shot(page, 'case-done');
-    await s.choose(page.getByLabel(L('cases.status'), { exact: true }), L('cases.status.completed'));
-    await sleep(4000);
-  }, { prepare: openCase });
-
-  await as('marta', 10, async (s, page) => {
-    await s.click(page.locator('main').getByText(D.client.name).first());
+  await as('fido', 8, async (s, page) => {
+    await s.click(page.getByRole('tab', { name: L('billing.tab.toBill') }));
     await sleep(2500);
-    await shot(page, 'flow');
-    await s.click(page.getByRole('button', { name: new RegExp(`^(${esc(L('billing.step.draft.create'))}|${esc(L('billing.step.draft.open'))})$`) }));
+    await s.moveTo(page.locator('main').getByText(D.project).first());
+    await sleep(1500);
+    await shot(page, 'to-bill');
+    // The final invoice: the Pauschale, the Akonto deducted, the expense on top.
+    await s.click(page.getByRole('tab', { name: L('billing.tab.invoices') }));
+    await sleep(1500);
+    await s.caption(`${S('story.role.fido')}: ${S('fixed.s9.title')}`);
+    await s.click(page.getByRole('button', { name: L('billing.invoices.new') }));
     const d = page.getByRole('dialog');
-    await sleep(4000);
-    await shot(page, 'final-what');
-    await s.click(d.getByRole('button', { name: new RegExp(`^(${esc(L('billing.drafts.create'))}|${esc(L('billing.invoices.createDraft'))})$`) }));
+    await s.choose(d.getByLabel(L('billing.invoices.customer'), { exact: true }), D.client.name);
+    await sleep(800);
+    await s.choose(d.getByLabel(L('billing.invoices.scope'), { exact: true }), D.project);
     await sleep(3500);
+    await shot(page, 'final-what');
+    await s.click(d.getByRole('button', { name: L('billing.invoices.createDraft') }));
+    await sleep(3000);
     await s.click(d.getByRole('button', { name: L('billing.screen.next') }));
     await sleep(2500);
     await shot(page, 'final-check');
-    await s.click(d.getByRole('button', { name: L('billing.invoice.submit') }));
-    await sleep(1000);
-    await s.click(page.getByRole('dialog').last().getByRole('button').last());
-    await sleep(3000);
-  }, { hash: '#/flows' });
-
-  await as('fido', 11, async (s, page) => {
-    await s.click(page.locator('main').getByText(D.client.name).first());
-    await sleep(2500);
-    await s.click(page.getByRole('button', { name: L('flow.take') }));
-    await sleep(2500);
-    await s.click(page.getByRole('button', { name: L('billing.step.invoice.open') }));
-    const d = page.getByRole('dialog');
-    await sleep(4000);
+    await s.caption(`${S('story.role.fido')}: ${S('fixed.s10.title')}`);
     await s.click(d.getByRole('button', { name: L('billing.invoice.issue') }));
-    await sleep(1000);
+    await sleep(800);
     await s.click(page.getByRole('dialog').last().getByRole('button').last());
-    await sleep(4000);
+    await sleep(3500);
     await shot(page, 'final-send');
     await s.click(d.getByRole('button', { name: L('billing.send.sendMail') }));
     await sleep(4000);
-  }, { hash: '#/flows' });
+  }, { hash: '#/billing' });
 
-  await showMail(12, 'final');
+  await showMail(11, 'final');
 
-  await as('super', 13, async (s, page, token) => {
+  await as('super', 12, async (s, page) => {
     await sleep(2500);
     // The invoices, then the Pauschale against the effort and the effective hourly rate.
     await s.moveTo(page.getByText(L('billing.customerCard.title'), { exact: true }).first());
@@ -481,7 +414,7 @@ async function run(browser, lang) {
     const owner = await session('super');
     const customers = await api(owner.token, 'GET', `/organizations/${ORG}/customers`);
     const c = (customers.customers ?? customers.items ?? customers).find?.((x) => x.name === D.client.name);
-    if (!c) throw new Error('client not found');
+    if (!c) throw new Error('customer not found');
     return `#/customers?id=${c.id}`;
   })() });
 

@@ -744,7 +744,9 @@ a.card.feature:hover { border-color: var(--brand, #1a56db); }
 .story-marta { --role: #1d4ed8; }
 .story-adam { --role: #7c3aed; }
 .story-fido { --role: #0f766e; }
-.story-client { --role: #c2410c; }
+.story-client, .story-customer { --role: #c2410c; }
+.story-ueli { --role: #1d4ed8; }
+.story-marco { --role: #7c3aed; }
 .story-chapter { margin: 56px 0 8px; padding-top: 24px; border-top: 1px solid var(--line); }
 .story-video { margin: 0 0 48px; }
 .story-step { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 32px; align-items: start; padding: 32px 0; border-bottom: 1px solid var(--line); scroll-margin-top: 80px; }

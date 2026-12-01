@@ -35,7 +35,7 @@ export async function siteTexts() {
   return texts;
 }
 
-const PASSWORDS = { super: 'super', marta: 'marta', fido: 'fido', adam: 'adam' };
+const PASSWORDS = { super: 'super', marta: 'marta', fido: 'fido', adam: 'adam', marco: 'marco', ueli: 'ueli' };
 
 export async function api(token, method, path, body) {
   const res = await fetch(API + path, {

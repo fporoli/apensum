@@ -252,7 +252,7 @@ test('story page: who does what, the steps with their screens in the page langua
   }
 });
 
-test('fixed-price showcase: the video in the page language or German, 13 steps with their screens, linked from the overview and billing', () => {
+test('fixed-price showcase: the video in the page language or German, 12 steps with their screens, linked from the overview and billing', () => {
   const out = mkdtempSync(join(tmpdir(), 'apensum-site-'));
   const media = join(out, 'media-src');
   try {
@@ -260,18 +260,18 @@ test('fixed-price showcase: the video in the page language or German, 13 steps w
     writeFileSync(join(media, 'demo-fixed-de.mp4'), 'video');
     writeFileSync(join(media, 'demo-fixed-de.jpg'), fakeJpeg(1440, 900));
     writeFileSync(join(media, 'demo-fixed-it.mp4'), 'video');
-    writeFileSync(join(media, 'story-fixed-pricing-de.jpg'), fakeJpeg(900, 560));
+    writeFileSync(join(media, 'story-fixed-project-de.jpg'), fakeJpeg(900, 560));
     writeFileSync(join(media, 'story-fixed-final-what-de.jpg'), fakeJpeg(900, 560));
     build({ outDir: join(out, 'a'), config: fullConfig, log: { warn() {} }, mediaDir: media });
     const de = readFileSync(join(out, 'a', 'de', 'beispiel-pauschale', 'index.html'), 'utf8');
     assert.match(de, /<video controls preload="none" playsinline poster="\/media\/demo-fixed-de\.jpg[^"]*"[^>]*>\s*<source src="\/media\/demo-fixed-de\.mp4/);
-    for (let n = 1; n <= 13; n++) {
+    for (let n = 1; n <= 12; n++) {
       assert.match(de, new RegExp(`<article class="story-step" id="s${n}">`));
       assert.equal(de.match(new RegExp(`class="story-dot story-\\w+" href="#s${n}"`, 'g'))?.length, 1, `step ${n}`);
     }
-    assert.doesNotMatch(de, /id="s14"/);
-    assert.match(de, /class="story-lanes"[^>]*style="--steps: 13"/);
-    assert.match(de, /<article class="story-step" id="s3">(?:(?!<\/article>)[\s\S])*story-fixed-pricing-de\.jpg/);
+    assert.doesNotMatch(de, /id="s13"/);
+    assert.match(de, /class="story-lanes"[^>]*style="--steps: 12"/);
+    assert.match(de, /<article class="story-step" id="s2">(?:(?!<\/article>)[\s\S])*story-fixed-project-de\.jpg/);
     // Italian has its own video; French falls back to the German one.
     assert.match(readFileSync(join(out, 'a', 'it', 'esempio-forfait', 'index.html'), 'utf8'), /demo-fixed-it\.mp4/);
     assert.match(readFileSync(join(out, 'a', 'fr', 'exemple-forfait', 'index.html'), 'utf8'), /demo-fixed-de\.mp4/);
