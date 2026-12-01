@@ -1,4 +1,5 @@
-import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, Optional, type OnModuleInit } from '@nestjs/common';
+import { JobsService } from './jobs.service';
 import { randomUUID } from 'node:crypto';
 import { and, eq, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { DbService, type Db } from './db.service';
@@ -49,9 +50,8 @@ export interface RunOutcome {
  * error and no file. `REPORT_SCHEDULER=off` turns the runner off (e.g. on a second instance).
  */
 @Injectable()
-export class ReportSchedulesService implements OnModuleInit, OnModuleDestroy {
+export class ReportSchedulesService implements OnModuleInit {
   private readonly log = new Logger('ReportSchedules');
-  private timer: NodeJS.Timeout | null = null;
   private running = false;
 
   constructor(
@@ -59,16 +59,11 @@ export class ReportSchedulesService implements OnModuleInit, OnModuleDestroy {
     private readonly reports: ReportsService,
     private readonly documents: DocumentsService,
     private readonly notifications: NotificationsService,
+    @Optional() private readonly jobs?: JobsService,
   ) {}
 
   onModuleInit(): void {
-    if (process.env.REPORT_SCHEDULER === 'off' || !this.db.getDb()) return;
-    this.timer = setInterval(() => void this.tick(), TICK_MS);
-    this.timer.unref();
-  }
-
-  onModuleDestroy(): void {
-    if (this.timer) clearInterval(this.timer);
+    this.jobs?.register({ name: 'core.reportSchedules', everyMs: TICK_MS, envSwitch: 'REPORT_SCHEDULER', run: () => this.tick() });
   }
 
   /** Runs what is due. Public for tests and for a manual nudge. */

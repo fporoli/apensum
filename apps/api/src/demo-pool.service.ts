@@ -1,4 +1,5 @@
-import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, Optional, type OnModuleInit } from '@nestjs/common';
+import { JobsService } from './jobs.service';
 import { ModuleRef } from '@nestjs/core';
 import type { INestApplicationContext } from '@nestjs/common';
 import { DbService } from './db.service';
@@ -25,26 +26,18 @@ const LOCK = 7_216_533;
  * those unused for three days. The pool's times are its own bookkeeping: real time.
  */
 @Injectable()
-export class DemoPoolService implements OnModuleInit, OnModuleDestroy {
+export class DemoPoolService implements OnModuleInit {
   private readonly log = new Logger('DemoPool');
-  private timer: NodeJS.Timeout | null = null;
   private running = false;
   private touched = new Map<string, number>();
 
-  constructor(private readonly db: DbService, private readonly moduleRef: ModuleRef) {}
+  constructor(private readonly db: DbService, private readonly moduleRef: ModuleRef, @Optional() private readonly jobs?: JobsService) {}
 
   onModuleInit() {
     if (!demoPoolSize() || !this.db.getPool()) return;
     // Soon after the start (an empty pool after a reset fills at once, the first company in some 20 seconds), then
     // every ten minutes.
-    this.timer = setTimeout(() => {
-      void this.tick();
-      this.timer = setInterval(() => void this.tick(), TICK_MS);
-    }, 5_000);
-  }
-
-  onModuleDestroy() {
-    if (this.timer) clearInterval(this.timer);
+    this.jobs?.register({ name: 'core.demoPool', everyMs: TICK_MS, firstAfterMs: 5_000, run: () => this.tick() });
   }
 
   /** Whether the instance hands out demo companies. */

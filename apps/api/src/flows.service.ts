@@ -1,4 +1,5 @@
-import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
+import { JobsService } from './jobs.service';
 import { sql, type SQL } from 'drizzle-orm';
 import { resolveModules } from '@worktime3/shared/modules';
 import { cleanDueDate } from '@worktime3/shared/flows';
@@ -173,9 +174,8 @@ export function overdueMail(r: { subject: string; confidential?: boolean; due_da
  * a second instance). An alert goes once per due date: changing the date arms it again.
  */
 @Injectable()
-export class FlowsService implements OnModuleInit, OnModuleDestroy {
+export class FlowsService implements OnModuleInit {
   private readonly log = new Logger('FlowsService');
-  private timer: NodeJS.Timeout | null = null;
   private running = false;
 
   constructor(
@@ -183,16 +183,15 @@ export class FlowsService implements OnModuleInit, OnModuleDestroy {
     private readonly notifications: NotificationsService,
     private readonly versions: VersionsService,
     private readonly workflows?: WorkflowsService,
+    // Without a parameter decorator: plugins' tests load this file through a transform that has none.
+    private readonly jobs?: JobsService,
   ) {}
 
   onModuleInit(): void {
-    if (process.env.REQUEST_ALERTS === 'off' || !this.db.getDb()) return;
-    this.timer = setInterval(() => void this.alertOverdue().then(() => this.alertUrgentUntaken()), ALERT_TICK_MS);
-    this.timer.unref?.();
-  }
-
-  onModuleDestroy(): void {
-    if (this.timer) clearInterval(this.timer);
+    this.jobs?.register({
+      name: 'core.flowAlerts', everyMs: ALERT_TICK_MS, envSwitch: 'REQUEST_ALERTS',
+      run: async () => { await this.alertOverdue(); await this.alertUrgentUntaken(); },
+    });
   }
 
   /** Who handles `r` today (ids), not counting `nav.flows:edit:all`. */

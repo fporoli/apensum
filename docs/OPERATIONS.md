@@ -68,6 +68,10 @@ The API and web containers restart with Docker (`restart: unless-stopped`), e.g.
 
 Inside: the API (`monitor.service.ts`, every hour, `MONITOR=off` disables it) reports to the operators (and, with `NTFY_TOPIC_URL`, to the operator's phone), by mail and as a notification in the Admin organization, at most once a day each: free disk space under 10 % or 2 GB (also shown under Super Admin → Instance) and a failing mail relay (as a notification only, since mail does not get through then).
 
+Background jobs (reminders, due flows, triggers, report schedules, mailboxes, the monitor, the modules' own) run in the API on the core's scheduler (`jobs.service.ts`, docs/dev/FEATURES.md "Background jobs"): each on one instance at a time, so a second instance of the API sends nothing twice.\
+Super Admin → Instance lists them with their last run, result and error, and starts one at once ("Run now").\
+`JOBS=off` switches every job off on an instance, `JOBS_OFF=core.monitor,billing.capWarnings` single ones by name; the older switches (`TRIGGERS=off`, `MONITOR=off`, `REQUEST_ALERTS=off`, ...) still work.
+
 ## Backups
 
 `.github/workflows/backup.yml` backs up a VPS instance every night at 01:30 UTC and every hour from 04:00 to 19:00 UTC, so at most an hour of work is lost (prod; an environment without `BACKUP_S3_ENDPOINT` is skipped): the whole database (`pg_dump`, Keycloak's `auth` schema included) and the documents volume, as two objects `<stamp>-db.dump.age` and `<stamp>-documents.tar.age` under `BACKUP_PATH/<environment>/` in an S3-compatible bucket (e.g. MinIO on another server).\
@@ -143,6 +147,7 @@ Each instance reaches only its own vault, through its own service principal `ape
 The GitHub Environment secrets `KEY_VAULT_URL`, `KEY_VAULT_TENANT_ID`, `KEY_VAULT_CLIENT_ID`, `KEY_VAULT_CLIENT_SECRET` reach the API through `vps.yml` and `remote.sh`; without them the instance seals with a key derived from `DOCUMENTS_KEY` (dev and local do the same), and without that either nothing is sealed.\
 **The service principals' secrets expire on 2028-12-01**: before then make a new one (`az ad sp credential reset --id <appId> --years 2`) and put it into `KEY_VAULT_CLIENT_SECRET`, or the instance can no longer open its sealed fields.\
 Every key operation goes to the Log Analytics workspace `apensum-keys-logs` (category AuditEvent, kept 365 days), in Azure, outside the VPS: who unwrapped, when, which organization's key.\
+Alerts by e-mail to the operator (action group `apensum-keys-alerts`): a vault's settings or firewall changed, a vault deleted, a role given on the vaults (activity log), more than 500 unwraps in 15 minutes on one vault, an organization's key deleted or purged, access refused (401/403, e.g. a stolen secret from another address, or someone trying from outside the firewall) (log queries every 15 minutes).\
 Moving an instance to another server means adding the new address to its vault's firewall (`az keyvault network-rule add --name <vault> --ip-address <ip>/32`) before the move.\
 Deleting an organization's key (crypto-shredding) makes its sealed fields unreadable, in backups too; a vault set up after values were sealed with `DOCUMENTS_KEY` still opens them (`ks: local`), new ones go to the vault.
 

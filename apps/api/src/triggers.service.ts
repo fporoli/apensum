@@ -1,4 +1,5 @@
-import { Inject, Injectable, Logger, Optional, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional, type OnModuleInit } from '@nestjs/common';
+import { JobsService } from './jobs.service';
 import { sql } from 'drizzle-orm';
 import { modulesOf } from './modules-of';
 import { setTriggerRunner } from './trigger-runner';
@@ -62,30 +63,21 @@ export async function triggersOf(db: Db, orgId: string): Promise<FlowTrigger[]> 
  * on a second instance); saving a trigger runs its organization.
  */
 @Injectable()
-export class TriggersService implements OnModuleInit, OnModuleDestroy {
+export class TriggersService implements OnModuleInit {
   private readonly log = new Logger('TriggersService');
-  private timers: NodeJS.Timeout[] = [];
   private running = false;
 
   constructor(
     private readonly db: DbService,
     private readonly flows: FlowsService,
     @Optional() @Inject(API_PLUGINS) private readonly plugins: readonly ApiPlugin[] = [],
+    @Optional() private readonly jobs?: JobsService,
   ) {}
 
   onModuleInit(): void {
     // Modules reach the Auslöser through the plain registry (trigger-runner.ts), even with the hourly job off.
     setTriggerRunner(this);
-    if (process.env.TRIGGERS === 'off' || !this.db.getDb()) return;
-    const first = setTimeout(() => void this.runAll(), 60_000);
-    const every = setInterval(() => void this.runAll(), HOUR);
-    first.unref?.();
-    every.unref?.();
-    this.timers.push(first, every);
-  }
-
-  onModuleDestroy(): void {
-    for (const t of this.timers) clearTimeout(t);
+    this.jobs?.register({ name: 'core.triggers', everyMs: HOUR, firstAfterMs: 60_000, envSwitch: 'TRIGGERS', run: () => this.runAll() });
   }
 
   /** The event sources: the core's and each plugin's (its module = its id unless it says otherwise). */

@@ -1,4 +1,5 @@
-import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, Optional, type OnModuleInit } from '@nestjs/common';
+import { JobsService } from './jobs.service';
 import { statfs } from 'node:fs/promises';
 import { sql } from 'drizzle-orm';
 import { OPERATOR_ORG_ID } from '@worktime3/shared/operator';
@@ -67,30 +68,23 @@ export async function diskFacts(path = DOCUMENTS_ROOT): Promise<Pick<MonitorFact
 }
 
 @Injectable()
-export class MonitorService implements OnModuleInit, OnModuleDestroy {
+export class MonitorService implements OnModuleInit {
   private readonly logger = new Logger('Monitor');
-  private timer?: ReturnType<typeof setInterval>;
-  private first?: ReturnType<typeof setTimeout>;
   /** `${finding}:${day}` already told today. */
   private readonly told = new Set<string>();
 
   constructor(
     private readonly db: DbService,
     private readonly notifications: NotificationsService,
+    @Optional() private readonly jobs?: JobsService,
   ) {}
 
   onModuleInit() {
-    if (process.env.MONITOR === 'off' || !this.db.getDb()) return;
-    // A first look a few minutes after the start (the mail relay has been tried by then), then every hour.
-    this.first = setTimeout(() => void this.run(), 5 * 60 * 1000);
-    this.timer = setInterval(() => void this.run(), MONITOR_EVERY_MS);
-    this.first.unref?.();
-    this.timer.unref?.();
-  }
-
-  onModuleDestroy() {
-    clearTimeout(this.first);
-    clearInterval(this.timer);
+    // A first look a few minutes after the start (the mail relay has been tried by then), then every hour. Each instance
+    // looks after itself (its disk, its mail relay).
+    this.jobs?.register({
+      name: 'core.monitor', everyMs: MONITOR_EVERY_MS, firstAfterMs: 5 * 60 * 1000, everyInstance: true, envSwitch: 'MONITOR', run: () => this.run(),
+    });
   }
 
   /** One round; `facts` only in tests (else this server's disk and mail relay). */

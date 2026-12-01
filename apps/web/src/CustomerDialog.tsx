@@ -6,6 +6,7 @@ import { CUSTOMER_CATEGORIES, CUSTOMER_LANGUAGES, type CustomerContact } from '@
 import { Button } from './Button';
 import { DeleteIcon } from './icons';
 import { apiRequest } from './apiRequest';
+import { RecordHistoryButton } from './RecordHistory';
 import { useTermT } from './customerTerm';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1';
@@ -75,7 +76,21 @@ export function CustomerDialog({ orgId, authHeaders, initial, people, onClose, o
 
   return (
     <Dialog open onClose={() => !busy && onClose()} maxWidth="sm" fullWidth>
-      <DialogTitle>{edit.id ? t('customers.edit') : t('customers.add')}</DialogTitle>
+      <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Box component="span" sx={{ flex: 1 }}>{edit.id ? t('customers.edit') : t('customers.add')}</Box>
+        {edit.id && (
+          <RecordHistoryButton orgId={orgId} authHeaders={authHeaders} table="customers" id={edit.id} title={initial.name} labels={{
+            name: t('customers.name'), number: t('customers.number'), category: t('customers.category'), street: t('customers.street'),
+            house_number: t('customers.houseNumber'), zip: t('customers.zip'), city: t('customers.city'), country: t('customers.country'),
+            email: t('customers.email'), phone: t('customers.phone'), website: t('customers.website'), language: t('customers.language'),
+            vat_number: t('customers.vatNumber'), register_number: t('customers.registerNumber'), owner_user_id: t('customers.owner'),
+            active: t('customers.active'), notes: t('customers.notes'), contacts: t('customers.contacts'),
+          }} format={{
+            category: (v) => t(`customers.category.${String(v)}`),
+            language: (v) => t(`customers.language.${String(v)}`),
+          }} />
+        )}
+      </DialogTitle>
       <DialogContent sx={{ display: 'grid', gap: 2, pt: '8px !important' }}>
         {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '2fr 1fr' } }}>

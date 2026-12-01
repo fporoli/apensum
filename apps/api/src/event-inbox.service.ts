@@ -1,4 +1,5 @@
-import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, Optional, type OnModuleInit } from '@nestjs/common';
+import { JobsService } from './jobs.service';
 import { sql } from 'drizzle-orm';
 import { simpleParser, type AddressObject, type ParsedMail } from 'mailparser';
 import { DbService, type Db } from './db.service';
@@ -72,23 +73,20 @@ function calendars(mail: ParsedMail): string[] {
  * IMAP_DONE_FOLDER). The mail's content is never logged.
  */
 @Injectable()
-export class EventInboxService implements OnModuleInit, OnModuleDestroy {
+export class EventInboxService implements OnModuleInit {
   private readonly log = new Logger('EventInbox');
-  private timer: ReturnType<typeof setInterval> | null = null;
   private running = false;
 
-  constructor(private readonly dbService: DbService, private readonly versions: VersionsService, private readonly notifications: NotificationsService) {}
+  constructor(
+    private readonly dbService: DbService, private readonly versions: VersionsService, private readonly notifications: NotificationsService,
+    @Optional() private readonly jobs?: JobsService,
+  ) {}
 
   onModuleInit(): void {
     const source = inboxSource();
     if (!this.dbService.getDb() || !source) return;
     this.log.log(`Answers to Termine read from ${source.kind === 'imap' ? `IMAP ${source.host} (${source.user})` : `Mailpit ${source.url}`}`);
-    this.timer = setInterval(() => void this.run().catch((e) => this.log.warn(`Event inbox failed: ${e instanceof Error ? e.message : e}`)), TICK_MS);
-    this.timer.unref?.();
-  }
-
-  onModuleDestroy(): void {
-    if (this.timer) clearInterval(this.timer);
+    this.jobs?.register({ name: 'core.eventInbox', everyMs: TICK_MS, run: () => this.run() });
   }
 
   /** One pass over the mailbox; how many answers were saved. */

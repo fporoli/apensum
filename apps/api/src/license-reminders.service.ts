@@ -1,4 +1,5 @@
-import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { Injectable, Optional, type OnModuleInit } from '@nestjs/common';
+import { JobsService } from './jobs.service';
 import { sql } from 'drizzle-orm';
 import { MODULES } from '@worktime3/shared/modules';
 import { OPERATOR_ORG_ID } from '@worktime3/shared/operator';
@@ -54,23 +55,16 @@ export function licenseReminderMail(locale: string | null | undefined, organizat
  * best effort; licenses are contracts in real time.
  */
 @Injectable()
-export class LicenseRemindersService implements OnModuleInit, OnModuleDestroy {
-  private readonly log = new Logger('LicenseReminders');
-  private timer: ReturnType<typeof setInterval> | null = null;
+export class LicenseRemindersService implements OnModuleInit {
 
   constructor(
     private readonly dbService: DbService,
     private readonly notifications: NotificationsService,
+    @Optional() private readonly jobs?: JobsService,
   ) {}
 
   onModuleInit(): void {
-    if (!this.dbService.getDb() || process.env.LICENSE_REMINDERS === 'off') return;
-    this.timer = setInterval(() => void this.run().catch((e) => this.log.warn(`License reminders failed: ${e instanceof Error ? e.message : e}`)), TICK_MS);
-    this.timer.unref?.();
-  }
-
-  onModuleDestroy(): void {
-    if (this.timer) clearInterval(this.timer);
+    this.jobs?.register({ name: 'core.licenseReminders', everyMs: TICK_MS, envSwitch: 'LICENSE_REMINDERS', run: () => this.run() });
   }
 
   /** One pass: every license ending within LICENSE_REMINDER_DAYS not reminded for that end yet. Returns how many. */

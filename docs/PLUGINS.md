@@ -7,6 +7,14 @@ module. Any other plugin is a clone of its own repository in that folder, e.g. t
 (`fporoli/apensum-expenses`), `hr` (`fporoli/apensum-hr`) and `cases` (Assessments,
 `fporoli/apensum-assessment`); the examples below that name their files are in those.
 
+## A new plugin
+
+`node scripts/plugins.mjs new <id>` makes `plugins/<id>` from `scripts/plugin-template`: a working plugin to replace with your own.\
+It has a page in the Organization group (a searchable, sortable table, an edit dialog, each row's history), its permission object `nav.<id>` and module (off by default), its schema and table with the permission rows and default grants, a controller whose handlers check the caller and record history, a background job, texts in the four languages and tests (the controller's checks, the changelog against the manifest, the texts).\
+The id is 2 to 30 lowercase letters and digits and must not be a module, a permission object or a plugin already there; `test/api/plugin-template.test.ts` keeps the template in step.\
+The folder is ignored by the core's repository (`plugins/*`): keep the plugin in a repository of its own, or bundle it by adding `!plugins/<id>` to `.gitignore`.\
+Then build and test it with the others (`node scripts/plugins.mjs build`, `test`), migrate (`npm run dev:migrate`) and switch the module on (its README says the steps).
+
 ## Layout
 
 ```
@@ -16,7 +24,7 @@ plugins/<id>/
   tsconfig.api.json   the build: api/ -> dist/api (against the core's built declarations)
   shared/             optional: code both parts import (e.g. a report's definition and texts)
   changelog/          Liquibase: db.changelog-master.xml + NNN-name.sql, run after the core's (below)
-  api/index.ts        export default defineApiPlugin({ id, controllers, providers, reports, teamViews, payroll, workflows, documents, assistantTools, triggers })
+  api/index.ts        export default defineApiPlugin({ id, controllers, providers, reports, teamViews, payroll, workflows, documents, assistantTools, triggers, historySources })
   web/index.tsx       export default defineWebPlugin({ id, texts, pages, navGroups, orgSettings, publicRoutes, workflowKinds, notificationSections, projectDialog })
   web/tsconfig.json   editor only: extends apps/web/tsconfig.json
   web/texts.ts        the plugin's UI texts, en/de/fr/it with the same keys
@@ -450,6 +458,28 @@ mkdir -p /tmp/no-plugins && APENSUM_PLUGINS_DIR=/tmp/no-plugins npm run build &&
 
 Grants the database still holds for a missing plugin's objects grant nothing: a person's permissions
 are limited to the catalogue (`mergePermissionRows` in access.ts).
+
+## Record history
+
+A plugin that records history (`core.versions.record`, `VersionsService.record` with its table's name, `<id>.items`) lets people read it by declaring the table in `historySources`: `{ table, fields, people?, refs?, access }` (`HistorySource`, docs/dev/FEATURES.md "Record history").\
+`fields` are the recorded fields shown, `access(db, { orgId, userId, id })` says whether the caller may see this record's history and must check that the record is the organization's.\
+The table starts with the plugin's id; the plugin's module must be on.\
+The page shows it with `RecordHistoryButton` (or `RecordHistoryDialog`) from `@worktime3/web/plugin`, with `labels` for the fields and `format` for values of its own (an enum's texts).
+
+## Background jobs
+
+A plugin that does something every so often (reminders, reading a mailbox, a cleanup) registers a job with the core's `JobsService` in a provider's `onModuleInit` instead of a timer of its own:
+
+```ts
+constructor(private readonly jobs: JobsService) {}
+onModuleInit() {
+  this.jobs.register({ name: 'hrplus.reminders', everyMs: 60 * 60_000, firstAfterMs: 120_000, envSwitch: 'HRPLUS_REMINDERS', run: () => this.runAll() });
+}
+```
+
+The name starts with the plugin's id.\
+The job runs on one API instance at a time and never twice at once, and operators see its last run and start it under Super Admin -> Instance (docs/dev/FEATURES.md "Background jobs").\
+What `run` resolves to is shown as its result when it is a number, a short text or a list (its length); a failure is logged and shown with its message, so it should not carry people's data.
 
 ## Builds and deploys
 

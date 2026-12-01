@@ -26,6 +26,8 @@ import type { Session } from './Login';
 import { useT } from './i18n';
 import { ConfirmDialog, PageHeader, TableEmptyRow } from './components';
 import { CustomerFields, NO_CUSTOMER, type CustomerFieldsValue } from './CustomerFields';
+import { useTermT } from './customerTerm';
+import { RecordHistoryButton } from './RecordHistory';
 
 /** A project's customer fields for the API (only those the dialog shows; a caller who may not see customers sends them unchanged). */
 function customerBody(v: CustomerFieldsValue) {
@@ -121,6 +123,7 @@ interface ManagementProps {
 
 export default function Management({ session, orgId, role, authHeaders, onDataChanged, tab }: ManagementProps) {
   const t = useT();
+  const termT = useTermT();
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -1028,7 +1031,16 @@ export default function Management({ session, orgId, role, authHeaders, onDataCh
             void handleSaveProject();
           }}
         >
-          <DialogTitle>{editingProject ? t('management.editProject') : t('management.createProject')}</DialogTitle>
+          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Box component="span" sx={{ flex: 1 }}>{editingProject ? t('management.editProject') : t('management.createProject')}</Box>
+            {editingProject && (
+              <RecordHistoryButton orgId={orgId} authHeaders={authHeaders} table="projects" id={editingProject.id} title={editingProject.name} labels={{
+                name: t('management.projectName'), type: t('approvals.col.type'), cost_item: t('management.costItem'), owner_user_id: t('management.projectOwner'),
+                team_ids: t('management.projectTeams'), customer_id: termT('customers.customer'), customer_reference: termT('customers.reference'),
+                customer_contact_id: termT('customers.attention'),
+              }} format={{ type: (v) => t(`management.projectType.${String(v)}`) }} />
+            )}
+          </DialogTitle>
           <DialogContent sx={{ display: 'grid', gap: 2, pt: 1 }}>
             <TextField label={t('management.projectName')} value={projectName} onChange={(e) => setProjectName(e.target.value)} size="small" required autoFocus sx={{ mt: 1 }} />
             <TextField select label={t('approvals.col.type')} value={projectType} onChange={(e) => setProjectType(e.target.value as ProjectItem['type'])} size="small">

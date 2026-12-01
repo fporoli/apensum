@@ -10,6 +10,7 @@ import { ConfirmDialog, PageHeader } from './components';
 import { useI18n, useT } from './i18n';
 import { formatFileSize, formatLocaleDate, formatLocaleDateTime, formatLocaleNumber, formatMoney, parseLocaleNumber } from './localeFormat';
 import News from './News';
+import { SuperAdminJobs } from './SuperAdminJobs';
 import { SortHeader, TableSearch, useTableView, type TableColumn } from './TableView';
 
 /**
@@ -537,6 +538,7 @@ export function SuperAdminInstance({ authHeaders }: { authHeaders: AuthHeaders }
             {number('documents', t('superAdmin.instance.documentsCount'))}
             {number('databaseBytes', t('superAdmin.instance.database'))}
           </Box>
+          <SuperAdminJobs authHeaders={authHeaders} />
         </>
       )}
     </Stack>

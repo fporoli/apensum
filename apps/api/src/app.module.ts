@@ -114,6 +114,9 @@ import { EsignService } from './esign.service';
 import { MonitorService } from './monitor.service';
 import { AiBudgetService } from './ai-budget.service';
 import { loadApiPlugins } from './plugins';
+import { HistoryController } from './history.controller';
+import { JobsController } from './jobs.controller';
+import { JobsService } from './jobs.service';
 import { API_PLUGINS, PluginRegistrar } from './plugin-registrar';
 
 // Plugins (plugins/<id>, docs/PLUGINS.md): their controllers and providers join the core's.
@@ -180,9 +183,12 @@ const plugins = loadApiPlugins();
     ExchangeRatesController,
     ScimController,
     EsignController,
+    HistoryController,
+    JobsController,
     ...plugins.controllers,
   ],
   providers: [
+    JobsService,
     EsignService,
     FlowSteps,
     FlowComposeService,

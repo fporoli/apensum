@@ -2,6 +2,7 @@ import { registerBillableSource } from './billables.service';
 import { registerProjectBillingSource } from './project-billing.service';
 import { registerVaultObjects } from './vault.service';
 import { registerEsignSource } from './esign-sources';
+import { registerHistorySource } from './history';
 import { registerPlannedMinutes } from './work-time-model.service';
 import { registerCalendarAnswers, registerCalendarPeople, registerCalendarItems } from './calendar-items';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -113,6 +114,7 @@ export function pluginNames(manifest: PluginManifest, plugin: ApiPlugin | undefi
   for (const b of plugin?.billables ?? []) names.push({ kind: 'billable kind', name: b.kind });
   for (const v of plugin?.vaultObjects ?? []) names.push({ kind: 'vault object kind', name: v.kind });
   for (const e of plugin?.esignSources ?? []) names.push({ kind: 'e-signature source', name: e.kind });
+  for (const h of plugin?.historySources ?? []) names.push({ kind: 'history table', name: h.table });
   return names;
 }
 
@@ -165,6 +167,7 @@ export function loadApiPlugins(dir = pluginsDir()): LoadedPlugins {
       if (plugin.projectBilling) registerProjectBillingSource(plugin.projectBilling);
       for (const source of plugin.vaultObjects ?? []) registerVaultObjects(source);
       for (const source of plugin.esignSources ?? []) registerEsignSource(source);
+      for (const source of plugin.historySources ?? []) registerHistorySource({ ...source, module: source.module ?? manifest.module?.id ?? manifest.id });
       for (const form of plugin.forms ?? []) registerForm(form);
       for (const tool of plugin.assistantTools ?? []) registerAssistantTool(tool);
     }

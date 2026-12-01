@@ -28,6 +28,7 @@ import type { BillableSource } from './billables.service';
 import type { VaultObjectSource } from './vault.service';
 import type { EsignSource } from './esign-sources';
 import type { ProjectBillingSource } from './project-billing.service';
+import type { HistorySource } from './history';
 
 /** Core services a plugin's declared functions get as their last argument. */
 export interface PluginCore {
@@ -147,6 +148,12 @@ export interface ApiPlugin {
    * stay off the server, and calls `onSigned` (docs/PLUGINS.md "E-signature").
    */
   esignSources?: EsignSource[];
+  /**
+   * Its tables whose record history people may read (the core's RecordHistory, `GET organizations/:orgId/history/:table/:id`):
+   * the fields shown and who may see a record's history (docs/PLUGINS.md "Record history"). Tables start with the plugin's id;
+   * the module that must be on is the plugin's (`module`, else its id) unless the source names another.
+   */
+  historySources?: HistorySource[];
 }
 
 export function defineApiPlugin(plugin: ApiPlugin): ApiPlugin {
@@ -173,9 +180,14 @@ export type { ReportDefinition, ReportRow } from '@worktime3/shared/reports';
 // The business clock (clock.ts): "now" and "today" for what a company does, instead of new Date(), SQL now() and
 // CURRENT_DATE; technical time (rate limits, expiring links) stays real and says so (`// real time: <why>`).
 export { clock, sqlNow, sqlToday, todayIn } from './clock';
+// Background jobs: a module's pass every so often (reminders, a mailbox, a cleanup), on one instance at a time, shown to
+// operators (docs/PLUGINS.md "Background jobs"). Register them in a provider's onModuleInit; names start with the plugin's id.
+export { JobsService, type JobDefinition, type JobStatus } from './jobs.service';
 // Database and history
 export { DbService, type Db } from './db.service';
 export { VersionsService } from './versions.service';
+// Record history people read (ApiPlugin.historySources): the shown fields' changes, newest first.
+export { historyEntries, type HistoryChange, type HistoryEntry, type HistorySource, type HistoryValue } from './history';
 // Exchange rates (the core's, Organization settings): the rates in force for an organization and its reporting currency.
 export { effectiveRates, exchangeRatesOf, FALLBACK_REPORTING_CURRENCY, reportingCurrencyOf } from './exchange-rates';
 export { AuditService } from './audit.service';

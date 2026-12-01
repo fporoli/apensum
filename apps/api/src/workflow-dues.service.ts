@@ -1,4 +1,5 @@
-import { Inject, Injectable, Logger, Optional, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional, type OnModuleInit } from '@nestjs/common';
+import { JobsService } from './jobs.service';
 import { sql } from 'drizzle-orm';
 import { workingDaysSince } from '@worktime3/shared/workflowConfig';
 import { DbService, type Db } from './db.service';
@@ -147,9 +148,8 @@ export async function permitTriggered(db: Db, orgId: string): Promise<boolean> {
 }
 
 @Injectable()
-export class WorkflowDuesService implements OnModuleInit, OnModuleDestroy {
+export class WorkflowDuesService implements OnModuleInit {
   private readonly log = new Logger('WorkflowDuesService');
-  private timer: NodeJS.Timeout | null = null;
   private running = false;
 
   constructor(
@@ -158,16 +158,11 @@ export class WorkflowDuesService implements OnModuleInit, OnModuleDestroy {
     private readonly versions: VersionsService,
     private readonly workflowsSvc: WorkflowsService,
     @Optional() @Inject(API_PLUGINS) private readonly plugins: readonly ApiPlugin[] = [],
+    @Optional() private readonly jobs?: JobsService,
   ) {}
 
   onModuleInit(): void {
-    if (process.env.REQUEST_ALERTS === 'off' || !this.db.getDb()) return;
-    this.timer = setInterval(() => void this.run(), TICK_MS);
-    this.timer.unref?.();
-  }
-
-  onModuleDestroy(): void {
-    if (this.timer) clearInterval(this.timer);
+    this.jobs?.register({ name: 'core.workflowDues', everyMs: TICK_MS, envSwitch: 'REQUEST_ALERTS', run: () => this.run() });
   }
 
   /** One pass over the pending steps, and the permits that end soon; returns what it did. */

@@ -1,4 +1,5 @@
-import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, Optional, type OnModuleInit } from '@nestjs/common';
+import { JobsService } from './jobs.service';
 import { createHash, randomBytes } from 'node:crypto';
 import { and, asc, desc, eq, gt, inArray, sql } from 'drizzle-orm';
 import { OPERATOR_ORG_ID } from '@worktime3/shared/operator';
@@ -184,9 +185,8 @@ interface ConversationRow {
 }
 
 @Injectable()
-export class SupportService implements OnModuleInit, OnModuleDestroy {
+export class SupportService implements OnModuleInit {
   private readonly logger = new Logger('Support');
-  private timer: ReturnType<typeof setInterval> | null = null;
   /** Replaceable in tests. */
   now: () => Date = () => new Date(); // real time: people writing to each other, and the retention
   send: (mail: MailOptions) => Promise<void> = (mail) => sendMail(mail, 10_000);
@@ -196,17 +196,11 @@ export class SupportService implements OnModuleInit, OnModuleDestroy {
     private readonly dbService: DbService,
     private readonly notifications: NotificationsService,
     private readonly gateway: NotificationsGateway,
+    @Optional() private readonly jobs?: JobsService,
   ) {}
 
   onModuleInit(): void {
-    if (!this.dbService.getDb()) return;
-    this.timer = setInterval(() => void this.cleanup().catch(() => {}), CLEANUP_MS);
-    this.timer.unref?.();
-    void this.cleanup().catch(() => {});
-  }
-
-  onModuleDestroy(): void {
-    if (this.timer) clearInterval(this.timer);
+    this.jobs?.register({ name: 'core.supportCleanup', everyMs: CLEANUP_MS, firstAfterMs: 0, run: () => this.cleanup() });
   }
 
   private db(): Db {

@@ -27,6 +27,7 @@ npm run local:up           # whole stack in Docker (.env.local); local:down / lo
 npm run stack -- <env> <push|build|reset|start|stop|all> [--reset] [--skip-ci]   # all excludes reset unless opted in; push includes the plugin repos; VPS start+reset = one deploy-reset run; a VPS deploy waits for green CI (--skip-ci: emergencies)
 node scripts/plugins.mjs build # build all plugins (plugins/*/api -> dist/api)
 node scripts/plugins.mjs test  # run all plugin test suites
+node scripts/plugins.mjs new <id>  # a new plugin in plugins/<id> from scripts/plugin-template (docs/PLUGINS.md "A new plugin")
 ```
 
 `npm run site:deploy -- [site|sitepp|all] [--remove]` (`scripts/site-deploy.mjs`) dispatches the `site` workflow for apensum.ch (prod) and/or the wwwpp.apensum.ch preview (preprod) and waits for it; it deploys what is pushed.\
@@ -91,6 +92,8 @@ That looks like success but does nothing.
 - Errors are returned, not thrown: `{ ok: false, error: 'kebab-code' }` (e.g. `forbidden`, `period-locked`, `unknown-user`); success is `{ ok: true, ... }`.\
   Read endpoints return empty shapes on denial.\
   What a handler throws anyway is answered `{ ok: false, error: 'server-error', ref }` (`server-error.filter.ts`), the same reference in the log with method, path and stack (never body or query).
+- Work the API does on its own every so often is a job on `JobsService` (`jobs.register` in `onModuleInit`, one instance at a time, shown to operators), never a `setInterval` of its own (docs/dev/FEATURES.md "Background jobs").\
+  A table whose history people should read registers a `HistorySource` (fields shown, `access`; a plugin's `historySources`) and the page shows it with `RecordHistoryButton` (docs/dev/FEATURES.md "Record history").
 - Degrade gracefully: no `DATABASE_URL` means offline/empty responses; mail (`mailer.ts`, nodemailer) is best-effort and never fails a request (failures are logged; the startup `verifySmtp` and each send set `smtp` in the public `GET health`); the assistant returns `{ ok: false, error: 'assistant-not-configured' }` without Azure OpenAI (key, budget and prices).
 
 ## Web conventions (`apps/web/src`)
