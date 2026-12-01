@@ -108,6 +108,7 @@ Moved from CLAUDE.md as it was; CLAUDE.md keeps the rules that apply everywhere 
   The colorful look (`branding.colorful`, off by default) colors each navigation entry (`colorful.ts` `navColor`: fixed per section, a hash for others) and gives buttons an icon by what their text means: the key of the text (`common.save`, `roster.publish`, ...) names the action (`buttonActionOfKey`; a text several keys share goes by most of them), `Button.tsx` adds it; a button with its own icon keeps it.\
   Besides save, delete, add and the like there are lock and unlock (padlocks), ai (sparkles: generate, sectionAi), access (people) and settings for setUp; choose means upload, review means view, shorten means edit.\
   App.tsx loads it per org into `BrandingContext`; `createAppTheme(mode, branding)` applies it.\
+  The logo stands in the organization's tag in the app bar (square corners like the instance's, as high as the assistant's pill; a building without one), on a white tile; the app bar's left keeps Apensum's mark.\
   Seeded logos are `infra/postgres/seeds/branding/*.svg`, base64-inlined in `seed.sql`.
 - Information (user menu, `AboutDialog.tsx`, `GET about`): four tabs.\
   General: release, commit and build date of the web app and the API.\

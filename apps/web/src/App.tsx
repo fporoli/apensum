@@ -859,16 +859,8 @@ export default function App() {
               onClick={() => navigate('home')}
               sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexGrow: 1, cursor: 'pointer' }}
             >
-              {branding.logo ? (
-                <Box
-                  component="img"
-                  src={branding.logo}
-                  alt={session.memberships.find((m) => m.organizationId === orgId)?.name ?? ''}
-                  sx={{ height: 36, maxWidth: 140, objectFit: 'contain', display: 'block', borderRadius: '6px' }}
-                />
-              ) : (
-                <ApensumMark size={28} variant="onColor" sx={{ display: { xs: 'none', sm: 'block' } }} />
-              )}
+              {/* Apensum on the left; the organization's logo is in its pill on the right. */}
+              <ApensumMark size={28} variant="onColor" sx={{ display: { xs: 'none', sm: 'block' } }} />
               <Typography variant="h6" sx={{ fontWeight: 700 }}>{t('appbar.title')}</Typography>
               <VaultIndicator />
               <InstanceInfo />
@@ -895,7 +887,8 @@ export default function App() {
               />
             )}
 
-            {/* The organization as a pill like the assistant's: its full name (cut with … only when long), a menu with several. */}
+            {/* The organization as a tag like the instance's (DEVELOPMENT: square corners, the same border and tint), as high
+                as the assistant's pill: its logo (else a building) and full name (… only when long), a menu with several. */}
             {session.memberships.length > 1 ? (
               <Select
                 size="small"
@@ -904,7 +897,7 @@ export default function App() {
                 inputProps={{ 'aria-label': t('app.orgSwitcher') }}
                 renderValue={(id) => (
                   <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}>
-                    <BusinessIcon fontSize="small" />
+                    <OrgMark logo={branding.logo} />
                     <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {session.memberships.find((m) => m.organizationId === id)?.name ?? ''}
                     </Box>
@@ -913,15 +906,16 @@ export default function App() {
                 sx={{
                   color: 'inherit',
                   fontWeight: 600,
-                  borderRadius: 999,
-                  bgcolor: 'rgba(255,255,255,0.1)',
+                  height: 36,
+                  borderRadius: 1,
+                  bgcolor: 'rgba(255,255,255,0.16)',
                   maxWidth: { xs: 160, sm: 260, md: 320 },
-                  '& .MuiSelect-select': { py: 0.75, pl: 1.5, display: 'flex', alignItems: 'center' },
-                  '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.6)' },
+                  '& .MuiSelect-select': { py: 0, pl: 0.75, display: 'flex', alignItems: 'center' },
+                  '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.45)' },
                   '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'common.white' },
                   '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: 'common.white', borderWidth: 1 },
                   '& .MuiSelect-icon': { color: 'inherit' },
-                  '&:hover': { bgcolor: 'rgba(255,255,255,0.2)' },
+                  '&:hover': { bgcolor: 'rgba(255,255,255,0.24)' },
                 }}
               >
                 {session.memberships.map((m) => (
@@ -932,11 +926,12 @@ export default function App() {
               session.memberships[0] && (
                 <Box
                   sx={{
-                    display: { xs: 'none', sm: 'flex' }, alignItems: 'center', gap: 0.75, minWidth: 0, maxWidth: 320,
-                    px: 1.5, py: 0.5, borderRadius: 999, border: '1px solid rgba(255,255,255,0.35)', fontWeight: 600,
+                    display: { xs: 'none', sm: 'flex' }, alignItems: 'center', gap: 0.75, minWidth: 0, maxWidth: 320, height: 36,
+                    pl: 0.75, pr: 1.5, boxSizing: 'border-box', borderRadius: 1, border: '1px solid rgba(255,255,255,0.45)',
+                    bgcolor: 'rgba(255,255,255,0.16)', fontWeight: 600,
                   }}
                 >
-                  <BusinessIcon fontSize="small" />
+                  <OrgMark logo={branding.logo} />
                   <Typography variant="body2" sx={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {session.memberships[0].name}
                   </Typography>
@@ -1084,5 +1079,18 @@ export default function App() {
         )}
       </Box>
     </DesignModeProvider>
+  );
+}
+
+/**
+ * The organization's mark in its tag in the app bar: its logo (Organization settings -> Look and feel) on a white tile,
+ * so a dark or transparent logo stays readable on the bar's color; else a building.
+ */
+function OrgMark({ logo }: { logo?: string | null }) {
+  if (!logo) return <Box component="span" sx={{ display: 'flex', pl: 0.5 }}><BusinessIcon fontSize="small" /></Box>;
+  return (
+    <Box component="span" sx={{ display: 'flex', alignItems: 'center', height: 26, px: 0.5, borderRadius: 0.5, bgcolor: 'common.white', flexShrink: 0 }}>
+      <Box component="img" src={logo} alt="" sx={{ height: 20, maxWidth: 64, objectFit: 'contain', display: 'block' }} />
+    </Box>
   );
 }
