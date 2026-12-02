@@ -4,12 +4,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import type { ChatCompletionMessageParam, ChatCompletionTool } from 'openai/resources/chat/completions';
 import { pathToFileURL } from 'node:url';
-import { OPERATOR_ORG_ID } from '@worktime3/shared/operator';
+import { OPERATOR_ORG_ID } from '@apensum/shared/operator';
 import {
   AiBudgetService, Public, SupportService, allowedOrigins, azureOpenAiAvailable, azureOpenAiClient, azureOpenAiConfig, azurePrices, chatChf,
   cleanSupportText, cleanSupportToken, clientIp, estimateChatChf, isValidEmail, pushToOperator, retryStaleConnection, sendMail, supportLink,
   type MailOptions, type OperatorPush,
-} from '@worktime3/api/plugin';
+} from '@apensum/api/plugin';
 import { CHAT_DOCS, DocIndex, chunkMarkdown, docsPayload } from './site-chat-docs';
 import { chatLang, chatSystemPrompt, cleanHistory, cleanPhone, handoverMail, siteKnowledge, type ChatLang, type ChatMessage } from './site-chat';
 
