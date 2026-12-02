@@ -1,7 +1,7 @@
 # Vault: end-to-end encryption in the core
 
 The vault encrypts a module's records in the browser, so the server stores only ciphertext, public keys and wrapped keys.\
-It came from the cases plugin (docs/CASES_ENCRYPTION.md describes what Cases seals) and serves any module that declares encrypted objects.\
+It came from the cases plugin (its `docs/ENCRYPTION.md` describes what Cases seals) and serves any module that declares encrypted objects.\
 The server never holds a passphrase, a private key or an object key.
 
 ## Keys

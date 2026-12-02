@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Modular Swiss Business Framework & Enterprise Suite: NestJS API (`apps/api`), React 18 + MUI + Vite web (`apps/web`), static marketing site (`apps/site`), extensible plugins (`plugins/<id>`, e.g. `cases`, `expenses`), Postgres, optional single sign-on through Dex or Keycloak (`SSO_PROVIDER`, none by default), Caddy edge proxy. npm workspaces, Node >= 24.\
-`README.md` covers architecture and development, `docs/OPERATIONS.md` operations and deploys, `docs/dev/` each area (see below); `docs/PLUGINS.md` covers plugin authoring; `docs/BUILD_PROMPT.md` holds the product spec and architectural rules; `docs/DATABASE_SCHEMA.md` describes the tables; `docs/CASES_ENCRYPTION.md` details the zero-knowledge dossier envelope encryption; `docs/VAULT.md` the core's vault it uses.
+`README.md` covers architecture and development, `docs/OPERATIONS.md` operations and deploys, `docs/dev/` each area (see below); `docs/PLUGINS.md` covers plugin authoring; `docs/BUILD_PROMPT.md` holds the product spec and architectural rules; `docs/DATABASE_SCHEMA.md` describes the tables; `plugins/cases/docs/ENCRYPTION.md` (the cases repository) details the zero-knowledge dossier envelope encryption; `docs/VAULT.md` the core's vault it uses.
 
 ## Commands
 
@@ -152,7 +152,7 @@ The areas are described in `docs/dev/` (below); these rules hold in all of them.
   Sensitive values in rows (reviews, reports) are sealed with the organization's key (`sealValue`/`readValue`, docs/dev/ACCESS.md "Sealed fields") and opened only after the access check.\
   There is no ZIP export or restore of an organization: don't add one.
 - AI is Azure OpenAI in Switzerland only, every call through `AiBudgetService`; assistant tools call the controllers, so they check what the caller may do (`docs/dev/AI.md`).\
-  Cases data is end-to-end encrypted: never read, log or index an encrypted row's fields on the server, never store a passphrase or key (`docs/dev/CASES.md`, `docs/CASES_ENCRYPTION.md`).\
+  Cases data is end-to-end encrypted: never read, log or index an encrypted row's fields on the server, never store a passphrase or key (`plugins/cases/docs/DEV.md`, `plugins/cases/docs/ENCRYPTION.md`).\
   End-to-end encryption is the core's vault (`docs/VAULT.md`): a module declares its objects (`vaultObjects`) and uses the vault's keyring and `VaultService`, never its own key crypto or the key tables.
 - Holidays are counted per person (their location's), never from the organization's region alone (`docs/dev/TIME.md`).
 - Business time comes from the clock (`clock.ts`): `clock.now()`, and `sqlNow()` / `sqlToday()` in SQL (Zurich's date), never `new Date()`, `now()` or `CURRENT_DATE`, and an insert writes its times itself instead of a column's `DEFAULT now()`.\
@@ -176,7 +176,7 @@ The areas are described in `docs/dev/` (below); these rules hold in all of them.
 | `docs/dev/FEATURES.md` | Field configuration, modules, customizable Home widgets, Termine (events), customers, e-signature, news, documents, directory, avatars, mail forwarding, personnel file, reports, record history, background jobs, setup checklist, branding |
 | `docs/dev/MODULES.md` | The plugin system, scaffolding (`scripts/plugins.mjs new`), and each plugin: billing, hr, hrplus, roster, whistle, notes, expenses |
 | `docs/dev/AI.md` | Azure OpenAI, the budget, the assistant and its tools |
-| `docs/dev/CASES.md` | The cases plugin and its encryption |
+| `plugins/cases/docs/DEV.md` | The cases plugin and its encryption (in the cases repository, with `docs/ENCRYPTION.md`) |
 | `docs/dev/DEMO_DATA.md` | The seed's organizations, people and generated history |
 | `docs/dev/ENVIRONMENTS.md` | Compose files, VPS instances, the demo's reset, Keycloak |
 | `docs/dev/WEBSITE.md` | apensum.ch: pages, showcases (`story`, `fixed`), clubs, chatbot, contact form, newsletter |
