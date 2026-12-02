@@ -1491,7 +1491,7 @@ plugins/demo/package.json
   }
 }`],
   ['api', 'sync', `// plugins/demo/api/index.ts
-import { defineApiPlugin } from '@worktime3/api/plugin';
+import { defineApiPlugin } from '@apensum/api/plugin';
 import { DemoController } from './demo.controller';
 
 export default defineApiPlugin({
@@ -1499,7 +1499,7 @@ export default defineApiPlugin({
   controllers: [DemoController],
 });`],
   ['web', 'phone', `// plugins/demo/web/index.tsx
-import { defineWebPlugin, FolderSharedIcon } from '@worktime3/web/plugin';
+import { defineWebPlugin, FolderSharedIcon } from '@apensum/web/plugin';
 
 export default defineWebPlugin({
   id: 'demo',
@@ -1516,7 +1516,7 @@ plugins/demo/changelog/001-demo-schema.sql
 npm run dev:migrate      # the core's changelog, then every plugin's
 npm run dev:introspect   # writes plugins/demo/api/db/schema.ts`],
   ['run', 'check', `git clone <your repository> plugins/demo
-npm run build --workspace=@worktime3/api
+npm run build --workspace=@apensum/api
 npm run dev:api          # log: "Loaded plugins: ..., demo"
 npm run dev:web
 npm test                 # the core's tests, then the plugin's`],
