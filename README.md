@@ -19,3 +19,9 @@ It lives in this repository (`.gitignore` keeps `plugins/sitechat`), not in a re
 The website's texts (`apps/site/src/i18n/<lang>.mjs`) and the docs are read from the checkout the API runs in: the folder above the plugin that holds `apps/api` (the image's `/app`), or `SITE_CHAT_ROOT`.\
 `SITE_CHAT_TEXTS` names another folder for the texts, relative to that root.\
 Without the texts the chatbot is off (logged as a warning); without the docs it answers from the website only.
+
+## Talking to a person
+
+"Talk to a person" (`public/chat/handover`) keeps the visitor's name, address and phone and the chatbot conversation as a support conversation of the core (`support.service.ts`, changeset 138 `support_conversations` / `support_messages`, `channel` `website`), the same the assistant's speech bubble opens (the core's `docs/dev/AI.md`).\
+The operators get the bell (in the Admin organization), a mail to `CONTACT_EMAIL` with the link and the ntfy push (`operator-push.ts`: that someone wrote and the link, never what).\
+The website's chat asks `public/chat/support` with its token every 20 s while the tab is visible (a static site has no socket) and shows the operators' answers; the visitor writes on in the same conversation (`public/chat/support/message`, 20 messages an hour), which opens a closed one again.
