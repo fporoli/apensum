@@ -48,11 +48,11 @@ UptimeRobot (set up 2026-11-26, on the operator address, alerts by mail and push
 apensum.ch (`apps/site`, 4 languages, showcases, clubs, support articles) is described in `docs/dev/WEBSITE.md`, its deploy (`npm run site:deploy`, preview `wwwpp.apensum.ch`) in the core's `docs/OPERATIONS.md` "Website".\
 Its chatbot is the plugin `plugins/sitechat` (in this repository): questions answered from the website's texts and the docs, and "Talk to a person", which hands the conversation to the operators as a support conversation (`plugins/sitechat/README.md`).
 
-## The paths Apensum owns
+## Merging the core
 
-A merge of afundum keeps Apensum's version of these (the core's `docs/dev/PRODUCT.md` lists the product files every product has):
+`node scripts/merge-core.mjs [<ref>]` merges afundum (remote `afundum`, `https://github.com/fporoli/afundum`; default `afundum/main` after `git fetch afundum`) and leaves the merge uncommitted.\
+It keeps Apensum's version of the paths Apensum owns (`OWNED` in the script: the product files the core's `docs/dev/PRODUCT.md` lists, the website, `plugins/sitechat`, `docs/apensum`, the Whale test simulation `test/simulation/life.cjs` until it asks the plugins), keeps Apensum's ports where the core's local environment files conflict, takes the core's docs and `CLAUDE.md` (adding `@docs/apensum/CLAUDE.md` at its end) and makes `package-lock.json` again.\
+What is left in conflict it lists; then build, test (`npm test`, `node scripts/plugins.mjs test`) and commit.\
+Core changes are made in afundum and merged in, never here: a change to a core file here comes back as a conflict.
 
-- the product files: `packages/shared/src/product.ts`, `apps/web/src/ProductMark.tsx`, the icons and manifest, `README.md`, the env examples and `.vscode/launch.json`;
-- the website: `apps/site/`, `.github/workflows/site.yml`, `infra/site/`, `scripts/site-deploy.mjs`, `docs/dev/WEBSITE.md`;
-- `plugins/sitechat/` and `docs/apensum/`;
-- `CLAUDE.md`: the core's, with `@docs/apensum/CLAUDE.md` added at its end.
+The first merge (2026-12-02) had no common history: afundum was copied from Apensum's `4d55946`, given as `--base`.
