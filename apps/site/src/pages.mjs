@@ -257,10 +257,10 @@ export function home(ctx) {
       <p class="lead">${t('hero.lead')}</p>
       <div class="actions">
         <a class="btn btn-primary" href="${ctx.demo}">${t('cta.demo')}${icon('arrow')}</a>
-        <a class="btn btn-accent" href="${link('story')}" title="${t('showcases.story.hint')}">${icon('sparkle')}${t('nav.showcase')}</a>
-        <a class="btn btn-ghost" href="${link('features')}">${t('hero.secondary')}</a>
+        <a class="btn btn-accent" href="${link('showcases')}" title="${t('showcases.hero.hint')}">${icon('sparkle')}${t('nav.showcases')}</a>
       </div>
-      <p class="hero-showcase"><b>${t('nav.showcase')}:</b> ${t('showcases.story.hint')}</p>
+      <p class="hero-showcase"><b>${t('nav.showcases')}:</b> ${t('showcases.hero.hint')}</p>
+      <p class="hero-more"><a class="link-arrow" href="${link('features')}">${t('hero.secondary')}${icon('arrow')}</a></p>
       <p class="note">${icon('globe')}${t('hero.note')}</p>
     </div>
     ${heroShowcase(ctx)}
@@ -808,24 +808,30 @@ export function pricing(ctx) {
 <section class="section tight">
   <div class="wrap grid grid-3 plans">
     <article class="card plan plan-main">
-      <h2 class="h3">${t('pricing.app.name')}</h2>
-      <p class="muted">${t('pricing.app.text')}</p>
-      <p class="price"><strong>CHF&nbsp;0</strong><span>${t('pricing.app.period')}</span></p>
-      <ul class="price-tiers">${t.list('pricing.app.tiers').map((x) => `<li>${x}</li>`).join('')}</ul>
+      <div class="plan-head">
+        <h2 class="h3">${t('pricing.app.name')}</h2>
+        <p class="muted">${t('pricing.app.text')}</p>
+        <p class="price"><strong>CHF&nbsp;0</strong><span>${t('pricing.app.period')}</span></p>
+        <ul class="price-tiers">${t.list('pricing.app.tiers').map((x) => `<li>${x}</li>`).join('')}</ul>
+      </div>
       ${checklist(t.list('pricing.app.items'))}
       <a class="btn btn-primary" href="${ctx.demo}">${t('cta.demo')}${icon('arrow')}</a>
     </article>
     <article class="card plan">
-      <h2 class="h3">${t('pricing.self.name')}</h2>
-      <p class="muted">${t('pricing.self.text')}</p>
-      <p class="price"><strong>CHF&nbsp;0</strong><span>${t('pricing.self.period')}</span></p>
+      <div class="plan-head">
+        <h2 class="h3">${t('pricing.self.name')}</h2>
+        <p class="muted">${t('pricing.self.text')}</p>
+        <p class="price"><strong>CHF&nbsp;0</strong><span>${t('pricing.self.period')}</span></p>
+      </div>
       ${checklist(t.list('pricing.self.items'))}
       <a class="btn btn-ghost" href="${ctx.link('opensource')}">${icon('code')}${t('pricing.self.cta')}</a>
     </article>
     <article class="card plan">
-      <h2 class="h3">${t('pricing.custom.name')}</h2>
-      <p class="muted">${t('pricing.custom.text')}</p>
-      <p class="price"><button type="button" class="rate-button" popovertarget="rate">${icon('tag')}${t('pricing.custom.show')}</button></p>
+      <div class="plan-head">
+        <h2 class="h3">${t('pricing.custom.name')}</h2>
+        <p class="muted">${t('pricing.custom.text')}</p>
+        <p class="price"><button type="button" class="rate-button" popovertarget="rate">${icon('tag')}${t('pricing.custom.show')}</button></p>
+      </div>
       <div id="rate" popover class="rate-popover" role="dialog" aria-labelledby="rate-title">
         <h3 id="rate-title">${t('pricing.custom.rateTitle')}</h3>
         <p class="price"><span>${t('pricing.custom.rateFrom')}</span><strong>CHF&nbsp;120.–</strong><span>${t('pricing.custom.period')}</span></p>
@@ -1329,7 +1335,8 @@ function licensedModule(ctx, id) {
       <a class="btn btn-ghost" href="${ctx.contactLink('demo')}">${icon('mail')}${t('cta.contact')}</a>
     </div>
     ${id === 'billing' ? `<p style="margin-top: 16px;"><a class="link-arrow" href="${ctx.link('story')}">${t('billing.storyLink')}${icon('arrow')}</a></p>
-    <p><a class="link-arrow" href="${ctx.link('fixed')}">${t('billing.fixedLink')}${icon('arrow')}</a></p>` : ''}
+    <p><a class="link-arrow" href="${ctx.link('fixed')}">${t('billing.fixedLink')}${icon('arrow')}</a></p>
+    <p><a class="link-arrow" href="${ctx.link('monthly')}">${t('billing.monthlyLink')}${icon('arrow')}</a></p>` : ''}
   </div>
 </section>
 
@@ -1740,6 +1747,7 @@ export function showcases(ctx) {
   <div class="wrap">
     ${card('story', 'draft', 'story')}
     ${card('fixed', 'final-what', 'fixed')}
+    ${card('monthly', 'drafts', 'monthly')}
     <p class="story-note">${t('showcases.more')}</p>
   </div>
 </section>
@@ -1756,6 +1764,8 @@ ${ctaBand(ctx)}`;
  * story-report-<lang>.pdf / story-interview-<lang>.m4a).
  * The fixed-price page (`fixed`): a customer project at a Pauschale with an Akonto invoice, its video
  * media/demo-fixed-<lang>.mp4 and its screens media/story-fixed-<shot>-<lang>.jpg (both videos/fixed.mjs).
+ * The month-end page (`monthly`): three customer projects billed at once under "Zu verrechnen", its video
+ * media/demo-monthly-<lang>.mp4 and its screens media/story-monthly-<shot>-<lang>.jpg (both videos/monthly.mjs).
  */
 const STORY_ROLES = ['owner', 'marta', 'marco', 'ueli', 'adam', 'fido', 'client', 'customer'];
 const SHOWCASE_STORIES = {
@@ -1786,6 +1796,17 @@ const SHOWCASE_STORIES = {
     /** The second chapter starts with this step: the work, on to the final invoice. */
     chapter2: 5,
     video: 'demo-fixed',
+  },
+  monthly: {
+    shots: 'story-monthly',
+    steps: [
+      ['ueli', ['time']], ['ueli', ['submit']], ['marco', ['approve']], ['fido', ['to-bill']], ['fido', ['drafts']], ['fido', ['check']],
+      ['fido', ['issued']], ['fido', ['sent', 'invoices']], ['customer', ['invoice-mail', 'invoice-pdf-p1', 'invoice-pdf-p2']],
+    ],
+    points: [4],
+    /** The second chapter starts with this step: month end. */
+    chapter2: 4,
+    video: 'demo-monthly',
   },
 };
 
@@ -1848,7 +1869,7 @@ function showcasePage(ctx, key) {
   const video = spec.video ? storyVideo(ctx, spec.video, t(`${key}.video.label`)) : '';
 
   const body = `
-<section class="page-head">
+<section class="page-head showcase-head">
   <div class="wrap">
     <p class="eyebrow"><a href="${ctx.link('showcases')}">${t('nav.showcases')}</a> › ${t(`showcases.${key}.eyebrow`)}</p>
     <h1>${t(`${key}.hero.title`)}</h1>
@@ -1867,7 +1888,7 @@ function showcasePage(ctx, key) {
       <h2>${t('story.try.title')}</h2>
       <p>${t('story.try.text')}</p>
       <div class="actions"><a class="btn btn-primary" href="${ctx.demo}">${t('cta.demo')}${icon('arrow')}</a>
-      <a class="btn btn-ghost" href="${ctx.link(key === 'fixed' ? 'billing' : 'cases')}">${t(key === 'fixed' ? 'nav.billing' : 'nav.cases')}${icon('arrow')}</a></div>
+      <a class="btn btn-ghost" href="${ctx.link(key === 'story' ? 'cases' : 'billing')}">${t(key === 'story' ? 'nav.cases' : 'nav.billing')}${icon('arrow')}</a></div>
     </div>
   </div>
 </section>
@@ -1877,6 +1898,7 @@ ${ctaBand(ctx)}`;
 
 export const story = (ctx) => showcasePage(ctx, 'story');
 export const fixed = (ctx) => showcasePage(ctx, 'fixed');
+export const monthly = (ctx) => showcasePage(ctx, 'monthly');
 
 /** The source material beside its step: the school report to open, the interview to play. */
 function storyMaterial(ctx, kind) {
@@ -1890,4 +1912,4 @@ function storyMaterial(ctx, kind) {
     : `<div class="story-material"><p>${icon('chat')}${label}</p><audio controls preload="none" src="${assets.media[name]}"></audio></div>`;
 }
 
-export const RENDER = { home, showcases, features, platform, opensource, cases, story, fixed, expenses, roster, clubs, hr, hrplus, billing, whistle, plugins, brochures: brochuresPage, support, pricing, security, law, about, references, contact, news, impressum, privacy };
+export const RENDER = { home, showcases, features, platform, opensource, cases, story, fixed, monthly, expenses, roster, clubs, hr, hrplus, billing, whistle, plugins, brochures: brochuresPage, support, pricing, security, law, about, references, contact, news, impressum, privacy };

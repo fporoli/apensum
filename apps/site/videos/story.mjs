@@ -620,7 +620,7 @@ try {
   for (const lang of langs) {
     if (!DATA[lang]) throw new Error(`unknown language ${lang}`);
     if (exportOnly) { exportMedia(lang); continue; }
-    if (!noReset) resetLocal();
+    if (!noReset) await resetLocal();
     await run(browser, lang);
     exportMedia(lang);
   }

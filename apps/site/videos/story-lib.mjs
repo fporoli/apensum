@@ -1,11 +1,13 @@
-// What the Praxisbeispiele's scripts share (story.mjs, fixed.mjs): the local stack's addresses, the app's texts from
-// its own dictionaries (so the same script clicks the same labels in every language), the API, a browser page signed
-// in as a demo user in a given language, the client's mail from Mailpit and a PDF's pages as pictures.
+// What the Praxisbeispiele's scripts share (story.mjs, fixed.mjs, monthly.mjs): the local stack's addresses, the app's
+// texts from its own dictionaries (so the same script clicks the same labels in every language), the API, a browser
+// page signed in as a demo user in a given language, the client's mail from Mailpit, a PDF's pages as pictures, and
+// the recorded videos' stage (one video across several people's pages, stills, title cards, the customer's mail).
 import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
-import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { overlay, Scene, W, H } from './demo.mjs';
 
 export const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 export const WEB = process.env.STORY_WEB || 'http://localhost:3002';
@@ -60,11 +62,22 @@ export function storyMonth() {
   return d.toISOString().slice(0, 7);
 }
 
-/** Drops and recreates local's database (migrate + seed): every run starts on the demo data as it is. */
-export function resetLocal() {
+/**
+ * Drops and recreates local's database (migrate + seed): every run starts on the demo data as it is. A background job
+ * of the running API can fail on a table dropped under it and stop the container: it is started again, and the run
+ * waits for the API.
+ */
+export async function resetLocal() {
   console.log('story: local:resetdb');
   const r = spawnSync('npm', ['run', '-s', 'local:resetdb'], { cwd: REPO, stdio: 'inherit' });
   if (r.status !== 0) throw new Error('local:resetdb failed');
+  const healthy = async () => (await fetch(`${API}/health`).catch(() => null))?.ok === true;
+  for (let i = 0; i < 60; i++) {
+    if (await healthy()) return;
+    if (i === 5) spawnSync('node', ['scripts/with-env.mjs', 'local', 'docker', 'compose', '-f', 'compose/docker-compose.local.yml', 'start', 'api'], { cwd: REPO, stdio: 'inherit' });
+    await sleep(2000);
+  }
+  throw new Error('the local API does not answer after the reset');
 }
 
 /**
@@ -174,4 +187,146 @@ window.done = doc.numPages;
   server.close();
   console.log(`  pdf ${prefix}: ${n} pages`);
   return n;
+}
+
+// ---------------------------------------------------------------------------------------------
+/**
+ * One video from several pages (one per person): each page's screencast frames on one timeline, without the time
+ * the recording was paused (sign-ins, repeated entries, stills).
+ */
+export class Recorder {
+  constructor() {
+    this.frames = [];
+    this.shift = 0;
+    this.pausedAt = Date.now() / 1000; // real time: the recording's own timeline
+  }
+  async attach(page) {
+    const cdp = await page.context().newCDPSession(page);
+    cdp.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
+      cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
+      if (this.pausedAt == null) this.frames.push({ data, t: metadata.timestamp - this.shift });
+    });
+    await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: W, maxHeight: H, everyNthFrame: 1 });
+    return cdp;
+  }
+  pause() {
+    if (this.pausedAt == null) this.pausedAt = Date.now() / 1000; // real time: the recording's own timeline
+  }
+  resume() {
+    if (this.pausedAt != null) this.shift += Date.now() / 1000 - this.pausedAt; // real time: the recording's own timeline
+    this.pausedAt = null;
+  }
+  get end() {
+    return this.frames.length ? this.frames[this.frames.length - 1].t + 1.5 : 0;
+  }
+}
+
+/**
+ * A recorded showcase's stage in one language: `key` is its texts' prefix on the website (`fixed`, `monthly`), whose
+ * step titles are the captions; `S` reads a website text, `out` is the folder of the stills.
+ * - `as(user, step, fn, { hash, prepare })`: runs `fn(scene, page, token)` as `user` on a recorded page, the sign-in cut,
+ *   the first caption naming the person and the step (`step` null: no caption).
+ * - `shot(page, name, { locator, fullPage, wait })`: a still as the person sees it (no cursor, no caption), cut from the video.
+ * - `quietly(fn)`: runs `fn` with the recording paused.
+ * - `card(scene, title, text, hold)`: a title card over the current page.
+ * - `typeDate(scene, field, date)`: a date into a date field (filled: typed keys get lost in MUI's date field while
+ *   Chrome's screencast runs).
+ * - `showMail(step, prefix, to)`: the newest mail to `to` and its PDF on a recorded page of their own, as the customer
+ *   sees them; stills `<prefix>-mail` and `<prefix>-pdf-p<n>`.
+ */
+export function stage({ browser, lang, out, S, key }) {
+  const rec = new Recorder();
+  const role = (user) => S(`story.role.${user === 'super' ? 'owner' : user}`);
+  const as = async (user, step, fn, { hash, prepare } = {}) => {
+    const { context, page, token } = await open(browser, user, lang, { scale: 2, init: overlay });
+    try {
+      if (hash) await go(page, hash);
+      if (prepare) await prepare(page);
+      await rec.attach(page);
+      const scene = new Scene(page);
+      await sleep(300);
+      rec.resume();
+      if (step) await scene.caption(`${role(user)}: ${S(`${key}.s${step}.title`)}`, 1800);
+      return await fn(scene, page, token);
+    } catch (e) {
+      await page.screenshot({ path: join(out, `error-${user}-${step}-${lang}.png`) }).catch(() => {});
+      throw e;
+    } finally {
+      rec.pause();
+      await context.close();
+    }
+  };
+  const shot = async (page, name, opts = {}) => {
+    rec.pause();
+    await page.evaluate(() => { const d = document.getElementById('__demo'); if (d) d.style.visibility = 'hidden'; });
+    await page.mouse.move(5, 5);
+    await sleep(opts.wait ?? 500);
+    await (opts.locator ?? page).screenshot({ path: join(out, `${name}-${lang}.png`), ...(opts.fullPage ? { fullPage: true } : {}) });
+    await page.evaluate(() => { const d = document.getElementById('__demo'); if (d) d.style.visibility = ''; });
+    console.log(`  shot ${name}`);
+    rec.resume();
+  };
+  const quietly = async (fn) => { rec.pause(); try { return await fn(); } finally { rec.resume(); } };
+  const card = async (scene, h, p, hold = 2800) => { await scene.caption(''); await scene.title(h, p, hold); };
+  const typeDate = async (scene, field, date) => {
+    await scene.click(field, 300, 0.1);
+    await field.fill(date);
+    await sleep(500);
+    if ((await field.inputValue()) !== date) throw new Error(`date field shows ${await field.inputValue()}, not ${date}`);
+  };
+  const showMail = async (step, prefix, to) => {
+    const full = await latestMail(to);
+    const pdfs = (full.Attachments ?? []).filter((x) => /pdf/i.test(x.ContentType));
+    if (!pdfs.length) throw new Error('the mail has no PDF');
+    const file = join(out, `${prefix}-${lang}.pdf`);
+    writeFileSync(file, await mailPart(full, pdfs[0]));
+    const tmp = await browser.newPage({ viewport: { width: 900, height: 600 }, deviceScaleFactor: 2 });
+    await tmp.setContent(mailHtml(full, lang));
+    await tmp.locator('#mail').screenshot({ path: join(out, `${prefix}-mail-${lang}.png`) });
+    const pages = await pdfPages(tmp, file, `${prefix}-pdf`, lang, out);
+    await tmp.close();
+    // In the video: the mail, then the invoice's first page scrolled from top to bottom (and the second, if any).
+    const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+    await context.addInitScript(overlay);
+    const page = await context.newPage();
+    try {
+      const img = (n) => `data:image/png;base64,${readFileSync(join(out, `${prefix}-pdf-p${n}-${lang}.png`)).toString('base64')}`;
+      const imgs = Array.from({ length: Math.min(pages, 2) }, (_, i) => `<img src="${img(i + 1)}" style="display:block;width:820px;margin:24px auto;box-shadow:0 8px 30px rgba(0,0,0,.25)">`).join('');
+      const caption = `${S('story.role.customer')}: ${S(`${key}.s${step}.title`)}`;
+      // The mail, centred.
+      await page.setContent(mailHtml(full, lang).replace('max-width:820px', 'max-width:820px;margin:80px auto 0'));
+      await page.evaluate(overlay);
+      await rec.attach(page);
+      await sleep(300);
+      rec.resume();
+      await page.evaluate((c) => window.__demo.caption(c), caption);
+      await sleep(4000);
+      // The invoice, scrolled from top to bottom.
+      rec.pause();
+      await page.setContent(`<html><body style="margin:0;background:#525659">${imgs}</body></html>`);
+      await page.evaluate(overlay);
+      await page.evaluate((c) => window.__demo.caption(c), caption);
+      await sleep(600);
+      rec.resume();
+      await sleep(2000);
+      const height = await page.evaluate(() => document.body.scrollHeight - innerHeight);
+      for (let y = 0; y < height; y += 6) { await page.evaluate((v) => window.scrollTo(0, v), y); await sleep(16); }
+      await sleep(2000);
+    } finally {
+      rec.pause();
+      await context.close();
+    }
+  };
+  return { rec, as, shot, quietly, card, typeDate, showMail };
+}
+
+/** A showcase's pictures of a language as the website shows them: media/<prefix>-<shot>-<lang>.jpg, at most 1800 px wide. */
+export function exportStills(out, media, prefix, lang) {
+  const files = readdirSync(out).filter((f) => f.endsWith(`-${lang}.png`) && !/^(receipt|debug|error)/.test(f));
+  for (const f of files) {
+    const target = join(media, `${prefix}-${f.replace(/\.png$/, '.jpg')}`);
+    const r = spawnSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '75', '-Z', '1800', join(out, f), '--out', target], { encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(`sips ${f}: ${r.stderr}`);
+  }
+  console.log(`${prefix} ${lang}: ${files.length} pictures in ${media}`);
 }

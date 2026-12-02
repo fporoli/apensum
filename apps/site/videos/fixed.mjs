@@ -13,13 +13,12 @@
 // Before each language it resets local's database (local:resetdb: migrate + seed); it uses no AI. The texts it
 // clicks come from the app's dictionaries, so the same script runs in every language. Sign-ins and repeated entries
 // are cut from the video; the stills are taken without cursor and caption.
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { mkdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { overlay, Scene, encode, W, H } from './demo.mjs';
-import { ORG, LANGS, sleep, esc, appTexts, siteTexts, api, session, storyMonth, resetLocal, open, go, latestMail, mailPart, mailHtml, pdfPages } from './story-lib.mjs';
+import { encode } from './demo.mjs';
+import { ORG, LANGS, sleep, esc, appTexts, siteTexts, api, session, storyMonth, resetLocal, stage, exportStills } from './story-lib.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const MEDIA = join(ROOT, '..', 'media');
@@ -72,37 +71,6 @@ const AKONTO = '50';
 const RATE = '160';
 
 // ---------------------------------------------------------------------------------------------
-/**
- * One video from several pages (one per person): each page's screencast frames on one timeline, without the time
- * the recording was paused (sign-ins, repeated entries, stills).
- */
-class Recorder {
-  constructor() {
-    this.frames = [];
-    this.shift = 0;
-    this.pausedAt = Date.now() / 1000; // real time: the recording's own timeline
-  }
-  async attach(page) {
-    const cdp = await page.context().newCDPSession(page);
-    cdp.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
-      cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
-      if (this.pausedAt == null) this.frames.push({ data, t: metadata.timestamp - this.shift });
-    });
-    await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: W, maxHeight: H, everyNthFrame: 1 });
-    return cdp;
-  }
-  pause() {
-    if (this.pausedAt == null) this.pausedAt = Date.now() / 1000; // real time: the recording's own timeline
-  }
-  resume() {
-    if (this.pausedAt != null) this.shift += Date.now() / 1000 - this.pausedAt; // real time: the recording's own timeline
-    this.pausedAt = null;
-  }
-  get end() {
-    return this.frames.length ? this.frames[this.frames.length - 1].t + 1.5 : 0;
-  }
-}
-
 /** Receipt pictures to attach to the expense. */
 async function makeReceipt(browser, lang) {
   const page = await browser.newPage({ viewport: { width: 420, height: 520 } });
@@ -131,95 +99,9 @@ async function run(browser, lang) {
   const D = DATA[lang];
   const month = storyMonth();
   const day = (d) => `${d}.${month.slice(5)}.${month.slice(0, 4)}`;
-  const rec = new Recorder();
   const receipt = await makeReceipt(browser, lang);
-
-  /** Runs `fn` as `user` on a recorded page: the sign-in is cut, the first caption names the person and the step. */
-  const as = async (user, step, fn, { hash, prepare } = {}) => {
-    const { context, page, token } = await open(browser, user, lang, { scale: 2, init: overlay });
-    try {
-      if (hash) await go(page, hash);
-      if (prepare) await prepare(page);
-      await rec.attach(page);
-      const scene = new Scene(page);
-      await sleep(300);
-      rec.resume();
-      if (step) await scene.caption(`${S(`story.role.${user === 'super' ? 'owner' : user}`)}: ${S(`fixed.s${step}.title`)}`, 1800);
-      return await fn(scene, page, token);
-    } catch (e) {
-      await page.screenshot({ path: join(OUT, `error-${user}-${step}-${lang}.png`) }).catch(() => {});
-      throw e;
-    } finally {
-      rec.pause();
-      await context.close();
-    }
-  };
-  /** A still of the page as the person sees it (no cursor, no caption), cut from the video. */
-  const shot = async (page, name, opts = {}) => {
-    rec.pause();
-    await page.evaluate(() => { const d = document.getElementById('__demo'); if (d) d.style.visibility = 'hidden'; });
-    await page.mouse.move(5, 5);
-    await sleep(opts.wait ?? 500);
-    await (opts.locator ?? page).screenshot({ path: join(OUT, `${name}-${lang}.png`), ...(opts.fullPage ? { fullPage: true } : {}) });
-    await page.evaluate(() => { const d = document.getElementById('__demo'); if (d) d.style.visibility = ''; });
-    console.log(`  shot ${name}`);
-    rec.resume();
-  };
-  /** Not in the video: runs `fn` with the recording paused. */
-  const quietly = async (fn) => { rec.pause(); try { return await fn(); } finally { rec.resume(); } };
-  /** A title card over the current page (the intro, the chapters, the end). */
-  const card = async (scene, h, p, hold = 2800) => { await scene.caption(''); await scene.title(h, p, hold); };
-  /** Puts a date into a date field. (Typed keys get lost in MUI's date field while Chrome's screencast runs: filled.) */
-  const typeDate = async (scene, field, date) => {
-    await scene.click(field, 300, 0.1);
-    await field.fill(date);
-    await sleep(500);
-    if ((await field.inputValue()) !== date) throw new Error(`date field shows ${await field.inputValue()}, not ${date}`);
-  };
-  /** A mail and a PDF page on a recorded page of their own, as the customer sees them. */
-  const showMail = async (step, prefix) => {
-    const full = await latestMail(D.client.mail);
-    const pdfs = (full.Attachments ?? []).filter((x) => /pdf/i.test(x.ContentType));
-    if (!pdfs.length) throw new Error('the mail has no PDF');
-    const file = join(OUT, `${prefix}-${lang}.pdf`);
-    writeFileSync(file, await mailPart(full, pdfs[0]));
-    const tmp = await browser.newPage({ viewport: { width: 900, height: 600 }, deviceScaleFactor: 2 });
-    await tmp.setContent(mailHtml(full, lang));
-    await tmp.locator('#mail').screenshot({ path: join(OUT, `${prefix}-mail-${lang}.png`) });
-    const pages = await pdfPages(tmp, file, `${prefix}-pdf`, lang, OUT);
-    await tmp.close();
-    // In the video: the mail, then the invoice's first page scrolled from top to bottom (and the second, if any).
-    const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
-    await context.addInitScript(overlay);
-    const page = await context.newPage();
-    try {
-      const img = (n) => `data:image/png;base64,${readFileSync(join(OUT, `${prefix}-pdf-p${n}-${lang}.png`)).toString('base64')}`;
-      const imgs = Array.from({ length: Math.min(pages, 2) }, (_, i) => `<img src="${img(i + 1)}" style="display:block;width:820px;margin:24px auto;box-shadow:0 8px 30px rgba(0,0,0,.25)">`).join('');
-      const caption = `${S('story.role.customer')}: ${S(`fixed.s${step}.title`)}`;
-      // The mail, centred.
-      await page.setContent(mailHtml(full, lang).replace('max-width:820px', 'max-width:820px;margin:80px auto 0'));
-      await page.evaluate(overlay);
-      await rec.attach(page);
-      await sleep(300);
-      rec.resume();
-      await page.evaluate((c) => window.__demo.caption(c), caption);
-      await sleep(4000);
-      // The invoice, scrolled from top to bottom.
-      rec.pause();
-      await page.setContent(`<html><body style="margin:0;background:#525659">${imgs}</body></html>`);
-      await page.evaluate(overlay);
-      await page.evaluate((c) => window.__demo.caption(c), caption);
-      await sleep(600);
-      rec.resume();
-      await sleep(2000);
-      const height = await page.evaluate(() => document.body.scrollHeight - innerHeight);
-      for (let y = 0; y < height; y += 6) { await page.evaluate((v) => window.scrollTo(0, v), y); await sleep(16); }
-      await sleep(2000);
-    } finally {
-      rec.pause();
-      await context.close();
-    }
-  };
+  const { rec, as, shot, quietly, card, typeDate, showMail: mail } = stage({ browser, lang, out: OUT, S, key: 'fixed' });
+  const showMail = (step, prefix) => mail(step, prefix, D.client.mail);
 
   // --- Chapter 1: the order, the Pauschale and the Akonto ------------------------------------------------------------
   await as('super', null, async (s, page) => {
@@ -424,17 +306,6 @@ async function run(browser, lang) {
 }
 
 
-/** The pictures of a language as the website shows them: media/story-fixed-<shot>-<lang>.jpg, at most 1800 px wide. */
-function exportMedia(lang) {
-  const files = readdirSync(OUT).filter((f) => f.endsWith(`-${lang}.png`) && !f.startsWith('receipt') && !f.startsWith('debug') && !f.startsWith('error'));
-  for (const f of files) {
-    const target = join(MEDIA, `story-fixed-${f.replace(/\.png$/, '.jpg')}`);
-    const r = spawnSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '75', '-Z', '1800', join(OUT, f), '--out', target], { encoding: 'utf8' });
-    if (r.status !== 0) throw new Error(`sips ${f}: ${r.stderr}`);
-  }
-  console.log(`fixed ${lang}: ${files.length} pictures in ${MEDIA}`);
-}
-
 // ---------------------------------------------------------------------------------------------
 mkdirSync(MEDIA, { recursive: true });
 const browser = await chromium.launch({ args: ['--host-resolver-rules=MAP localhost [::1]'] });
@@ -443,9 +314,9 @@ try {
     if (!DATA[lang]) throw new Error(`unknown language ${lang}`);
     rmSync(OUT, { recursive: true, force: true });
     mkdirSync(OUT, { recursive: true });
-    if (!noReset) resetLocal();
+    if (!noReset) await resetLocal();
     await run(browser, lang);
-    exportMedia(lang);
+    exportStills(OUT, MEDIA, 'story-fixed', lang);
   }
 } finally {
   await browser.close();

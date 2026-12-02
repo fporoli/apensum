@@ -242,7 +242,7 @@ test('story page: who does what, the steps with their screens in the page langua
     // Praxisbeispiele: first in the menu (accent), a button and its line on the home page, the overview's card.
     const home = readFileSync(join(out, 'a', 'de', 'index.html'), 'utf8');
     assert.match(home, /<nav class="nav"[^>]*><a class="nav-accent" href="\/de\/praxisbeispiele\/"/);
-    assert.match(home, /class="btn btn-primary"[^>]*>[\s\S]*?<a class="btn btn-accent" href="\/de\/beispiel-gutachten\/" title="[^"]+"/);
+    assert.match(home, /class="btn btn-primary"[^>]*>[\s\S]*?<a class="btn btn-accent" href="\/de\/praxisbeispiele\/" title="[^"]+"/);
     assert.match(home, /class="hero-showcase"/);
     assert.match(readFileSync(join(out, 'a', 'de', 'praxisbeispiele', 'index.html'), 'utf8'), /<article class="card showcase-card">[\s\S]*href="\/de\/beispiel-gutachten\/"/);
     // The Gutachten page links to it.
@@ -279,6 +279,35 @@ test('fixed-price showcase: the video in the page language or German, 12 steps w
     const overview = readFileSync(join(out, 'a', 'de', 'praxisbeispiele', 'index.html'), 'utf8');
     assert.match(overview, /<article class="card showcase-card">[\s\S]*story-fixed-final-what-de\.jpg[\s\S]*href="\/de\/beispiel-pauschale\/"/);
     assert.match(readFileSync(join(out, 'a', 'de', 'kundenrechnungen', 'index.html'), 'utf8'), /href="\/de\/beispiel-pauschale\/"/);
+    assert.match(de, /<a class="nav-accent" href="\/de\/praxisbeispiele\/" aria-current="page">/);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test('month-end showcase: its video, 9 steps in two chapters with their screens, linked from the overview and billing', () => {
+  const out = mkdtempSync(join(tmpdir(), 'apensum-site-'));
+  const media = join(out, 'media-src');
+  try {
+    mkdirSync(media);
+    writeFileSync(join(media, 'demo-monthly-de.mp4'), 'video');
+    writeFileSync(join(media, 'demo-monthly-de.jpg'), fakeJpeg(1440, 900));
+    writeFileSync(join(media, 'story-monthly-drafts-de.jpg'), fakeJpeg(900, 560));
+    writeFileSync(join(media, 'story-monthly-invoice-pdf-p2-de.jpg'), fakeJpeg(900, 560));
+    build({ outDir: join(out, 'a'), config: fullConfig, log: { warn() {} }, mediaDir: media });
+    const de = readFileSync(join(out, 'a', 'de', 'beispiel-monatsabrechnung', 'index.html'), 'utf8');
+    assert.match(de, /<source src="\/media\/demo-monthly-de\.mp4/);
+    for (let n = 1; n <= 9; n++) assert.match(de, new RegExp(`<article class="story-step" id="s${n}">`));
+    assert.doesNotMatch(de, /id="s10"/);
+    assert.match(de, /class="story-lanes"[^>]*style="--steps: 9"/);
+    assert.equal(de.match(/<h2 class="story-chapter">/g)?.length, 2);
+    assert.match(de, /<h2 class="story-chapter">Monatsende<\/h2>\s*<article class="story-step" id="s4">/);
+    assert.match(de, /<article class="story-step" id="s9">(?:(?!<\/article>)[\s\S])*story-monthly-invoice-pdf-p2-de\.jpg/);
+    // English falls back to the German video.
+    assert.match(readFileSync(join(out, 'a', 'en', 'example-monthly-billing', 'index.html'), 'utf8'), /demo-monthly-de\.mp4/);
+    const overview = readFileSync(join(out, 'a', 'de', 'praxisbeispiele', 'index.html'), 'utf8');
+    assert.match(overview, /story-monthly-drafts-de\.jpg[\s\S]*href="\/de\/beispiel-monatsabrechnung\/"/);
+    assert.match(readFileSync(join(out, 'a', 'de', 'kundenrechnungen', 'index.html'), 'utf8'), /href="\/de\/beispiel-monatsabrechnung\/"/);
     assert.match(de, /<a class="nav-accent" href="\/de\/praxisbeispiele\/" aria-current="page">/);
   } finally {
     rmSync(out, { recursive: true, force: true });

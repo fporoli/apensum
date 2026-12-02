@@ -1,6 +1,6 @@
 // What the recorded videos share: the overlay drawn into the page (cursor, click ripple, caption, title card), the
 // scripted cursor that moves and clicks (Scene), and the encoder that turns Chrome's screencast frames into an MP4.
-// Used by record.mjs (the role videos) and fixed.mjs (the Praxisbeispiel "Pauschale mit Akonto").
+// Used by record.mjs (the role videos) and the recorded Praxisbeispiele (fixed.mjs, monthly.mjs, through story-lib.mjs).
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
