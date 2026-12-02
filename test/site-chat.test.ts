@@ -113,7 +113,7 @@ test('an optional phone number for a call back: in the mail, never in the push',
   assert.doesNotMatch(sent[1].text, /Telefon/);
 });
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CHAT_DOCS, DocIndex, chunkMarkdown, docsPayload, tokenize } from '../api/site-chat-docs';
 
@@ -127,7 +127,8 @@ test('the documentation in sections under their headings, never CLAUDE.md or the
 
 test('searching the real README and docs finds what a visitor asks about', () => {
   const root = join(__dirname, '../../..');
-  const index = new DocIndex(CHAT_DOCS.flatMap((f) => chunkMarkdown(f, readFileSync(join(root, f), 'utf8'))));
+  // A module's docs are there only where its private repository is cloned (not in the core's CI), as the controller skips them.
+  const index = new DocIndex(CHAT_DOCS.filter((f) => existsSync(join(root, f))).flatMap((f) => chunkMarkdown(f, readFileSync(join(root, f), 'utf8'))));
   assert.ok(index.size > 50);
   const backup = index.search('backup restore encrypted', 3);
   assert.ok(backup.some((c) => /Backups/.test(c.heading)), backup.map((c) => c.heading).join(' | '));
