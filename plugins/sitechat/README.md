@@ -1,0 +1,21 @@
+# Site chat (Apensum plugin `sitechat`): the chatbot of apensum.ch
+
+The website's chatbot (`apps/site/static/assets/chat.js`) talks to these public endpoints of the API (docs/dev/WEBSITE.md).\
+It belongs to Apensum's website, not to the app: no module, no tables, no page, no permission.\
+It lives in this repository (`.gitignore` keeps `plugins/sitechat`), not in a repository of its own, and is built and tested with the other plugins (`node scripts/plugins.mjs build|test`).
+
+## The files
+
+| File | What it does |
+|---|---|
+| `api/index.ts` | `defineApiPlugin`: the controller. |
+| `api/site-chat.controller.ts` | `public/chat` (a question), `public/chat/handover` (to a person, kept as a support conversation), `public/chat/support` and `public/chat/support/message` (the visitor's side of that conversation). Only from the website's origins (`CONTACT_SITE_ORIGINS`), rate-limited per IP and per day, every model call through `AiBudgetService` (kind `site_chat`, on the operators' organization). |
+| `api/site-chat.ts` | The system prompt, the website's texts as knowledge, the cleaning of the conversation, the hand-over mail (pure, tested). |
+| `api/site-chat-docs.ts` | The documentation search (`search_docs`): BM25 over README and the public docs (`CHAT_DOCS`). |
+| `test/site-chat.test.ts` | The tests. |
+
+## Where it reads from
+
+The website's texts (`apps/site/src/i18n/<lang>.mjs`) and the docs are read from the checkout the API runs in: the folder above the plugin that holds `apps/api` (the image's `/app`), or `SITE_CHAT_ROOT`.\
+`SITE_CHAT_TEXTS` names another folder for the texts, relative to that root.\
+Without the texts the chatbot is off (logged as a warning); without the docs it answers from the website only.

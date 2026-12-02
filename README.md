@@ -90,7 +90,7 @@ Plugin pages (such as `Expenses`, `Cases`, `Billing`, `Roster`, `Hr`, `HrPlus`, 
 | Identity & security | `auth`, `users`, `basicdata`, `orgs`, `roles`, `permissions`, `fields`, `linked-logins`, `two-factor`, `vault`, `scim` |
 | Organization | `teams`, `projects` (+ subprojects), `customers`, `events`, `news`, `documents`, `directory` |
 | Time | `work-time`, `absences`, `calendar-feed`, `work-schedules`, `timesheets`, `balances`, `project-time`, `project-timesheets` |
-| Cross-cutting & operator | `workflows`, `history`, `jobs`, `reports`, `import-export`, `static-data`, `audit`, `assistant`, `notifications` (+ WebSocket gateway), `esign`, `operator`, `support`, `site-contact`, `site-newsletter`, `site-chat` |
+| Cross-cutting & operator | `workflows`, `history`, `jobs`, `reports`, `import-export`, `static-data`, `audit`, `assistant`, `notifications` (+ WebSocket gateway), `esign`, `operator`, `support`, `site-contact`, `site-newsletter` (the website's chatbot is the plugin `plugins/sitechat`) |
 
 Plugin controllers (such as `expenses`, `expense-reports`) live in `plugins/<id>/api/`.
 

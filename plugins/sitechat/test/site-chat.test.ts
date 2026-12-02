@@ -1,8 +1,8 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { chatLang, chatSystemPrompt, cleanHistory, cleanPhone, handoverMail, siteKnowledge } from '../../apps/api/src/site-chat';
-import { SiteChatController, CHAT_PER_IP_HOUR } from '../../apps/api/src/site-chat.controller';
-import de from '../../apps/site/src/i18n/de.mjs';
+import { chatLang, chatSystemPrompt, cleanHistory, cleanPhone, handoverMail, siteKnowledge } from '../api/site-chat';
+import { SiteChatController, CHAT_PER_IP_HOUR } from '../api/site-chat.controller';
+import de from '../../../apps/site/src/i18n/de.mjs';
 
 const AZURE = {
   AZURE_OPENAI_ENDPOINT: 'https://apensum-test.openai.azure.com', AZURE_OPENAI_KEY: 'k', AZURE_OPENAI_DEPLOYMENT: 'gpt',
@@ -115,7 +115,7 @@ test('an optional phone number for a call back: in the mail, never in the push',
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CHAT_DOCS, DocIndex, chunkMarkdown, docsPayload, tokenize } from '../../apps/api/src/site-chat-docs';
+import { CHAT_DOCS, DocIndex, chunkMarkdown, docsPayload, tokenize } from '../api/site-chat-docs';
 
 test('the documentation in sections under their headings, never CLAUDE.md or the internal docs', () => {
   assert.ok(!CHAT_DOCS.some((f) => /CLAUDE|BUILD_PROMPT|SYSTEM_REVIEW/.test(f)));
@@ -126,7 +126,7 @@ test('the documentation in sections under their headings, never CLAUDE.md or the
 });
 
 test('searching the real README and docs finds what a visitor asks about', () => {
-  const root = join(__dirname, '../..');
+  const root = join(__dirname, '../../..');
   const index = new DocIndex(CHAT_DOCS.flatMap((f) => chunkMarkdown(f, readFileSync(join(root, f), 'utf8'))));
   assert.ok(index.size > 50);
   const backup = index.search('backup restore encrypted', 3);
@@ -161,4 +161,40 @@ test('a technical question: the model searches the documentation once, then answ
   assert.equal(tool.role, 'tool');
   assert.match(tool.content, /\[docs\/OPERATIONS\.md — .*Backups/);
   assert.equal((usage.finish[0] as { inputTokens: number }).inputTokens, 4000);
+});
+
+// The hand-over keeps a support conversation (the core's SupportService, mocked here).
+const CONV = '0f8fad5b-d9cb-469f-a165-70867728950e';
+test('the website\'s hand-over keeps a conversation and gives the chat its token; the chat asks with it', async () => {
+  const budget = { orgMonthlyLimitChf: async () => 10, reserve: async () => 'u', finish: async () => {} };
+  const started: Record<string, unknown>[] = [];
+  const written: string[] = [];
+  const support = {
+    start: async (input: Record<string, unknown>) => { started.push(input); return { id: CONV, token: 'T'.repeat(32) }; },
+    byToken: async (token: string) => (token === 'T'.repeat(32) ? { id: CONV, status: 'open' } : null),
+    touchRequester: async () => {},
+    messages: async () => new Map([[CONV, [{ id: 'm1', author: 'operator', body: 'Gerne!', at: '2026-11-29T10:00:00Z', by: 'Fabio' }]]]),
+    requesterWrites: async (_id: string, body: string) => { written.push(body); return 'ok'; },
+  };
+  const c = new SiteChatController(budget as never, support as never);
+  const mails: { text: string }[] = [];
+  const pushes: unknown[] = [];
+  c.send = async (m) => { mails.push(m); };
+  c.push = async (p) => { pushes.push(p); return true; };
+  const req = { headers: { origin: 'https://apensum.ch' }, ip: '1.2.3.4', socket: {} } as never;
+  process.env.CONTACT_SITE_ORIGINS = 'https://apensum.ch';
+  const answer = await c.handover({ lang: 'de', name: 'Anna', email: 'anna@example.ch', message: 'Offerte bitte', messages: [{ role: 'user', content: 'Preis?' }] }, req);
+  assert.deepEqual(answer, { ok: true, token: 'T'.repeat(32) });
+  assert.deepEqual([started[0].channel, started[0].name, started[0].transcript], ['website', 'Anna', [{ role: 'user', content: 'Preis?' }]]);
+  assert.match(mails[0].text, /#\/super-admin\/support\?id=0f8fad5b/);
+  // SupportService pushes for a kept conversation; the controller does not push twice.
+  assert.equal(pushes.length, 0);
+  assert.deepEqual(await c.conversation({ token: 'x'.repeat(32) }, req), { ok: false, error: 'not-found' });
+  assert.deepEqual(await c.conversation({ token: 'T'.repeat(32) }, req), {
+    ok: true, status: 'open', messages: [{ id: 'm1', author: 'operator', body: 'Gerne!', at: '2026-11-29T10:00:00Z', by: 'Fabio' }],
+  });
+  assert.deepEqual(await c.write({ token: 'T'.repeat(32), body: 'Danke' }, req), { ok: true });
+  assert.deepEqual(written, ['Danke']);
+  const foreign = { headers: { origin: 'https://evil.example' }, ip: '1.2.3.4', socket: {} } as never;
+  assert.deepEqual(await c.conversation({ token: 'T'.repeat(32) }, foreign), { ok: false, error: 'forbidden' });
 });

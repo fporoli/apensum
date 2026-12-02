@@ -163,6 +163,8 @@ apps/site/videos/out/
 # cloned into plugins/<id> and stays in its own repository.
 plugins/*
 !plugins/notes
+# Apensum's own plugins (the website's chatbot): part of this repository, not modules of the app.
+!plugins/sitechat
 # Plugin changelogs staged for the migrate image (scripts/plugins.mjs stage-changelogs).
 infra/liquibase/plugins/*
 !infra/liquibase/plugins/.gitkeep

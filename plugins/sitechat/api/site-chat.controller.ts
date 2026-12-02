@@ -1,20 +1,16 @@
 import { Body, Controller, Logger, Optional, Post, Req } from '@nestjs/common';
 import type { Request } from 'express';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import type { ChatCompletionMessageParam, ChatCompletionTool } from 'openai/resources/chat/completions';
 import { pathToFileURL } from 'node:url';
 import { OPERATOR_ORG_ID } from '@worktime3/shared/operator';
-import { AiBudgetService, azureOpenAiAvailable, azurePrices, chatChf, estimateChatChf } from './ai-budget.service';
-import { azureOpenAiClient, azureOpenAiConfig, retryStaleConnection } from './ai-client';
-import { isValidEmail } from './auth.controller';
-import { clientIp } from './client-ip';
-import { Public } from './jwt.guard';
-import { sendMail, type MailOptions } from './mailer';
-import { pushToOperator, type OperatorPush } from './operator-push';
-import { allowedOrigins } from './site-contact.controller';
+import {
+  AiBudgetService, Public, SupportService, allowedOrigins, azureOpenAiAvailable, azureOpenAiClient, azureOpenAiConfig, azurePrices, chatChf,
+  cleanSupportText, cleanSupportToken, clientIp, estimateChatChf, isValidEmail, pushToOperator, retryStaleConnection, sendMail, supportLink,
+  type MailOptions, type OperatorPush,
+} from '@worktime3/api/plugin';
 import { CHAT_DOCS, DocIndex, chunkMarkdown, docsPayload } from './site-chat-docs';
-import { SupportService, cleanSupportText, cleanSupportToken, supportLink } from './support.service';
 import { chatLang, chatSystemPrompt, cleanHistory, cleanPhone, handoverMail, siteKnowledge, type ChatLang, type ChatMessage } from './site-chat';
 
 const HOUR = 60 * 60 * 1000;
@@ -48,6 +44,19 @@ export interface ChatRound {
   inputTokens: number;
   outputTokens: number;
 }
+
+/**
+ * The checkout (or the image's /app) the plugin runs in: the folder above it holding the core's `apps/api`, found from
+ * the plugin's own place (plugins/sitechat/api in tests, plugins/sitechat/dist/api built), or SITE_CHAT_ROOT.
+ */
+export function checkoutRoot(from = __dirname): string {
+  if (process.env.SITE_CHAT_ROOT) return resolve(process.env.SITE_CHAT_ROOT);
+  for (let dir = from; dir !== dirname(dir); dir = dirname(dir)) if (existsSync(resolve(dir, 'apps/api/package.json'))) return dir;
+  return resolve(from, '../../../..');
+}
+
+/** Where the website's texts are, under the checkout (SITE_CHAT_TEXTS overrides). */
+export const SITE_TEXTS = 'apps/site/src/i18n';
 
 /** `import()` that TypeScript leaves alone (the API is CommonJS; the website's texts are ES modules). */
 const importModule = new Function('specifier', 'return import(specifier)') as (specifier: string) => Promise<{ default: Record<string, unknown> }>;
@@ -100,11 +109,11 @@ export class SiteChatController {
     @Optional() private readonly support?: SupportService,
   ) {}
 
-  /** The website's texts of a language (apps/site/src/i18n), read once. */
+  /** The website's texts of a language (SITE_TEXTS), read once. */
   private async knowledgeOf(lang: ChatLang): Promise<string> {
     const cached = this.knowledge.get(lang);
     if (cached !== undefined) return cached;
-    const file = resolve(__dirname, '../../site/src/i18n', `${lang}.mjs`);
+    const file = resolve(checkoutRoot(), process.env.SITE_CHAT_TEXTS || SITE_TEXTS, `${lang}.mjs`);
     const text = await importModule(pathToFileURL(file).href).then((m) => siteKnowledge(m.default), () => '');
     if (!text) this.logger.warn(`The website's texts (${lang}) were not found at ${file}: the chatbot is off.`);
     this.knowledge.set(lang, text);
@@ -114,7 +123,7 @@ export class SiteChatController {
   /** The documentation to search (README and docs as they are in the image), read once; empty when none is there. */
   docs(): DocIndex {
     if (this.docsIndex) return this.docsIndex;
-    const root = resolve(__dirname, '../../..');
+    const root = checkoutRoot();
     const chunks = CHAT_DOCS.flatMap((file) => {
       try {
         return chunkMarkdown(file, readFileSync(resolve(root, file), 'utf8'));
