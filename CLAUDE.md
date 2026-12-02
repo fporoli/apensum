@@ -35,10 +35,11 @@ node scripts/plugins.mjs new <id>  # a new plugin in plugins/<id> from scripts/p
 
 Single API test file: `cd apps/api && NODE_PATH=./node_modules npx tsx --conditions=source --test ../../test/api/orgs.test.ts` (`--conditions=source` makes `@worktime3/shared` resolve to its TypeScript sources).
 
-Environments: **dev** (N=1, `.env.dev`, `compose/docker-compose.dev.yml`) runs only pg/Mailpit in Docker (Dex on 8091 with the `dex` profile), with the API and web on the host: pg 5431, web 3001, API 8001, Mailpit SMTP 1025 / inbox UI 8025.\
+Environments: **dev** (N=1, `.env.dev`, `compose/docker-compose.dev.yml`, stack `apensum-dev`) runs only pg/Mailpit in Docker (Dex on 8091 with the `dex` profile), with the API and web on the host: pg 5431, web 3001, API 8001, Mailpit SMTP 1025 / inbox UI 8025.\
 This is the day-to-day setup.\
-**local** (N=2, `.env.local`) runs everything in Docker behind Caddy on 5432/8092 (Dex, profile `dex`)/3002/8002.\
-The VS Code "Development …" launch configs debug the host-run API and web against `.env.dev` (the API launch first stops a leftover Node API on 8001, `scripts/free-port.mjs`; Chrome waits for the fresh API, `scripts/wait-for-api.mjs`); "Local Full Stack: Docker + Chrome" brings up the local compose stack (task `local: stack up`) and opens Chrome on 3002.\
+**local** (N=2, `.env.local`, stack `apensum-local`) runs everything in Docker behind Caddy on 5432/8092 (Dex, profile `dex`)/3002/8002, Mailpit 1026/8026.\
+The ports come only from the env files (5430+N pg, 3000+N web, 8000+N API, 8090+N Dex, 1024+N/8024+N Mailpit; compose, `Caddyfile.local`, the Dex template `infra/dex/test-login.yaml.tpl` and `vite.config.ts` read them), so afundum's stacks (N=3, 4) run beside these; never hard-code one.\
+The VS Code "Development …" launch configs debug the host-run API and web against `.env.dev` (the API launch first stops a leftover Node API on its port, `scripts/free-port.mjs`; Chrome waits for the fresh API, `scripts/wait-for-api.mjs`); "Local Full Stack: Docker + Chrome" brings up the local compose stack (task `local: stack up`) and opens Chrome on 3002.\
 Host processes must not run on local's ports, which Caddy holds.
 
 The base npm scripts (`db:migrate`, `db:seed`, `db:introspect`, `build`, `start`) are environment-agnostic: they read config only from the process environment, never from an env file, because CI and the VPS/Azure deploys run them with config from GitHub Environments.\

@@ -235,12 +235,16 @@ Seed data (`infra/postgres/seeds/seed.sql`) is separate from schema migrations a
 It is additive and safe to re-run: it adds missing demo rows and keeps demo data changed since.\
 A deployed instance is never seeded by `deploy`: use the `vps` workflow's `seed` (additive) or `reset-seed` (clean slate), or the `azure` workflow's `seed` / `initdb`.
 
-## Host ports (8090+N single sign-on, 5430+N pg, 3000+N web, 8000+N api)
+## Host ports (5430+N pg, 3000+N web, 8000+N api, 8090+N single sign-on, 1024+N / 8024+N Mailpit)
 
-| Env | N | pg | Dex (profile `dex`) | web | api |
-|---|---|----|----------|-----|-----|
-| dev (pg in a container, api+web local) | 1 | 5431 | 8091 | 3001 | 8001 |
-| local (all dockerized) | 2 | 5432 | 8092 | 3002 | 8002 |
+Each environment has a number N, and its ports follow from it; they are set in its env file (`ENV_NUMBER`, `POSTGRES_PORT`, `WEB_PORT`, `API_PORT`, `DEX_PORT`, `MAILPIT_SMTP_PORT`, `MAILPIT_UI_PORT`), which the compose files, Caddy, Dex and Vite read.\
+apensum uses 1 and 2, afundum (the open-source core) 3 and 4, so both run side by side; `COMPOSE_PROJECT_NAME` names each Docker stack.
+
+| Env | N | Docker stack | pg | Dex (profile `dex`) | web | api | Mailpit SMTP / inbox |
+|---|---|---|----|----------|-----|-----|-----|
+| dev (pg in a container, api+web local) | 1 | `apensum-dev` | 5431 | 8091 | 3001 | 8001 | 1025 / 8025 |
+| local (all dockerized) | 2 | `apensum-local` | 5432 | 8092 | 3002 | 8002 | 1026 / 8026 |
+| afundum dev / local | 3 / 4 | `afundum-dev` / `afundum-local` | 5433 / 5434 | 8093 / 8094 | 3003 / 3004 | 8003 / 8004 | 1027 / 8027, 1028 / 8028 |
 | VPS instances (one stack each; only `pg` is published, on `127.0.0.1:PG_PORT`, reachable via SSH tunnel) | — | 5433 production, 5434 preprod, 5435 test (configured per server via `PG_PORT`) | edge | edge | edge |
 
 Azure uses Container Apps ingress, not host ports.\

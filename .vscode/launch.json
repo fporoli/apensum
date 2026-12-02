@@ -23,6 +23,7 @@
       "type": "chrome",
       "request": "launch",
       "name": "Development Web: Launch Chrome",
+      // WEB_PORT of .env.dev (apensum's dev, N=1).
       "url": "http://localhost:3001",
       "webRoot": "${workspaceFolder}/apps/web",
       "preLaunchTask": "web: dev server + API",
@@ -33,6 +34,7 @@
       "type": "chrome",
       "request": "launch",
       "name": "Local Full Stack: Docker + Chrome",
+      // WEB_PORT of .env.local (apensum's local, N=2).
       "url": "http://localhost:3002",
       "webRoot": "${workspaceFolder}/apps/web",
       "preLaunchTask": "local: stack up",
