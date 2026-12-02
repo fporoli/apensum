@@ -1,3 +1,4 @@
+import { CH } from './country/ch.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -6,7 +7,6 @@ import {
   forfeitedAttendance,
   datesBetween,
   CANTONS,
-  defaultLegalOvertimeYearLimit,
   legalOvertimeByDay,
   weekStart,
   HOLIDAY_KEYS,
@@ -115,10 +115,14 @@ test('holidaysBetween applies organization rows on top of the canton', () => {
   const h = holidaysBetween('2026-01-01', '2027-01-01', 'ZH', rows);
   assert.equal(h.has('2026-01-02'), false);
   assert.deepEqual(h.get('2026-12-24'), { date: '2026-12-24', name: 'Christmas Eve', fraction: 0.5, source: 'organization' });
-  assert.deepEqual(h.get('2026-05-01'), { date: '2026-05-01', key: 'labourDay', fraction: 0.5, source: 'organization' });
+  assert.deepEqual(h.get('2026-05-01'), { date: '2026-05-01', key: 'labourDay', country: 'CH', fraction: 0.5, source: 'organization' });
+  assert.deepEqual(h.get('2026-12-25'), { date: '2026-12-25', key: 'christmas', country: 'CH', fraction: 1, source: 'region' });
   assert.equal(holidayName(h.get('2026-05-01'), 'de'), 'Tag der Arbeit');
   // No canton: only the organization's days.
   assert.deepEqual([...holidaysBetween('2026-01-01', '2027-01-01', null, rows).keys()].sort(), ['2026-05-01', '2026-12-24']);
+  // A country without a pack, or a region its pack doesn't have: only the organization's days.
+  assert.deepEqual([...holidaysBetween('2026-01-01', '2027-01-01', 'ZH', rows, 'US').keys()].sort(), ['2026-05-01', '2026-12-24']);
+  assert.deepEqual([...holidaysBetween('2026-01-01', '2027-01-01', 'XX', rows, 'CH').keys()].sort(), ['2026-05-01', '2026-12-24']);
   // Range spanning a year boundary.
   assert.deepEqual([...holidaysBetween('2026-12-20', '2027-01-03', 'ZH', []).keys()], ['2026-12-25', '2026-12-26', '2027-01-01', '2027-01-02']);
 });
@@ -227,9 +231,9 @@ test('legalOvertimeByDay: the excess lands on the day the week passes its maximu
   assert.equal(weekStart('2026-10-11'), '2026-10-05');
 });
 
-test('defaultLegalOvertimeYearLimit: 170 h at 45 h a week, 140 h at 50 h', () => {
-  assert.equal(defaultLegalOvertimeYearLimit(2700), 170 * 60);
-  assert.equal(defaultLegalOvertimeYearLimit(3000), 140 * 60);
+test("Switzerland's Überzeit limit: 170 h at 45 h a week, 140 h at 50 h", () => {
+  assert.equal(CH.laborLaw.extraTime.yearlyLimit(2700), 170 * 60);
+  assert.equal(CH.laborLaw.extraTime.yearlyLimit(3000), 140 * 60);
 });
 
 test('a published shift plan sets the target of its days; absence days keep the schedule', async () => {
@@ -295,11 +299,11 @@ test('the eve of a holiday: minutes off on the last working day before it, by wo
   const full = { validFrom: '2026-01-01', workloadPercent: 100, dayMinutes: [504, 504, 504, 504, 504, 0, 0] };
   const part = { validFrom: '2026-01-01', workloadPercent: 60, dayMinutes: [504, 504, 504, 0, 0, 0, 0] }; // Mon-Wed
   const holidays = new Map([
-    ['2026-04-03', { date: '2026-04-03', key: 'goodFriday', fraction: 1, source: 'canton' }],
-    ['2026-04-06', { date: '2026-04-06', key: 'easterMonday', fraction: 1, source: 'canton' }],
+    ['2026-04-03', { date: '2026-04-03', key: 'goodFriday', fraction: 1, source: 'region' }],
+    ['2026-04-06', { date: '2026-04-06', key: 'easterMonday', fraction: 1, source: 'region' }],
     ['2026-12-24', { date: '2026-12-24', name: 'Heiligabend', fraction: 0.5, source: 'organization' }],
-    ['2026-12-25', { date: '2026-12-25', key: 'christmas', fraction: 1, source: 'canton' }],
-    ['2026-08-01', { date: '2026-08-01', key: 'nationalDay', fraction: 1, source: 'canton' }], // a Saturday
+    ['2026-12-25', { date: '2026-12-25', key: 'christmas', fraction: 1, source: 'region' }],
+    ['2026-08-01', { date: '2026-08-01', key: 'nationalDay', fraction: 1, source: 'region' }], // a Saturday
   ]);
   const model = (schedule, excluded = []) => ({ schedules: [schedule], fallback: schedule, holidays: new Map(), absences: [], holidayEves: { minutes: 60, excluded, holidays } });
   const eves = (schedule, excluded) => Object.fromEntries(holidayEveMinutes('2026-01-01', '2027-01-01', model(schedule, excluded)));

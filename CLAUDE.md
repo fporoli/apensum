@@ -1,7 +1,7 @@
 # CLAUDE.md
 
-Modular Swiss Business Framework & Enterprise Suite: NestJS API (`apps/api`), React 18 + MUI + Vite web (`apps/web`), static marketing site (`apps/site`), extensible plugins (`plugins/<id>`, e.g. `cases`, `expenses`), Postgres, optional single sign-on through Dex or Keycloak (`SSO_PROVIDER`, none by default), Caddy edge proxy. npm workspaces, Node >= 24.\
-`README.md` covers architecture and development, `docs/OPERATIONS.md` operations and deploys, `docs/dev/` each area (see below); `docs/PLUGINS.md` covers plugin authoring; `docs/BUILD_PROMPT.md` holds the product spec and architectural rules; `docs/DATABASE_SCHEMA.md` describes the tables; `plugins/cases/docs/ENCRYPTION.md` (the cases repository) details the zero-knowledge dossier envelope encryption; `docs/VAULT.md` the core's vault it uses.
+afundum, an open-source suite for work time, absences and flows (international; Switzerland's rules built in for now, moving into a country pack): NestJS API (`apps/api`), React 18 + MUI + Vite web (`apps/web`), static marketing site (`apps/site`), extensible plugins (`plugins/<id>`, e.g. `notes`), Postgres, optional single sign-on through Dex or Keycloak (`SSO_PROVIDER`, none by default), Caddy edge proxy. npm workspaces, Node >= 24.\
+`README.md` covers architecture and development, `docs/OPERATIONS.md` operations and deploys, `docs/dev/` each area (see below); `docs/PLUGINS.md` covers plugin authoring; `docs/BUILD_PROMPT.md` holds the product spec and architectural rules; `docs/DATABASE_SCHEMA.md` describes the tables; `docs/VAULT.md` the core's end-to-end encryption for modules.
 
 ## Commands
 
@@ -15,8 +15,8 @@ npm run dev:seed           # demo data (infra/postgres/seeds/seed.sql)
 npm run build              # all workspaces (api: tsc; web: tsc --noEmit + vite build)
 npm test                   # all workspaces
 
-npm run dev:api            # build + start the API on :8001
-npm run dev:web            # Vite on :3001
+npm run dev:api            # build + start the API on :8003
+npm run dev:web            # Vite on :3003
 npm run dev:migrate        # apply Liquibase changelogs (Docker required)
 npm run dev:introspect     # regenerate apps/api/src/db/schema.ts + relations.ts from the live DB (also local:)
 npm run dev:checkschema    # does the committed schema.ts/relations.ts match the DB? (also local:, db:)
@@ -30,16 +30,16 @@ node scripts/plugins.mjs test  # run all plugin test suites
 node scripts/plugins.mjs new <id>  # a new plugin in plugins/<id> from scripts/plugin-template (docs/PLUGINS.md "A new plugin")
 ```
 
-`npm run site:deploy -- [site|sitepp|all] [--remove]` (`scripts/site-deploy.mjs`) dispatches the `site` workflow for apensum.ch (prod) and/or the wwwpp.apensum.ch preview (preprod) and waits for it; it deploys what is pushed.\
+`npm run site:deploy -- [site|sitepp|all] [--remove]` (`scripts/site-deploy.mjs`) dispatches the `site` workflow for the website (prod) and/or its preview (preprod) and waits for it; it deploys what is pushed.\
 `scripts/stack.mjs` wraps the scripts above for dev/local and only dispatches/follows the GitHub workflows (`gh`) for VPS instances and Azure; keep deploy logic in the workflows.
 
 Single API test file: `cd apps/api && NODE_PATH=./node_modules npx tsx --conditions=source --test ../../test/api/orgs.test.ts` (`--conditions=source` makes `@worktime3/shared` resolve to its TypeScript sources).
 
-Environments: **dev** (N=1, `.env.dev`, `compose/docker-compose.dev.yml`, stack `apensum-dev`) runs only pg/Mailpit in Docker (Dex on 8091 with the `dex` profile), with the API and web on the host: pg 5431, web 3001, API 8001, Mailpit SMTP 1025 / inbox UI 8025.\
+Environments: **dev** (N=3, `.env.dev`, `compose/docker-compose.dev.yml`, stack `afundum-dev`) runs only pg/Mailpit in Docker (Dex on 8093 with the `dex` profile), with the API and web on the host: pg 5433, web 3003, API 8003, Mailpit SMTP 1027 / inbox UI 8027.\
 This is the day-to-day setup.\
-**local** (N=2, `.env.local`, stack `apensum-local`) runs everything in Docker behind Caddy on 5432/8092 (Dex, profile `dex`)/3002/8002, Mailpit 1026/8026.\
-The ports come only from the env files (5430+N pg, 3000+N web, 8000+N API, 8090+N Dex, 1024+N/8024+N Mailpit; compose, `Caddyfile.local`, the Dex template `infra/dex/test-login.yaml.tpl` and `vite.config.ts` read them), so afundum's stacks (N=3, 4) run beside these; never hard-code one.\
-The VS Code "Development …" launch configs debug the host-run API and web against `.env.dev` (the API launch first stops a leftover Node API on its port, `scripts/free-port.mjs`; Chrome waits for the fresh API, `scripts/wait-for-api.mjs`); "Local Full Stack: Docker + Chrome" brings up the local compose stack (task `local: stack up`) and opens Chrome on 3002.\
+**local** (N=4, `.env.local`, stack `afundum-local`) runs everything in Docker behind Caddy on 5434/8094 (Dex, profile `dex`)/3004/8004, Mailpit 1028/8028.\
+The ports come only from the env files (5430+N pg, 3000+N web, 8000+N API, 8090+N Dex, 1024+N/8024+N Mailpit; compose, `Caddyfile.local`, the Dex template `infra/dex/test-login.yaml.tpl` and `vite.config.ts` read them), so apensum's stacks (N=1, 2) run beside these; never hard-code one.\
+The VS Code "Development …" launch configs debug the host-run API and web against `.env.dev` (the API launch first stops a leftover Node API on its port, `scripts/free-port.mjs`; Chrome waits for the fresh API, `scripts/wait-for-api.mjs`); "Local Full Stack: Docker + Chrome" brings up the local compose stack (task `local: stack up`) and opens Chrome on 3004.\
 Host processes must not run on local's ports, which Caddy holds.
 
 The base npm scripts (`db:migrate`, `db:seed`, `db:introspect`, `build`, `start`) are environment-agnostic: they read config only from the process environment, never from an env file, because CI and the VPS/Azure deploys run them with config from GitHub Environments.\
@@ -107,7 +107,7 @@ That looks like success but does nothing.
   New pages use them; older pages still call `fetch(\`${API}/...\`, { headers: await authHeaders() })` themselves and move over when they are changed anyway (`Directory.tsx` and `AuditLog.tsx` show the pattern).\
   `const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api/v1'` is declared per file.
 - Terms (one thing, one word, in the app, on the website, in the brochures and the support articles; new texts use only these):\
-  **Flow** (der Flow, die Flows; FR le flow, IT il flow) = everything someone starts and others work on (an absence, an expense report, a timesheet, a request of the organization's own type); never Anfrage, Anliegen, Workflow or Freigabe for the thing.\
+  **Flow** (der Flow, die Flows; FR le flow, IT il flow) = everything someone starts and others work on (an absence, a timesheet, a request of the organization's own type); never Anfrage, Anliegen, Workflow or Freigabe for the thing.\
   **Art** (type) = what kind of flow, an organization's own one is a **Flow-Art** (FR type de flow, IT tipo di flow, EN flow type), added and renamed in the Flow-Designer (`PUT organizations/:orgId/flow-types/:key`, `withFlowType`, into the organization's copy of static data `flows`/`flow_type`); **Free Flow** (so in every language) = one without set steps, to the manager or a department; **Schritt** (step), **Baustein** (block), **Verlauf** (history).\
   **Auslöser** (EN trigger, FR déclencheur, IT attivatore) = a rule that opens a flow when an event comes up (a permit expiring, an anniversary, an exit), on the Flow-Designer's tab and in HR-Prozesse's settings (`flow_triggers`, docs/dev/FLOWS.md).\
   **Flows** is the one page (`Flows.tsx`, `#/flows`, tabs Zu erledigen / Meine / Erledigt, "Neuer Flow" = a menu of the types with set steps, then a Free Flow to the manager or a department (`ComposePreset`); `#/approvals` and `#/requests?id=` open it); **Flow-Designer** is where the owner (or a role given `section.admin.workflows`) sets up the types and their steps (Admin settings).\
@@ -152,15 +152,17 @@ The areas are described in `docs/dev/` (below); these rules hold in all of them.
   Sensitive values in rows (reviews, reports) are sealed with the organization's key (`sealValue`/`readValue`, docs/dev/ACCESS.md "Sealed fields") and opened only after the access check.\
   There is no ZIP export or restore of an organization: don't add one.
 - AI is Azure OpenAI in Switzerland only, every call through `AiBudgetService`; assistant tools call the controllers, so they check what the caller may do (`docs/dev/AI.md`).\
-  Cases data is end-to-end encrypted: never read, log or index an encrypted row's fields on the server, never store a passphrase or key (`plugins/cases/docs/DEV.md`, `plugins/cases/docs/ENCRYPTION.md`).\
+  End-to-end encrypted data: never read, log or index an encrypted row's fields on the server, never store a passphrase or key.\
   End-to-end encryption is the core's vault (`docs/VAULT.md`): a module declares its objects (`vaultObjects`) and uses the vault's keyring and `VaultService`, never its own key crypto or the key tables.
-- Holidays are counted per person (their location's), never from the organization's region alone (`docs/dev/TIME.md`).
+- Holidays are counted per person (their location's), never from the organization's region alone (`docs/dev/TIME.md`).\
+  What is particular to one country (its holidays and regions, later its labour law and payroll formats) goes into its country pack (`packages/shared/src/country/`), never into the core as the rule for everyone (`docs/dev/COUNTRIES.md`).
 - Business time comes from the clock (`clock.ts`): `clock.now()`, and `sqlNow()` / `sqlToday()` in SQL (Zurich's date), never `new Date()`, `now()` or `CURRENT_DATE`, and an insert writes its times itself instead of a column's `DEFAULT now()`.\
   It is the real time except inside `clock.at(...)`, which only code in the API's process calls (the Whale simulation, tests); no request can set it.\
   Technical time stays real and says why on its line, `// real time: <why>` (`-- real time:` in SQL): sessions, tokens, two-step login, rate limits, expiring links, licenses, caches, the AI budget; `test/api/clock.test.ts` fails on any other.
 - Modules can be switched off per organization and licensed modules need a license; the core must work without plugins, and a plugin imports the core only through the `plugin` contracts (`docs/dev/MODULES.md`, `docs/PLUGINS.md`).\
   A module reaches another module's data only through an interface of the core (billables, documents, reports, the web's slots), never its tables or code, and the core's data through the core's services (`PeopleService`, `CustomersService`, `ProjectsService`, ...): the core asks a module about its records through such interfaces too (`esignSources`, `vaultObjects`), never by its tables or schema; `test/api/plugin-boundaries.test.ts` fails on any direct use, both ways (no plugin has one left).
 - ntfy pushes to the operator never carry personal data.
+- The core names the product only through `packages/shared/src/product.ts`: texts say `{{product}}` / `{{productSite}}` (`t()` fills them), code uses `PRODUCT`; apensum is built on the same core with its own product files (`docs/dev/PRODUCT.md`, `test/api/product-name.test.ts`).
 - What the website says must match the app (`docs/dev/WEBSITE.md`).
 - `seed.sql` stays re-runnable: fixed keys on every row, `ON CONFLICT DO NOTHING`, UPDATEs that only fill in unset values (`docs/dev/DEMO_DATA.md`).
 
@@ -173,13 +175,14 @@ The areas are described in `docs/dev/` (below); these rules hold in all of them.
 | `docs/dev/ACCESS.md` | Sign-in and sessions, SSO, linked logins, two-step login, invitations, operators, the permission catalogue, roles, reporting lines, sealed fields |
 | `docs/dev/FLOWS.md` | Domain terms, the workflow engine, configurable workflows, static data, Free Flows and flow types |
 | `docs/dev/TIME.md` | Work-time model, holidays, balances and year-end closing, vacation rules, the two timesheets, import/export |
+| `docs/dev/COUNTRIES.md` | Country packs: an organization's country, regions and their holidays, adding a country, what is still Swiss |
 | `docs/dev/FEATURES.md` | Field configuration, modules, customizable Home widgets, Termine (events), customers, e-signature, news, documents, directory, avatars, mail forwarding, personnel file, reports, record history, background jobs, setup checklist, branding |
-| `docs/dev/MODULES.md` | The plugin system, scaffolding (`scripts/plugins.mjs new`), and each plugin: billing, hr, hrplus, roster, whistle, notes, expenses |
+| `docs/dev/MODULES.md` | The plugin system, scaffolding (`scripts/plugins.mjs new`), and the bundled plugins |
 | `docs/dev/AI.md` | Azure OpenAI, the budget, the assistant and its tools |
-| `plugins/cases/docs/DEV.md` | The cases plugin and its encryption (in the cases repository, with `docs/ENCRYPTION.md`) |
 | `docs/dev/DEMO_DATA.md` | The seed's organizations, people and generated history |
 | `docs/dev/ENVIRONMENTS.md` | Compose files, VPS instances, the demo's reset, Keycloak |
-| `docs/dev/WEBSITE.md` | apensum.ch: pages, showcases (`story`, `fixed`), clubs, chatbot, contact form, newsletter |
+| `docs/dev/PRODUCT.md` | One core, several products: the files a product owns, `PRODUCT`, `{{product}}`, calendar UIDs |
+| `docs/dev/WEBSITE.md` | afundum.com: pages, country table, contact form, newsletter |
 
 Read the file of the area you change before changing it, and keep it up to date in the same commit.
 
@@ -192,3 +195,9 @@ Read the file of the area you change before changing it, and keep it up to date 
   Keep these to erasable TypeScript (no enums) so Node tests can import them.\
   Its `exports` map has a `source` condition (the `.ts` sources, used by Vite, the web type check and all tests) and a built `dist/` (used by the API, which is CommonJS and loads it via `require` of ESM).\
   The API's `build` script builds the shared package first.
+
+## Apensum
+
+This checkout is Apensum, the core with its modules: what Apensum adds or says otherwise is in its own file, imported here.
+
+@docs/apensum/CLAUDE.md

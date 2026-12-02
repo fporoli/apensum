@@ -12,12 +12,8 @@ const manifests: { tables?: string[]; dbSchema?: string }[] = existsSync(plugins
       return existsSync(pkg) ? [JSON.parse(readFileSync(pkg, 'utf8')).apensum ?? {}] : [];
     })
   : [];
-// Tables the core's old changesets created in public for what is now a plugin, so they exist whether or not
-// that plugin is installed (CI and the core-only build have no private plugins): always the plugin's, never
-// in the core's schema.ts. The expenses plugin (private) introspects them into its own api/db/schema.ts.
-// (exchange_rates is the core's again since 100.)
-const LEGACY_PLUGIN_TABLES = ['expenses', 'expense_reports', 'expense_report_items'];
-const pluginTables = [...new Set([...LEGACY_PLUGIN_TABLES, ...manifests.flatMap((m) => m.tables ?? [])])];
+// Tables a plugin lists in its manifest (`apensum.tables`): introspected into the plugin's own api/db/schema.ts, never the core's.
+const pluginTables = [...new Set(manifests.flatMap((m) => m.tables ?? []))];
 const pluginSchemas = manifests.flatMap((m) => (m.dbSchema ? [m.dbSchema] : []));
 
 // Drizzle never owns migrations here — Liquibase does (see infra/liquibase).
@@ -32,7 +28,7 @@ export default defineConfig({
   // schema.ts/relations.ts and discards the rest.
   out: './.drizzle-introspect',
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? 'postgresql://worktime:worktime_dev_only@localhost:5431/worktime',
+    url: process.env.DATABASE_URL ?? 'postgresql://worktime:worktime_dev_only@localhost:5433/worktime',
   },
   introspect: {
     casing: 'preserve',

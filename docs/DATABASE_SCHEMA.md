@@ -203,9 +203,9 @@ erDiagram
 > `billing_admin`, and org-defined roles; `admin` can manage `manager`, `member`,
 > `guest`, and `developer`; `roles.admin_user_ids` is no longer read). A member's
 > manager is the `manager_user_id` of their `employee_assignments` row in force
-> (latest `valid_from` on or before the day): who their timesheet, absence and
-> expense submissions route to (see Timesheets below); a change is a new dated
-> row, so the history stays.
+> (latest `valid_from` on or before the day): who their timesheet and absence
+> submissions route to (see Timesheets below); a change is a new dated row, so the
+> history stays.
 
 ## Teams (2 tables)
 
@@ -351,7 +351,8 @@ erDiagram
 from `project_times`, which tags hours against a project/activity rather
 than recording whether someone was at work at all. A person's daily target
 comes from `work_schedules` (minutes per weekday, with history), public
-holidays (the canton in `organizations.settings.holidayRegion` plus
+holidays (the built-in days of the region in `organizations.settings.holidayRegion` or of the
+person's location, from the pack of `organizations.country` (151, docs/dev/COUNTRIES.md), plus
 `org_holidays`) and approved `absences` (see `packages/shared/src/worktime.ts`).
 A schedule with `time_recording = 'none'` (095, with `exemption_reason`
 `senior_executive` or `waiver`) has no target, timesheet or overtime; `daily`
@@ -488,10 +489,10 @@ erDiagram
 
 ## Documents (3 tables)
 
-Generic uploaded-file metadata (a doctor's note for an absence, a pay slip
-for an expense) — one table reused by any record that needs at most one
+Generic uploaded-file metadata (e.g. a doctor's note for an absence)
+— one table reused by any record that needs at most one
 evidence attachment, rather than a bespoke table per attachment kind. The
-owning record (`absences`, `expenses`) holds the relationship, via its own
+owning record (e.g. `absences`) holds the relationship, via its own
 nullable `document_id` FK into this table; access control is always
 checked through that owning row (its own owner/manager/admin rules), never
 through `documents` directly. The file itself lives on local disk under
@@ -537,7 +538,7 @@ person's projects that month, each with its approval status), identified by
 person and `period_start`. Approving or reopening a month issues a new
 version and sets `superseded_at` on the previous one, so at most one row per
 timesheet / person-month is current (partial unique indexes). The Documents
-page lists these with the person's absence and expense evidence, the
+page lists these with the person's absence evidence, the
 attachments of their flows and the personnel-file documents shared with
 them.
 
@@ -595,82 +596,6 @@ erDiagram
     USERS { uuid id PK }
     TIMESHEET_PERIODS { uuid id PK }
 ```
-
-## Expenses (7 tables; 3 diagrammed here)
-
-Employees log ad hoc expense line items and bundle a self-chosen subset into
-an expense report for approval — unlike `timesheet_periods` (an implicit
-date-range envelope), a report here is explicit, so `expense_report_items`
-links specific expenses to specific reports.
-
-```mermaid
-erDiagram
-    ORGANIZATIONS ||--o{ EXPENSES : "scopes"
-    USERS ||--o{ EXPENSES : "logs"
-    PROJECTS ||--o{ EXPENSES : "tags"
-    SUBPROJECTS ||--o{ EXPENSES : "tags"
-    ORGANIZATIONS ||--o{ EXPENSE_REPORTS : "scopes"
-    USERS ||--o{ EXPENSE_REPORTS : "owns"
-    USERS ||--o{ EXPENSE_REPORTS : "reviewed_by_user_id"
-    EXPENSE_REPORTS ||--o{ EXPENSE_REPORT_ITEMS : "bundles"
-    EXPENSES ||--o| EXPENSE_REPORT_ITEMS : "included as"
-    ORGANIZATIONS ||--o{ EXPENSE_REPORT_ITEMS : "scopes"
-
-    EXPENSES {
-        uuid id PK
-        uuid user_id FK
-        uuid organization_id FK
-        uuid project_id FK "nullable"
-        uuid subproject_id FK "nullable"
-        date expense_date
-        varchar category "static_data-backed picklist"
-        varchar sub_category "nullable, static_data-backed picklist"
-        numeric original_value "nullable, must be > 0"
-        char original_currency "nullable, ISO 4217"
-        char currency "ISO 4217"
-        numeric quantity "nullable, must be >= 0"
-        text comment "nullable"
-        text description "nullable"
-        numeric value "default 0 — org-currency amount, hand-entered"
-        numeric exchange_rate "nullable"
-        numeric unit_rate "nullable"
-        text vat_kind "nullable"
-        text correction_note "nullable"
-        boolean billable
-        uuid document_id FK "nullable -> documents; e.g. a pay slip"
-        jsonb data
-    }
-    EXPENSE_REPORTS {
-        uuid id PK
-        uuid organization_id FK
-        uuid user_id FK
-        text status "in_preparation / submitted / approved / rejected / correction / submitted_processing / processing_finished / request_payment / finished — CHECK constraint, not a DB enum"
-        text number "nullable"
-        timestamptz date_submitted "nullable"
-        uuid reviewed_by_user_id FK "nullable"
-        timestamptz reviewed_at "nullable"
-        text review_note "nullable"
-        uuid payrun_id "nullable -> expense_payruns"
-        jsonb data
-    }
-    EXPENSE_REPORT_ITEMS {
-        uuid id PK
-        uuid expense_report_id FK
-        uuid expense_id FK UK "one report per expense"
-        uuid organization_id FK
-    }
-    ORGANIZATIONS { uuid id PK }
-    USERS { uuid id PK }
-    PROJECTS { uuid id PK }
-    SUBPROJECTS { uuid id PK }
-```
-
-> `original_value`/`original_currency` capture exactly what the receipt says
-> and are both optional; `value` is the hand-entered amount in the org's
-> reporting currency (`currency`), defaulting to 0 until filled in.
-> `category`/`sub_category` are free-text picklists backed by `static_data`
-> (entity `expenses`), not DB enums or FKs; `currency` is a three-letter ISO code.
-> The expenses plugin owns these tables in `public` and declares them in `apensum.tables`; all 7 expenses tables are listed in Plugin-owned data.
 
 ## Workflows & Notifications (3 tables)
 
@@ -1014,9 +939,7 @@ erDiagram
 | `absence_status` | `pending`, `approved`, `rejected` |
 | `balance_entry_type` | `overtime`, `vacation` |
 
-`expense_reports.status` and `workflows.step`/`step_status` are plain `text`
-columns, not DB enums — the former is CHECK-constrained (see Expenses above),
-the latter is free-form.
+`workflows.step`/`step_status` are plain, free-form `text` columns, not DB enums.
 
 ## Saved reports
 
@@ -1101,33 +1024,20 @@ Additional core tables in `apps/api/src/db/schema.ts` omitted from the subsystem
 ## Plugin-owned data
 
 The plugin tables below are not part of the core Drizzle schema.\
-They are created by each plugin's Liquibase changelog and introspected into that plugin's `api/db/schema.ts`.\
-Standard product builds include the private plugin code; rebuilding from source requires the supplied plugin source trees or authorized access to their repositories.\
-These plugins own 51 tables: 44 in plugin schemas and 7 expenses tables in `public`; the tables exist in a database after their changelogs are migrated.\
+They are created by each plugin's Liquibase changelog and introspected into that plugin's `api/db/schema.ts`; the tables exist in a database after their changelogs are migrated.\
 Installing the code does not by itself enable a module or satisfy its license requirement.\
-Tables reference core records where appropriate, but polymorphic references such as `(source_table, source_id)` intentionally have no foreign key.
+Tables reference core records where appropriate, but polymorphic references such as `(source_table, source_id)` intentionally have no foreign key.\
+Core changeset 149 dropped the leftovers of the modules afundum does not ship (the expense tables in `public` and the `cases` schema).
 
 | Plugin / schema | Tables | Purpose |
 |---|---|---|
-| `billing` | `settings`, `customer_terms`, `project_rates`, `person_rates`, `pricing`, `billing_requests`, `invoices`, `invoice_lines`, `invoice_items`, `invoice_payments`, `reminders`, `written_off` | Organization billing settings; each customer's payment term (core `customers`); project/person rates and fixed/cap pricing; billing requests; invoices, lines, source links, payments, reminders, and write-offs. |
-| `cases` | `cases`, `case_documents`, `case_interviews`, `case_notes`, `case_members`, `assessment_templates`, `assessments`, `user_keys`, `case_keys` | Confidential case dossiers, document/interview records, passage notes (`case_notes`), explicit case sharing (`case_members`), assessment templates and drafts, and legacy key tables (`user_keys`/`case_keys`). |
-| `expenses` (`public`) | `expenses`, `expense_reports`, `expense_report_items`, `expense_payruns`, `expense_vat_lines`, `expense_inbox_tokens`, `expense_inbox_items` | Expenses and approval reports; report membership; payout runs; per-expense VAT split lines; receipt-by-email forwarding tokens and queued inbox items. |
-| `hr` | `work_permits`, `year_statements`, `exit_statements`, `reviews`, `review_reads`, `review_readers` | Work permits; issued year-end and exit balance statements; sealed performance review records, read logs, and delegated reviewers/readers. |
-| `hrplus` | `settings`, `templates`, `checklists`, `certificates`, `items`, `loans` | Organization settings and onboarding/offboarding templates and checklists; employee certificates; tracked equipment and loans. |
 | `notes` | `notes` | Personal, shared (`shared_with`, `hidden_by`), and private E2EE (`private`, `sealed`) notes per organization and user. |
-| `roster` | `shift_types`, `demand`, `profiles`, `assignments`, `published`, `wishes`, `calendar_mails`, `answers` | Shift definitions and staffing demand; roster profiles, assignments, published plans, shift wishes, mailed calendar invitations (`calendar_mails`), and member responses (`answers`). |
-| `whistle` | `reports`, `messages` | Anonymous whistleblowing reports and reporter/handler messages (subjects and message bodies sealed via `sealed`). |
 
-`cases.assessments` stores the section content, custom values, evidence and assessor guidance; for encrypted cases those sensitive fields are sealed in the `enc` envelope, and plaintext compute requests are not persisted.\
-The `cases.case_documents` and `cases.case_interviews` rows can also carry encrypted content; file bytes remain in the core document store.\
-The core's `vault_user_keys`, `vault_object_keys` (130) and `vault_object_escrow` (131, level Standard, sealed with the instance's master key) (docs/VAULT.md) store wrapped key material, never a passphrase or an unwrapped private or object key; `cases.user_keys` and `cases.case_keys` are their old copies (moved by the plugin's changeset 011), unused, to be dropped.\
-`billing.invoice_items` maps source records to invoice lines by `(source_table, source_id)`; `billing.written_off` records written-off expense sources. These polymorphic source ids intentionally have no FK.
-
-The HR and HR Plus plugins use different schemas (`hr` and `hrplus`), and their rows remain separate from the core's `users`, `organizations`, `documents` and `personnel_documents` tables.
+The core's `vault_user_keys`, `vault_object_keys` (130) and `vault_object_escrow` (131, level Standard, sealed with the instance's master key) (docs/VAULT.md) store wrapped key material, never a passphrase or an unwrapped private or object key.
 
 ## Support (2 tables)
 
-- `support_conversations` (138): a question handed over to the operators, from the website's chatbot (`channel` `website`: `name`, `email`, `phone` typed in, `transcript` the chatbot conversation, `token_hash` the hash of the visitor's tab's token) or the assistant (`assistant`: `user_id`, `organization_id`); `status` open/closed, `last_message_at`, and when the operators and the person last read (`operator_read_at`, `requester_read_at`) and the chat last asked (`requester_seen_at`).\
+- `support_conversations` (138): a question handed over to the operators from the assistant (`assistant`: `user_id`, `organization_id`), or from the former website chatbot (`website`: `name`, `email`, `phone`, `transcript`, `token_hash`; removed in afundum, its rows stay readable); `status` open/closed, `last_message_at`, and when the operators and the person last read (`operator_read_at`, `requester_read_at`) and the chat last asked (`requester_seen_at`).\
   Deleted 30 days after the last message; real time.
 - `support_messages` (138): `author` requester or operator (`operator_user_id`), `body`, `created_at`.
 - A license ordered on Organization settings -> Modules is a conversation of `channel` `order` (141), from the signed-in person like `assistant`.

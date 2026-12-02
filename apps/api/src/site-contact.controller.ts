@@ -5,6 +5,7 @@ import { sendMail, type MailOptions } from './mailer';
 import { pushToOperator, type OperatorPush } from './operator-push';
 import { isValidEmail } from './auth.controller';
 import { clientIp } from './client-ip';
+import { PRODUCT } from '@worktime3/shared/product';
 
 /** Per sender address (IP) and per hour. */
 export const CONTACT_LIMIT_PER_IP = 5;
@@ -17,10 +18,8 @@ export const CONTACT_MAX_LINKS = 3;
 /** The website form's topics (apps/site CONTACT_TOPICS), named in the subject for mail filters. */
 export const CONTACT_TOPICS: Record<string, string> = {
   general: 'Allgemeine Frage',
-  demo: 'Vorführung',
-  pilot: 'Erste Kunden / Pilot',
-  pricing: 'Anpassung / Offerte',
-  invest: 'Investition / Partnerschaft',
+  modules: `Module für ${PRODUCT.name}`,
+  partner: 'Partnerschaft / Länderpaket',
 };
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -44,7 +43,7 @@ export interface ContactForm {
 
 /** The website's origins that may post the form (and that the visitor is sent back to). */
 export function allowedOrigins(env: string | undefined = process.env.CONTACT_SITE_ORIGINS): string[] {
-  return (env || 'https://apensum.ch,https://www.apensum.ch,http://localhost:3010')
+  return (env || `https://${PRODUCT.siteHost},https://www.${PRODUCT.siteHost},http://localhost:3010`)
     .split(',')
     .map((o) => o.trim().replace(/\/$/, ''))
     .filter(Boolean);
@@ -152,7 +151,7 @@ export class SiteContactController {
       return done();
     }
 
-    const mail = contactMail(form ?? {}, process.env.CONTACT_EMAIL || 'info@apensum.ch');
+    const mail = contactMail(form ?? {}, process.env.CONTACT_EMAIL || PRODUCT.mail);
     if (!mail) return done('invalid');
     if (!this.allow(clientIp(req))) {
       // eslint-disable-next-line no-console

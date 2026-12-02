@@ -5,11 +5,12 @@
 // Mailpit's send API. Within a minute the API reads it (event-inbox.service.ts) and saves the answer.
 //
 //   node scripts/event-reply.mjs --as ueli@acme.com [--answer yes|no|maybe] [--comment "Ferien"]
-//                                [--title Training] [--mailpit http://localhost:8025]
+//                                [--title Training] [--mailpit http://localhost:8027]
 //
-// Mailpit: dev http://localhost:8025 (default), local http://localhost:8026, an instance's published inbox with its
-// login in the URL, e.g. https://admin:<password>@maildemo.apensum.ch.
+// Mailpit: dev http://localhost:8027 (default), local http://localhost:8028, an instance's published inbox with its
+// login in the URL, e.g. https://admin:<password>@maildemo.example.ch.
 import { simpleParser } from 'mailparser';
+import { PRODUCT } from '../packages/shared/src/product.ts';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {
@@ -20,7 +21,7 @@ const who = opt('as');
 const answer = opt('answer', 'yes');
 const comment = opt('comment', '');
 const title = opt('title', '');
-const url = new URL(opt('mailpit', 'http://localhost:8025'));
+const url = new URL(opt('mailpit', 'http://localhost:8027'));
 // Basic auth from the URL (fetch takes no credentials in it).
 const auth = url.username ? { Authorization: `Basic ${Buffer.from(`${decodeURIComponent(url.username)}:${decodeURIComponent(url.password)}`).toString('base64')}` } : {};
 url.username = '';
@@ -61,7 +62,7 @@ const organizer = prop('ORGANIZER');
 const organizerMail = organizer.replace(/^.*mailto:/i, '');
 const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 const reply = [
-  'BEGIN:VCALENDAR', 'PRODID:-//Apensum//event-reply.mjs//EN', 'VERSION:2.0', 'METHOD:REPLY', 'BEGIN:VEVENT',
+  'BEGIN:VCALENDAR', `PRODID:-//${PRODUCT.name}//event-reply.mjs//EN`, 'VERSION:2.0', 'METHOD:REPLY', 'BEGIN:VEVENT',
   prop('UID'), prop('RECURRENCE-ID'), prop('DTSTART'), prop('SEQUENCE'), `DTSTAMP:${stamp}`, organizer,
   `ATTENDEE;PARTSTAT=${PARTSTAT[answer]}:mailto:${who}`,
   comment ? `COMMENT:${comment.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n')}` : null,

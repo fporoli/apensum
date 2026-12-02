@@ -99,7 +99,7 @@ export interface ApiPlugin {
   calendarPeople?: CalendarPeopleSource;
   /**
    * Answers to its entries (yes, maybe, no), given in Termine or by a mail calendar's reply to a CalendarMailService
-   * invitation (UID `<module>-<uid>@apensum.ch`); the module checks the entry is the person's and still open.
+   * invitation (UID `<module>-<uid>@<product domain>`, packages/shared/src/product.ts); the module checks the entry is the person's and still open.
    */
   calendarAnswers?: CalendarAnswerHandler;
   /** Approvals: workflow actions, source tables and manager routing. */
@@ -122,6 +122,11 @@ export interface ApiPlugin {
    * caller is offered one of the plugin's tools (names `<id>_...`).
    */
   assistantHint?: string;
+  /**
+   * Who else a flow's step may go to (Flow-Designer, the blocks of `flows.flow`): the holders of a permission of the
+   * module, e.g. `permission:nav.billing` (Finance, for billing's "Kundenrechnung" flow). Only `permission:<object>`.
+   */
+  flowAssignees?: string[];
   /**
    * Whether the plugin reminds of residence permits ending in this organization: the core's own reminder
    * (workflow-dues.service.ts, from My Data's `residencePermitValidUntil`) then stays silent there.

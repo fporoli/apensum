@@ -1,6 +1,6 @@
 # Setting up a fresh server
 
-How to prepare a new Linux server (Ubuntu 24.04 LTS) for Apensum instances, before the first `vps` deploy.\
+How to prepare a new Linux server (Ubuntu 24.04 LTS) for afundum instances, before the first `vps` deploy.\
 docs/OPERATIONS.md's "Deploy → VPS" covers the GitHub side (Environment, secrets, variables) and "Moving an instance to another server" what follows on a server that replaces another.\
 It takes 20–40 minutes.
 
@@ -27,7 +27,7 @@ chmod 440 /etc/sudoers.d/ubuntu
 visudo -c                                              # checks the sudoers files; must say "parsed OK"
 ```
 
-Passwordless `sudo` lets `remote.sh` create a missing `/opt/apensum-<env>` and the backups install `age`.\
+Passwordless `sudo` lets `remote.sh` create a missing `/opt/<slug>-<env>` and the backups install `age`.\
 Without it, create those yourself (step 6) and install `age` by hand (step 5).
 
 ## 3. SSH key (as ubuntu)
@@ -43,14 +43,14 @@ chmod 600 ~/.ssh/authorized_keys
 ```
 
 No key pair yet?\
-Make one on your own computer with `ssh-keygen -t ed25519 -N '' -f apensum-vps`, put `apensum-vps.pub` on the server and the private key `apensum-vps` into the secret (`gh secret set VPS_SSH_KEY --env <env> < apensum-vps`).\
+Make one on your own computer with `ssh-keygen -t ed25519 -N '' -f afundum-vps`, put `afundum-vps.pub` on the server and the private key `afundum-vps` into the secret (`gh secret set VPS_SSH_KEY --env <env> < afundum-vps`).\
 Keep both files in the password manager: GitHub never shows a secret again.
 
-Check from your computer that `ssh -i apensum-vps ubuntu@<server>` works before going on.\
+Check from your computer that `ssh -i afundum-vps ubuntu@<server>` works before going on.\
 Then, optionally, turn off password and root logins over SSH:
 
 ```sh
-sudo tee /etc/ssh/sshd_config.d/90-apensum.conf <<'EOF'
+sudo tee /etc/ssh/sshd_config.d/90-afundum.conf <<'EOF'
 PasswordAuthentication no
 PermitRootLogin no
 EOF
@@ -121,7 +121,7 @@ sudo dpkg-reconfigure -plow unattended-upgrades       # answer Yes
 The shared Caddy (`/opt/edge`) and one directory per instance on this server, owned by the deploy user:
 
 ```sh
-sudo install -d -o ubuntu -g ubuntu /opt/edge /opt/apensum-prod /opt/apensum-demo /opt/apensum-preprod /opt/apensum-test
+sudo install -d -o ubuntu -g ubuntu /opt/edge /opt/afundum-prod /opt/afundum-demo /opt/afundum-preprod /opt/afundum-test   # <slug>-<env>: afundum here, apensum-… for apensum
 ```
 
 List only the instances this server will run.

@@ -4,19 +4,17 @@ import {
   SITE_NEWS_SLUGS, newsletterIssue, newsUnsubscribeToken, publicPostHtml, sitePostUrl, verifyNewsUnsubscribeToken,
 } from '../../apps/api/src/news-newsletter';
 import { publicSummary } from '../../apps/api/src/public-news.controller';
-import de from '../../apps/site/src/i18n/de.mjs';
-import fr from '../../apps/site/src/i18n/fr.mjs';
-import it from '../../apps/site/src/i18n/it.mjs';
 import en from '../../apps/site/src/i18n/en.mjs';
+import { PRODUCT } from '@worktime3/shared/product';
 
 const POST = '11111111-2222-3333-4444-555555555555';
 const DOC = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
-const API = 'https://api.apensum.ch/api/v1';
+const API = `https://api.${PRODUCT.siteHost}/api/v1`;
 
 test('the post links match the website News page of each language', () => {
-  for (const [lang, dict] of Object.entries({ de, fr, it, en })) assert.equal(SITE_NEWS_SLUGS[lang], (dict as Record<string, string>)['slug.news'], lang);
-  assert.equal(sitePostUrl('https://apensum.ch/', 'fr', POST), `https://apensum.ch/fr/actualites/?post=${POST}`);
-  assert.equal(sitePostUrl('https://wwwpp.apensum.ch', 'es', POST), `https://wwwpp.apensum.ch/de/news/?post=${POST}`);
+  for (const [lang, dict] of Object.entries({ en })) assert.equal(SITE_NEWS_SLUGS[lang], (dict as Record<string, string>)['slug.news'], lang);
+  assert.equal(sitePostUrl(`https://${PRODUCT.siteHost}/`, 'fr', POST), `https://${PRODUCT.siteHost}/en/news/?post=${POST}`);
+  assert.equal(sitePostUrl(`https://wwwpp.${PRODUCT.siteHost}`, 'es', POST), `https://wwwpp.${PRODUCT.siteHost}/en/news/?post=${POST}`);
 });
 
 test('a public post as HTML: pictures from the public API, only its own document references, escaped', () => {
@@ -37,13 +35,13 @@ test('the unsubscribe token is signed and bound to the subscriber', () => {
 
 test('the newsletter mail: subscriber language, HTML and text, browser and unsubscribe links, one-click header', () => {
   const post = { id: POST, texts: { de: { title: 'Neu: Spesen', body: 'Text mit **fett**\n\n- eins\n- zwei' }, fr: { title: 'Nouveau : frais', body: 'Texte <script>' } } };
-  const links = { apiRoot: API, siteUrl: 'https://apensum.ch/fr/actualites/?post=1', unsubscribeUrl: `${API}/public/newsletter/unsubscribe?t=abc` };
+  const links = { apiRoot: API, siteUrl: `https://${PRODUCT.siteHost}/en/news/?post=1`, unsubscribeUrl: `${API}/public/newsletter/unsubscribe?t=abc` };
   const fr = newsletterIssue(post, { lang: 'fr' }, links)!;
   assert.equal(fr.subject, 'Nouveau : frais');
   assert.match(fr.html, /<html lang="fr">/);
   assert.match(fr.html, /Texte &lt;script&gt;/);
   assert.match(fr.html, /Lire dans le navigateur/);
-  assert.match(fr.text, /Se désinscrire: https:\/\/api\.apensum\.ch\/api\/v1\/public\/newsletter\/unsubscribe\?t=abc/);
+  assert.ok(fr.text.includes(`Se désinscrire: ${API}/public/newsletter/unsubscribe?t=abc`));
   assert.deepEqual(fr.headers, { 'List-Unsubscribe': `<${links.unsubscribeUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' });
   const it = newsletterIssue(post, { lang: 'it' }, links)!;
   assert.equal(it.subject, 'Neu: Spesen', 'no Italian text: German');

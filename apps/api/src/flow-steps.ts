@@ -19,14 +19,23 @@ export const FLOW_STEPS_KIND = 'flows.flow';
 /** Who a request's step may go to. */
 const ASSIGNEES = [
   'manager', 'department', 'team', 'person',
-  'permission:nav.flows', 'permission:section.people.employment', 'permission:nav.expensePayout',
+  'permission:nav.flows', 'permission:section.people.employment',
   // Who keeps everyone's personal data (HR): e.g. a permit's renewal.
   'permission:section.basicdata.personalien',
-  // Who bills (Finance): billing's flows "Kundenrechnung" and "Zahlung überfällig" (its Auslöser' Vorlagen).
-  'permission:nav.billing',
 ];
 /** Work the person the flow is about does themselves (a permit to renew), or a mail to them; never a decision. */
 const WITH_ABOUT = [...ASSIGNEES, 'about'];
+
+/**
+ * A module's own assignees (ApiPlugin.flowAssignees, e.g. `permission:nav.billing`): every block of a flow's steps may
+ * go to them as well. Called while the plugins load, before the catalogue is used.
+ */
+export function registerFlowAssignees(assignees: readonly string[]): void {
+  for (const a of assignees) {
+    if (!/^permission:[A-Za-z0-9_.]+$/.test(a)) throw new Error(`A flow assignee is a permission: ${a}`);
+    for (const block of Object.values(FLOW_CATALOGUE.blocks)) if (!block.assignees.includes(a)) block.assignees.push(a);
+  }
+}
 
 /**
  * A request type's workflow (Admin settings -> Workflows, one per type): the steps a request of that type goes through

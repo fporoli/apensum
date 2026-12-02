@@ -63,11 +63,12 @@ FROM (VALUES
 ) AS v(id, branding)
 WHERE o.id = v.id::uuid AND NOT (o.settings ? 'branding');
 
--- Public holidays follow a canton (organizations.settings.holidayRegion, Organization settings ->
--- Working time and holidays). Only set while an organization has none.
+-- Public holidays follow a region of the organization's country (its country pack, docs/dev/COUNTRIES.md;
+-- organizations.settings.holidayRegion, Organization settings -> Working time and holidays). Only set while an
+-- organization has none. Globx is in the US, which has no pack yet: only its own days (below).
 UPDATE organizations o
 SET settings = o.settings || jsonb_build_object('holidayRegion', v.region)
-FROM (VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'ZH'), ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 'GE')) AS v(id, region)
+FROM (VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'ZH')) AS v(id, region)
 WHERE o.id = v.id::uuid AND NOT jsonb_exists(o.settings, 'holidayRegion');
 
 -- Acme marks home-office sessions (work-time settings `homeOffice`, off by default). Only set while unset.
@@ -221,7 +222,11 @@ WHERE organization_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND location_id I
 INSERT INTO org_holidays (organization_id, date, name, fraction, observed, location_id) VALUES
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '2025-09-15', 'Knabenschiessen', 0.5, true, '10ca7100-0000-0000-0000-000000000001'),
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '2026-09-14', 'Knabenschiessen', 0.5, true, '10ca7100-0000-0000-0000-000000000001'),
-  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '2027-09-13', 'Knabenschiessen', 0.5, true, '10ca7100-0000-0000-0000-000000000001')
+  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '2027-09-13', 'Knabenschiessen', 0.5, true, '10ca7100-0000-0000-0000-000000000001'),
+  -- Globx (US, no country pack): its own days off.
+  ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', '2026-07-03', 'Independence Day (observed)', 1, true, NULL),
+  ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', '2026-11-26', 'Thanksgiving', 1, true, NULL),
+  ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', '2026-12-25', 'Christmas Day', 1, true, NULL)
 ON CONFLICT DO NOTHING;
 
 -- Roles per membership (a membership can hold more than one). Everyone who manages someone
@@ -875,7 +880,7 @@ SELECT 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'flow:material', 'A flow of a typ
   '{"version": 1, "steps": [
      {"key": "manager", "do": ["review"], "assignTo": "manager", "reject": "back",
       "label": {"de": "Prüfung Vorgesetzte", "en": "Manager review", "fr": "Contrôle du supérieur", "it": "Verifica del superiore"}},
-     {"key": "finance", "do": ["review"], "assignTo": "permission:nav.expensePayout", "when": {"field.betrag": {"gt": 500}}, "reject": "back",
+     {"key": "finance", "do": ["review"], "assignTo": "department:finance", "when": {"field.betrag": {"gt": 500}}, "reject": "back",
       "label": {"de": "Prüfung Finanzen", "en": "Finance review", "fr": "Contrôle des finances", "it": "Verifica delle finanze"}},
      {"key": "order", "do": ["task"], "assignTo": "department:frontdesk", "reject": "back",
       "label": {"de": "Im Webshop bestellen", "en": "Order in the web shop", "fr": "Commander en ligne", "it": "Ordinare online"}},
@@ -954,7 +959,7 @@ WHERE organization_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND entity = 'flo
 
 INSERT INTO workflow_definitions (organization_id, name, description, steps, config)
 SELECT 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'flow:bewilligung_erneuern', 'A flow of a type with set steps: its steps, one after the other.', '[]'::jsonb,
-  '{"version":1,"steps":[{"key":"mail","do":["compose"],"assignTo":"permission:section.basicdata.personalien","reject":"back","mailTo":"about","label":{"de":"E-Mail schreiben","fr":"Écrire un e-mail","it":"Scrivere un''e-mail","en":"Write an e-mail"},"message":{"subject":{"de":"Ihre Bewilligung läuft am {{date}} ab","fr":"Votre autorisation échoit le {{date}}","it":"Il Suo permesso scade il {{date}}","en":"Your permit expires on {{date}}"},"text":{"de":"Guten Tag {{name}}\n\nIhre Aufenthalts- bzw. Arbeitsbewilligung ({{type}}) läuft am {{date}} ab. Bitte leiten Sie die Verlängerung rechtzeitig ein. Sobald Sie die neue Bewilligung erhalten haben, laden Sie bitte eine Kopie in Apensum hoch: unter Flows → Zu erledigen finden Sie die Aufgabe «Neue Bewilligung hochladen».\n\nBei Fragen helfen wir Ihnen gerne weiter.\n\nFreundliche Grüsse\n{{sender}}","fr":"Bonjour {{name}},\n\nVotre autorisation de séjour ou de travail ({{type}}) échoit le {{date}}. Veuillez lancer le renouvellement à temps. Dès que vous aurez reçu la nouvelle autorisation, veuillez en télécharger une copie dans Apensum : sous Flows → À faire, vous trouverez la tâche « Télécharger la nouvelle autorisation ».\n\nNous restons volontiers à votre disposition pour toute question.\n\nMeilleures salutations\n{{sender}}","it":"Buongiorno {{name}},\n\nIl Suo permesso di soggiorno o di lavoro ({{type}}) scade il {{date}}. La preghiamo di avviare per tempo il rinnovo. Non appena avrà ricevuto il nuovo permesso, carichi una copia in Apensum: in Flows → Da fare trova il compito «Caricare il nuovo permesso».\n\nRestiamo volentieri a disposizione per qualsiasi domanda.\n\nCordiali saluti\n{{sender}}","en":"Hello {{name}},\n\nYour residence or work permit ({{type}}) expires on {{date}}. Please start the renewal in time. As soon as you have received the new permit, please upload a copy in Apensum: under Flows → To do you will find the task “Upload the new permit”.\n\nWe are happy to help if you have any questions.\n\nKind regards\n{{sender}}"}}},{"key":"upload","do":["task"],"assignTo":"about","reject":"back","label":{"de":"Neue Bewilligung hochladen","fr":"Télécharger la nouvelle autorisation","it":"Caricare il nuovo permesso","en":"Upload the new permit"},"remindDays":5},{"key":"record","do":["task"],"assignTo":"permission:section.basicdata.personalien","reject":"back","label":{"de":"Neue Bewilligung erfassen","fr":"Saisir la nouvelle autorisation","it":"Registrare il nuovo permesso","en":"Record the new permit"},"remindDays":5}]}'::jsonb
+  '{"version":1,"steps":[{"key":"mail","do":["compose"],"assignTo":"permission:section.basicdata.personalien","reject":"back","mailTo":"about","label":{"de":"E-Mail schreiben","fr":"Écrire un e-mail","it":"Scrivere un''e-mail","en":"Write an e-mail"},"message":{"subject":{"de":"Ihre Bewilligung läuft am {{date}} ab","fr":"Votre autorisation échoit le {{date}}","it":"Il Suo permesso scade il {{date}}","en":"Your permit expires on {{date}}"},"text":{"de":"Guten Tag {{name}}\n\nIhre Aufenthalts- bzw. Arbeitsbewilligung ({{type}}) läuft am {{date}} ab. Bitte leiten Sie die Verlängerung rechtzeitig ein. Sobald Sie die neue Bewilligung erhalten haben, laden Sie bitte eine Kopie hoch: unter Flows → Zu erledigen finden Sie die Aufgabe «Neue Bewilligung hochladen».\n\nBei Fragen helfen wir Ihnen gerne weiter.\n\nFreundliche Grüsse\n{{sender}}","fr":"Bonjour {{name}},\n\nVotre autorisation de séjour ou de travail ({{type}}) échoit le {{date}}. Veuillez lancer le renouvellement à temps. Dès que vous aurez reçu la nouvelle autorisation, veuillez en télécharger une copie : sous Flows → À faire, vous trouverez la tâche « Télécharger la nouvelle autorisation ».\n\nNous restons volontiers à votre disposition pour toute question.\n\nMeilleures salutations\n{{sender}}","it":"Buongiorno {{name}},\n\nIl Suo permesso di soggiorno o di lavoro ({{type}}) scade il {{date}}. La preghiamo di avviare per tempo il rinnovo. Non appena avrà ricevuto il nuovo permesso, carichi una copia: in Flows → Da fare trova il compito «Caricare il nuovo permesso».\n\nRestiamo volentieri a disposizione per qualsiasi domanda.\n\nCordiali saluti\n{{sender}}","en":"Hello {{name}},\n\nYour residence or work permit ({{type}}) expires on {{date}}. Please start the renewal in time. As soon as you have received the new permit, please upload a copy: under Flows → To do you will find the task “Upload the new permit”.\n\nWe are happy to help if you have any questions.\n\nKind regards\n{{sender}}"}}},{"key":"upload","do":["task"],"assignTo":"about","reject":"back","label":{"de":"Neue Bewilligung hochladen","fr":"Télécharger la nouvelle autorisation","it":"Caricare il nuovo permesso","en":"Upload the new permit"},"remindDays":5},{"key":"record","do":["task"],"assignTo":"permission:section.basicdata.personalien","reject":"back","label":{"de":"Neue Bewilligung erfassen","fr":"Saisir la nouvelle autorisation","it":"Registrare il nuovo permesso","en":"Record the new permit"},"remindDays":5}]}'::jsonb
 WHERE NOT EXISTS (SELECT 1 FROM workflow_definitions WHERE organization_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND name = 'flow:bewilligung_erneuern');
 
 INSERT INTO flow_triggers (id, organization_id, event, enabled, lead_days, flow_type, target, department_id, confidential)
