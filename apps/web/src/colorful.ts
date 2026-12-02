@@ -93,20 +93,22 @@ export const ACTION_COLORS: Record<ButtonAction, string> = {
   lock: '#a16207', unlock: '#d97706', ai: '#9333ea', access: '#0d9488',
 };
 
-/** A color for each navigation entry, by its section; others (a new plugin's) by a hash of it. */
+/** A color for each of the core's navigation entries, by its section; a plugin's comes with its page (PageNav.color), else by a hash of it. */
 export const NAV_COLORS: Record<string, string> = {
-  home: '#6366f1', myData: '#4f46e5', documents: '#ca8a04', notes: '#eab308',
+  home: '#6366f1', myData: '#4f46e5', documents: '#ca8a04',
   workTime: '#2563eb', absences: '#0d9488', timesheet: '#7c3aed', calendar: '#ef4444',
   time: '#0ea5e9', projectTimesheet: '#a855f7',
   news: '#f97316', directory: '#10b981', flows: '#3b82f6', approvals: '#22c55e', requests: '#3b82f6',
   balances: '#f59e0b', reports: '#ec4899', users: '#e11d48', invitations: '#84cc16',
   orgSettings: '#64748b', importExport: '#0f766e', audit: '#6b7280', adminWorkflows: '#d946ef',
-  expenses: '#ea580c', expenseReports: '#f97316', expenseProcessing: '#c2410c', expensePayout: '#9a3412',
-  billing: '#16a34a', hr: '#db2777', hrDashboard: '#be185d', hrReviews: '#c026d3', hrStatements: '#9d174d', hrplus: '#0891b2',
-  roster: '#0284c7', whistle: '#dc2626', cases: '#7c3aed', casesTemplates: '#6d28d9',
 };
 
 const FALLBACK = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#8b5cf6', '#14b8a6', '#f97316', '#84cc16'];
+
+/** A plugin page's color (PageNav.color), registered when the plugins load (plugins.ts). */
+export function registerNavColor(section: string, color: string): void {
+  if (!NAV_COLORS[section]) NAV_COLORS[section] = color;
+}
 
 export function navColor(section: string): string {
   if (NAV_COLORS[section]) return NAV_COLORS[section];

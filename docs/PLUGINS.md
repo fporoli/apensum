@@ -24,7 +24,7 @@ plugins/<id>/
   tsconfig.api.json   the build: api/ -> dist/api (against the core's built declarations)
   shared/             optional: code both parts import (e.g. a report's definition and texts)
   changelog/          Liquibase: db.changelog-master.xml + NNN-name.sql, run after the core's (below)
-  api/index.ts        export default defineApiPlugin({ id, controllers, providers, reports, teamViews, plannedMinutes, calendarItems, calendarPeople, calendarAnswers, payroll, workflows, forms, documents, assistantTools, triggers, permitReminders, billables, projectBilling, historySources, vaultObjects, esignSources })
+  api/index.ts        export default defineApiPlugin({ id, controllers, providers, reports, teamViews, plannedMinutes, calendarItems, calendarPeople, calendarAnswers, payroll, workflows, forms, documents, assistantTools, assistantHint, triggers, permitReminders, billables, projectBilling, historySources, vaultObjects, esignSources })
   web/index.tsx       export default defineWebPlugin({ id, texts, pages, navGroups, orgSettings, publicRoutes, workflowKinds, notificationSections, projectDialog, projectActions, customerCards, homeCards, stepActions, teamViews, documentCategories, reports })
   web/tsconfig.json   editor only: extends apps/web/tsconfig.json
   web/texts.ts        the plugin's UI texts, en/de/fr/it with the same keys
@@ -109,6 +109,7 @@ hashes and who may open a page are built from the core's and the plugins' pages 
     group: 'expenses',            // a core group or one of the plugin's navGroups
     label: 'nav.expenses',        // i18n key
     icon: <ReceiptLongIcon fontSize="small" />,
+    color: '#ea580c',             // optional: the icon's color in the colorful look; else one by the section's name
     after: 'home',                // the entry it follows; at the end when unset/unknown
     parent: 'users',              // optional: a sub-entry of that page's entry
     showForChildren: true,        // optional: shown while one of its sub-entries is allowed
@@ -295,6 +296,8 @@ so the endpoint's checks run unchanged; it returns `{ data, action? }` (`data` g
 controller's checks. `plugins/notes/api/assistant-tools.ts` is the short example (list, add, delete one's notes);
 `plugins/expenses/api/assistant-tools.ts`, `roster`, `billing`, `hrplus` and `hr` have their own.
 Leave out what must not reach the model: the cases module (end-to-end encrypted) and the reporting office have no tools.
+
+`assistantHint` is one line for the assistant's instructions about the plugin's data (what its tools cover, what not to mix up), given while the caller is offered one of its tools; the core's prompt names no module.
 
 `triggers` (a `TriggerSource`, types in the contract): events for Auslöser, the core's triggers (docs/dev/FLOWS.md).\
 Its `events` have ids that start with the plugin's id (`hr.anniversary`), labels in four languages, the placeholders they give the flow types' e-mail templates, a default lead time (`false`: as soon as known), the section their flows link to (`?user=<id>`) and `sensitive` (a permission object: only who edits it for everyone sees and sets up their triggers).\
