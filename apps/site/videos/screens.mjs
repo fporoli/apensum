@@ -3,10 +3,12 @@
 //
 //   npm run dev:seed                          # demo data up to yesterday
 //   npm run site:screens [-- time-1 admin-2]  # all shots, or some; needs the dev API and web running
+//   npm run site:screens -- hr-cases --redraft  # the case reviews drafted again by the AI
 //   npm run site:videos:publish               # upload them with the videos, then deploy the site
 //
 // Before the shots it creates what the pages should show and the seed lacks: a pending vacation
-// request and a request thread between Ueli and Marco (once; reruns find them). The shot ids are
+// request, a request thread between Ueli and Marco and, for each language, an HR case review with its AI
+// draft (once; reruns find them; the drafts use the dev API's AI budget). The shot ids are
 // the ones src/pages.mjs FEATURE_SHOTS names; each one is the app's content area (no navbar).
 import { createHmac } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
@@ -35,7 +37,7 @@ async function api(token, method, path, body) {
 async function apiLogin(user) {
   const r = await api(null, 'POST', '/auth/login', { email: `${user}@acme.com`, password: user });
   if (!r.ok) throw new Error(`login ${user}: ${r.error}`);
-  return { token: r.token, orgId: r.memberships[0].organizationId };
+  return { token: r.token, userId: r.userId, orgId: r.memberships[0].organizationId };
 }
 
 /** First Monday after the first of next month and that week's Friday (yyyy-mm-dd). */
@@ -120,6 +122,54 @@ async function prepare() {
     });
     console.log('screens: material flow', r.ok ? 'created' : r.error);
   }
+  if (!wanted.length || wanted.includes('hr-cases')) await caseReviews();
+}
+
+/**
+ * The HR case reviews for the shot `hr-cases` (the website's HR page): per language a case "Lange Krankheit mit IV
+ * und KTG" for another person, with Ulla's AI draft in that language (the answer's language is her profile's, set
+ * for the draft and put back). A case that already has its draft is kept; `--redraft` drafts again (after the prompt changed).
+ */
+const CASE_PEOPLE = { de: 'Ueli', fr: 'Uma', it: 'Marco', en: 'Alice' };
+const CASE_QUESTIONS = {
+  de: 'Seit 45 Tagen zu 100 % krank. Wer zahlt jetzt und ab wann, bis wann gilt die Sperrfrist, und müssen wir die IV melden?',
+  fr: 'Malade à 100 % depuis 45 jours. Qui paie maintenant et dès quand, jusqu’à quand court le délai de protection, et devons-nous annoncer le cas à l’AI ?',
+  it: 'Malato al 100 % da 45 giorni. Chi paga ora e da quando, fino a quando vale il periodo di protezione, e dobbiamo annunciare il caso all’AI?',
+  en: 'Sick at 100 % for 45 days. Who pays now and from when, until when does the protection period run, and must we report the case to disability insurance?',
+};
+async function caseReviews() {
+  const ulla = await apiLogin('ulla');
+  const base = `/organizations/${ulla.orgId}/hr/cases`;
+  const me = await api(ulla.token, 'GET', '/users/me');
+  const ownLocale = me.locale ?? me.user?.locale ?? 'de';
+  const since = new Date(Date.now() - 45 * 86400000).toISOString().slice(0, 10);
+  try {
+    for (const [lang, first] of Object.entries(CASE_PEOPLE)) {
+      const list = await api(ulla.token, 'GET', base);
+      const person = list.people?.find((x) => x.name.startsWith(`${first} `));
+      if (!person) { console.log(`screens: case review (${lang}): no ${first}`); continue; }
+      let id = list.cases?.find((c) => c.userId === person.userId && c.template === 'sicknessLong' && c.status === 'draft')?.id;
+      if (!id) {
+        const r = await api(ulla.token, 'POST', base, { userId: person.userId, template: 'sicknessLong' });
+        if (!r.ok) { console.log(`screens: case review (${lang})`, r.error); continue; }
+        id = r.id;
+      }
+      const c = await api(ulla.token, 'GET', `${base}/${id}`);
+      if (c.data?.answer && !process.argv.includes('--redraft')) continue;
+      // The app's facts, with a sickness of 45 days and a KTG as on the website's sample; what follows from the
+      // sickness (end of continued pay, protection period) is left to the draft.
+      const { continuationExhaustedOn, protectedUntil, ...facts } = c.data?.facts ?? {};
+      await api(ulla.token, 'PUT', `${base}/${id}`, { facts: {
+        ...facts, workload: 100, incapacity: [{ from: since, to: null, percent: 100 }], scale: facts.scale ?? 'bern',
+        ktg: true, ktgWaitingDays: 30, ktgPercent: 80, ktgMaxDays: 720, noticeGiven: 'none', ivReported: false, question: CASE_QUESTIONS[lang],
+      } });
+      await api(ulla.token, 'PATCH', `/users/${ulla.userId}`, { locale: lang });
+      const d = await api(ulla.token, 'POST', `${base}/${id}/draft`);
+      console.log(`screens: case review (${lang}, ${first})`, d.ok ? 'drafted' : `${d.error}${d.missing ? ` ${d.missing.join(',')}` : ''}`);
+    }
+  } finally {
+    await api(ulla.token, 'PATCH', `/users/${ulla.userId}`, { locale: ownLocale });
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -201,6 +251,18 @@ const SHOTS = {
   'support-operator-3': { user: 'operator', hash: '#/super-admin/instance' },
   // HR-Prozesse (the hr plugin): the deadlines HR works through.
   'hr-1': { user: 'ulla', hash: '#/hr' },
+  // Its case review (the website's HR page): the language's case, from the question down to the AI's draft and who pays when.
+  'hr-cases': { user: 'ulla', hash: '#/hr', height: 1180, async go(p) {
+    await p.locator('main').getByRole('tab', { name: /^(Fallabklärung|Analyse de cas|Analisi dei casi|Case reviews)$/ }).click();
+    await sleep(1500);
+    await p.locator('main tbody tr').filter({ hasText: new RegExp(`^${CASE_PEOPLE[p.lang]} `) }).first().click();
+    const q = p.locator('main').getByLabel(/^(Ihre Frage|Votre question|La sua domanda|Your question)/).first();
+    await q.waitFor();
+    await sleep(1200);
+    await q.scrollIntoViewIfNeeded();
+    const top = (await q.boundingBox()).y;
+    await p.evaluate((dy) => window.scrollBy(0, dy), top - 96);
+  } },
   // The club Social (seed.sql, docs/dev/DEMO_DATA.md): its dates with the members' answers, then the hours on its projects.
   'club-1': { user: 'admin', domain: 'social.com', hash: '#/events' },
   'club-2': { user: 'ueli', domain: 'social.com', hash: '#/time', async go(p) {
@@ -282,6 +344,17 @@ async function contentBottom(page, max) {
 }
 
 async function shoot(page, id, shot, file) {
+  // `height`: a taller window for this shot only.
+  const before = page.viewportSize();
+  if (shot.height) await page.setViewportSize({ width: before.width, height: shot.height });
+  try {
+    await shootIn(page, id, shot, file);
+  } finally {
+    if (shot.height) await page.setViewportSize(before);
+  }
+}
+
+async function shootIn(page, id, shot, file) {
   await page.evaluate((h) => { window.location.hash = h; }, shot.hash);
   await sleep(1800);
   if (shot.tab !== undefined) {
@@ -355,6 +428,7 @@ try {
       const key = shot.full ? `${who}:${id}` : shot.phone ? `${who}:phone` : who;
       if (!sessions.has(key)) sessions.set(key, await login(browser, shot.user, lang, !!shot.phone, shot.domain));
       const { page } = sessions.get(key);
+      page.lang = lang;
       const file = join(MEDIA, `feature-${id}-${lang}.jpg`);
       try {
         await shoot(page, id, shot, file);
