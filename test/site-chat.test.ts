@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { chatLang, chatSystemPrompt, cleanHistory, cleanPhone, handoverMail, siteKnowledge } from '../api/site-chat';
 import { SiteChatController, CHAT_PER_IP_HOUR } from '../api/site-chat.controller';
-import de from '../../../apps/site/src/i18n/de.mjs';
+import de from '../../../product/site/i18n/de.mjs';
 
 const AZURE = {
   AZURE_OPENAI_ENDPOINT: 'https://apensum-test.openai.azure.com', AZURE_OPENAI_KEY: 'k', AZURE_OPENAI_DEPLOYMENT: 'gpt',

@@ -1,5 +1,5 @@
 // The website's chatbot (site-chat.controller.ts): what it knows, how it is told to answer, and the checks on what the
-// browser sends. It knows the website's own texts only (apps/site/src/i18n, the pages about Apensum), so it says what
+// browser sends. It knows the website's own texts only (Apensum's apps/site/src/i18n, the pages about Apensum), so it says what
 // the website says; what is not there it does not know, and it offers to pass the question on to Apensum.
 // Pure functions, tested in test/api/site-chat.test.ts.
 

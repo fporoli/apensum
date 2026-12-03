@@ -55,8 +55,11 @@ export function checkoutRoot(from = __dirname): string {
   return resolve(from, '../../../..');
 }
 
-/** Where the website's texts are, under the checkout (SITE_CHAT_TEXTS overrides). */
-export const SITE_TEXTS = 'apps/site/src/i18n';
+/**
+ * Where the website's texts are, under the core's checkout (SITE_CHAT_TEXTS overrides): Apensum's product folder brings
+ * them there (its site/i18n, a link to apps/site/src/i18n; the core's scripts/product.mjs).
+ */
+export const SITE_TEXTS = 'product/site/i18n';
 
 /** `import()` that TypeScript leaves alone (the API is CommonJS; the website's texts are ES modules). */
 const importModule = new Function('specifier', 'return import(specifier)') as (specifier: string) => Promise<{ default: Record<string, unknown> }>;
