@@ -358,7 +358,7 @@ ${
       <h2>${t('home.oss.title')}</h2>
       <p class="lead">${t('home.oss.text')}</p>
       <p><a class="link-arrow" href="${ctx.link('opensource')}">${t('opensource.title')}${icon('arrow')}</a></p>
-      ${githubButton(ctx, t('home.oss.link'))}
+      <p class="actions">${sourceButtons(ctx)}${coreButton(ctx)}</p>
     </div>
   </div>
 </section>`
@@ -457,9 +457,20 @@ ${ctaBand(ctx)}`;
   return layout(ctx, { title: t('features.meta.title'), description: t('features.meta.description'), body });
 }
 
-/** A button to the public repository: GitHub's mark, the label and the repository's address. */
-function githubButton(ctx, label) {
-  const url = ctx.config.sourceUrl;
+/** A button to the website of afundum, the open-source core Apensum is built on; empty without `coreUrl`. */
+function coreButton(ctx) {
+  const url = ctx.config.coreUrl;
+  return url ? `<a class="btn btn-ghost" href="${esc(url)}" rel="noopener">${icon('globe')}<span>${ctx.t('home.oss.core')}</span></a>` : '';
+}
+
+/** The buttons to both public repositories: afundum, the framework, and Apensum's own (the product without its modules). */
+function sourceButtons(ctx) {
+  const { config, t } = ctx;
+  return (config.sourceUrl ? githubButton(t('home.oss.link'), config.sourceUrl) : '') + (config.productSourceUrl ? githubButton(t('home.oss.linkProduct'), config.productSourceUrl) : '');
+}
+
+/** A button to a public repository: GitHub's mark, the label and the repository's address. */
+function githubButton(label, url) {
   const repo = url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
   return `<a class="btn btn-ghost github-link" href="${esc(url)}" rel="noopener">${githubMark()}<span>${label}</span><span class="muted github-repo">${esc(repo)}</span></a>`;
 }
@@ -540,7 +551,7 @@ export function security(ctx) {
     ([k, ic]) => `<article class="card feature">
       <div class="feature-icon">${k === 'opensource' ? githubMark() : icon(ic)}</div>
       <h2 class="h3">${t(`security.${k}.title`)}</h2>
-      <p>${t(`security.${k}.text`)}</p>${k === 'opensource' ? `\n      ${githubButton(ctx, t('home.oss.link'))}` : ''}
+      <p>${t(`security.${k}.text`)}</p>${k === 'opensource' ? `\n      <p class="actions">${sourceButtons(ctx)}</p>` : ''}
     </article>`,
   ).join('\n  ')}
   </div>
@@ -551,7 +562,7 @@ ${ctaBand(ctx)}`;
 }
 
 /**
- * Open-source time recording for Switzerland (page `opensource`): what of Apensum is open (the core, AGPL-3.0) and
+ * Open-source time recording for Switzerland (page `opensource`): what of Apensum is open (the core afundum, AGPL-3.0) and
  * what is not (the module pages' modules, named from them), running it oneself or hosted in Switzerland, and questions
  * people search for (also as FAQPage structured data). Claims must match the repository and the app.
  */
@@ -573,7 +584,7 @@ export function platform(ctx) {
     <p class="eyebrow">${icon('layers')}${t('nav.platform')}</p>
     <h1>${t('platform.title')}</h1>
     <p class="lead">${t('platform.lead')}</p>
-    <p class="actions"><a class="btn btn-ghost" href="${link('plugins')}">${icon('plug')}${t('platform.docs')}</a>${ctx.config.sourceUrl ? githubButton(ctx, t('home.oss.link')) : ''}</p>
+    <p class="actions"><a class="btn btn-ghost" href="${link('plugins')}">${icon('plug')}${t('platform.docs')}</a>${sourceButtons(ctx)}${coreButton(ctx)}</p>
   </div>
 </section>
 <section class="section tight">
@@ -610,11 +621,16 @@ export function opensource(ctx) {
     <p class="eyebrow">${icon('code')}${t('nav.opensource')}</p>
     <h1>${t('opensource.title')}</h1>
     <p class="lead">${t('opensource.lead')}</p>
-    ${ctx.config.sourceUrl ? githubButton(ctx, t('home.oss.link')) : ''}
+    <p class="actions">${sourceButtons(ctx)}${coreButton(ctx)}</p>
   </div>
 </section>
 <section class="section tight">
   <div class="wrap grid grid-2">
+    <article class="card feature">
+      <div class="feature-icon">${icon('layers')}</div>
+      <h2 class="h3">${t('opensource.core.title')}</h2>
+      <p>${t('opensource.core.text')}</p>${ctx.config.coreUrl ? `\n      <a class="link-arrow" href="${esc(ctx.config.coreUrl)}" rel="noopener">${t('home.oss.core')}${icon('arrow')}</a>` : ''}
+    </article>
     <article class="card feature">
       <div class="feature-icon">${icon('code')}</div>
       <h2 class="h3">${t('opensource.open.title')}</h2>

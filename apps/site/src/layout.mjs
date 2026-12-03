@@ -173,6 +173,7 @@ function footer(ctx) {
       <a href="${ctx.demo}">${t('cta.demo')}</a>
       ${config.appUrl ? `<a href="${esc(config.appUrl)}">${t('nav.login')}</a>` : ''}
       ${config.sourceUrl ? `<a class="footer-github" href="${esc(config.sourceUrl)}" rel="noopener">${t('nav.source')}${githubMark()}</a>` : ''}
+      ${config.productSourceUrl ? `<a class="footer-github" href="${esc(config.productSourceUrl)}" rel="noopener">${t('nav.sourceProduct')}${githubMark()}</a>` : ''}
     </nav>
     <nav aria-label="${t('nav.modules')}">
       <h2>${t('nav.modules')}</h2>
@@ -189,7 +190,7 @@ function footer(ctx) {
       <a href="${link('privacy')}">${t('nav.privacy')}</a>
     </nav>
   </div>
-  <div class="wrap footer-base muted">© ${year} Apensum · ${t('footer.madeIn')}${config.sourceUrl ? ` · ${t('footer.openSource')}` : ''}</div>
+  <div class="wrap footer-base muted">© ${year} Apensum · ${t('footer.madeIn')}${config.coreUrl ? ` · ${t('footer.builtOn')} <a href="${esc(config.coreUrl)}" rel="noopener">afundum</a>` : ''}${config.sourceUrl ? ` · ${t('footer.openSource')}` : ''}</div>
 </footer>`;
 }
 

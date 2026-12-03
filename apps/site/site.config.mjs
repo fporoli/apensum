@@ -13,8 +13,12 @@ export default {
    * CONTACT_EMAIL). Empty = no form, only the e-mail link.
    */
   contactUrl: process.env.SITE_CONTACT_URL || '',
-  /** The public source code (AGPL-3.0): footer, home page and security page. Empty = not mentioned. */
-  sourceUrl: process.env.SITE_SOURCE_URL ?? 'https://github.com/fporoli/apensum',
+  /** The public source code of the core, afundum (AGPL-3.0): footer, home page and security page. Empty = not mentioned. */
+  sourceUrl: process.env.SITE_SOURCE_URL ?? 'https://github.com/fporoli/afundum',
+  /** Apensum's own repository (the product on top of afundum, without the private modules): shown beside `sourceUrl`. Empty = not mentioned. */
+  productSourceUrl: process.env.SITE_PRODUCT_SOURCE_URL ?? 'https://github.com/fporoli/apensum',
+  /** The open-source core Apensum is built on, named on the home, platform and open-source pages and in the footer. Empty = not mentioned. */
+  coreUrl: process.env.SITE_CORE_URL ?? 'https://afundum.com',
   /** SECO's page on working-time recording, the source the Working Hours Act page cites. */
   lawSourceUrl: 'https://www.seco.admin.ch/de/arbeitszeiterfassung',
   /** Where contact mail goes (mailto links). */
