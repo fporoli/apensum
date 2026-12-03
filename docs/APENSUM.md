@@ -63,6 +63,19 @@ npm run core:modules -- --set     # PRIVATE_PLUGINS from core.json "modules"
 A core change is made in afundum and pushed there; Apensum takes it in with `core:bump`, which only accepts a pushed commit (or one of a local afundum named by `CORE_SOURCE`, to try it before pushing).\
 Until 2026-12 this repository was a copy of afundum that merged its changes (`scripts/merge-core.mjs`, removed); its history up to then still holds the core.
 
+## The product folder
+
+`product/` holds the files with which Apensum replaces the core's (the core's `docs/dev/PRODUCT.md` "The product folder"):
+
+- `product.ts`: name Apensum, slug `apensum`, apensum.ch (never change `domain`, `feedUidHost` or `slug` of a running product).
+- `public/manifest.webmanifest`: the installed app's name.
+- `simulation/life.cjs`: the Whale simulation, with the modules' parts.
+- `README.md`: a link to the front page (`../README.md`), so the images carry Apensum's, which the chatbot (sitechat) searches with the docs.
+- `site/i18n`: a link to the website's texts (`apps/site/src/i18n`), which the chatbot answers from in the image.
+
+The mark and icons are the core's.\
+The core's `scripts/product.mjs check product` says whether this folder fits a core; `apply` puts it over one (`npm run core:setup` does it for `.core`, the workflows for each build).
+
 ## Local development
 
 ```sh
