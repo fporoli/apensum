@@ -1,5 +1,7 @@
 {
   "version": "2.0.0",
+  // The core's tasks, run in .core (npm run core:setup makes this file from .core/.vscode/tasks.json).
+  "options": { "cwd": "${workspaceFolder}/.core", "env": { "PRODUCT_ROOT": "${workspaceFolder}" } },
   "tasks": [
     {
       "label": "api: prepare",

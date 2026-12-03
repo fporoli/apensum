@@ -252,8 +252,11 @@ On the VPS the shared edge proxy routes each instance's three hostnames (`WEB_SU
 
 ## Dev and Local deployment
 
-Each environment has its own env file: `.env.dev` (N=1) and `.env.local` (N=2), copied once from `env.example.dev.cfg` / `env.example.local.cfg`.\
-The `dev:*` and `local:*` npm scripts load that file for you (`scripts/with-env.mjs`; the file's values win over your shell's), on macOS, Linux and Windows alike.\
+Apensum is built from the core afundum at the commit `core.json` names ([docs/APENSUM.md](docs/APENSUM.md) "The core").\
+`npm run core:setup` checks it out into `.core/` (ignored), applies Apensum's product folder, clones the modules into `.core/plugins/<id>` (`gh` must be logged in, for the private ones), links `.env.dev` / `.env.local` there, runs `npm install` and makes `.vscode` from the core's; run it again after `git pull` or `npm run core:bump`.\
+The scripts below are the core's: here they run in `.core` (`node scripts/core.mjs run <script>`), with Apensum's ports, data (`.core/data-dev`, `.core/data-local`) and repository.\
+Each environment has its own env file: `.env.dev` (N=1) and `.env.local` (N=2), copied once from `env.example.dev.cfg` / `env.example.local.cfg` (`core:setup` does it when they are missing).\
+The `dev:*` and `local:*` npm scripts load that file for you (the core's `scripts/with-env.mjs`; the file's values win over your shell's), on macOS, Linux and Windows alike.\
 The base scripts underneath (`db:migrate`, `db:seed`, `start`, …) read only the process environment; CI and the deploys call them with config from GitHub.\
 `db:seed` refuses to run without `DATABASE_URL`, and the API logs an OFFLINE warning at startup without it.
 
@@ -271,16 +274,16 @@ The base scripts underneath (`db:migrate`, `db:seed`, `start`, …) read only th
 | `local:migrate` / `local:seed` / `local:introspect` / `local:psql` | database tasks against the local database |
 | `local:resetdb` | **Destructive.** The same reset for the local database |
 
-To run any other command with an environment loaded: `node scripts/with-env.mjs dev <command> [args...]`.
+To run any other command with an environment loaded: `node .core/scripts/with-env.mjs dev <command> [args...]`.
 
 ### One command for every environment
 
-`npm run stack -- <env> <steps...> [--reset] [--yes] [--skip-ci]` (`scripts/stack.mjs`) does the usual round in any environment: `dev`, `local`, a VPS instance (`prod`, `preprod`, `test`, … = its GitHub Environment) or `azure`.\
+`npm run stack -- <env> <steps...> [--reset] [--yes] [--skip-ci]` (the core's `scripts/stack.mjs`, with `PRODUCT_ROOT` = this checkout: it pushes, builds and deploys this repository and the modules, after checking that `core.json`'s core commit is on GitHub) does the usual round in any environment: `dev`, `local`, a VPS instance (`prod`, `preprod`, `test`, … = its GitHub Environment) or `azure`.\
 Steps always run in the same order, whatever order you give them (`--skip-ci` skips waiting for CI on VPS deploys in emergencies):
 
 | Step | Local (`dev` / `local`) | Remote (`vps` / `azure` via `gh` CLI) |
 | --- | --- | --- |
-| `push` | `git push` of the current branch (commit first) | the same, then the plugin repositories cloned into `plugins/` |
+| `push` | the module repositories in `.core/plugins/`, then `git push` of this repository's branch (commit first) | the same |
 | `build` | dev: `npm run build`; local: build the Docker images | wait for `build-push` of HEAD (dispatched off `main`); on `main` the push's own build, built again only when its log shows an older commit of a plugin |
 | `reset` | **Destructive.** `dev:resetdb` / `local:resetdb` | **Destructive**, asks you to type the environment name: VPS `reset-seed`, or with `start` one `deploy-reset` run (migrations once); Azure drops and re-creates the Postgres server (`dropdb` + `initdb` with seed) |
 | `start` | dev: Docker services, then API + web on the host (Ctrl-C stops both); local: `local:up` | deploy HEAD's `sha-xxxxxxx` images (`vps` deploy / `azure-deploy`), before any reset |
@@ -304,8 +307,7 @@ The remote steps only trigger and follow the workflows; their config stays in Gi
 **dev** (pg + Mailpit in Docker, API + web on the host):
 
 ```sh
-cp env.example.dev.cfg .env.dev        # once; Windows: copy
-npm install
+npm run core:setup                     # .core, the modules, .env.dev / .env.local (once, and after a pull)
 npm run dev:up                         # pg + migrate + mailpit
 npm run dev:seed
 npm run build
@@ -322,7 +324,6 @@ npm run dev:web    # vite, http://localhost:3001
 **local** (everything in Docker, behind Caddy):
 
 ```sh
-cp env.example.local.cfg .env.local    # once
 npm run local:up
 npm run local:seed
 ```

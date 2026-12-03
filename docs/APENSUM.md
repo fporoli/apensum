@@ -62,3 +62,17 @@ npm run core:modules -- --set     # PRIVATE_PLUGINS from core.json "modules"
 
 A core change is made in afundum and pushed there; Apensum takes it in with `core:bump`, which only accepts a pushed commit (or one of a local afundum named by `CORE_SOURCE`, to try it before pushing).\
 Until 2026-12 this repository was a copy of afundum that merged its changes (`scripts/merge-core.mjs`, removed); its history up to then still holds the core.
+
+## Local development
+
+```sh
+git clone https://github.com/fporoli/apensum.git && cd apensum
+npm run core:setup        # .core: afundum at core.json's commit, product/ applied, the modules, .env files, npm install, .vscode
+npm run dev:up && npm run dev:seed && npm run build
+npm run dev:api           # http://localhost:8001; npm run dev:web: http://localhost:3001
+```
+
+`.core` is a git checkout of afundum (detached at `core.json`'s commit): a core change can be made there, committed on a branch and pushed to afundum (Apensum's replaced files are skip-worktree there and stay out of it), then taken in with `npm run core:bump -- <commit>`.\
+A module is changed in `.core/plugins/<id>` and committed in its repository; `sitechat` there is a worktree of this repository's branch `sitechat`.\
+`core:setup` leaves a `.core` with uncommitted changes where it is, and a module folder that exists as it is.\
+The VS Code launches and tasks (`.vscode`, made by `core:setup` from the core's) run the core's in `.core` with Apensum's ports.
