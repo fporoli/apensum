@@ -44,8 +44,14 @@
 		}
 	}
 
+	# Moved pages' old addresses (301), written by the build into the release (apps/site/src/layout.mjs MOVED). A glob, so
+	# a server without a release yet still starts; remote.sh reloads this Caddy after switching `current`.
+	import /srv/current/redirects*.caddy
+
 	handle {
-		file_server
+		file_server {
+			hide redirects.caddy
+		}
 	}
 
 	handle_errors {

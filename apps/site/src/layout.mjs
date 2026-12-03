@@ -81,6 +81,46 @@ export function context(dicts, lang, page, config, assets) {
 }
 
 /** The modules submenu: the optional modules, then how to build one's own. */
+/**
+ * Pages that moved: their former slug per language (the module pages went under module/ in December 2026). The build
+ * writes a permanent redirect from each to the page's path now (redirects.caddy, imported by infra/site/Caddyfile),
+ * so links and search results that still name the old address keep working; the module folders themselves go home.
+ */
+export const MOVED = {
+  cases: { de: 'faelle-gutachten', en: 'cases-assessments', fr: 'dossiers-evaluations', it: 'casi-perizie' },
+  expenses: { de: 'spesen', en: 'expenses', fr: 'frais', it: 'spese' },
+  roster: { de: 'dienstplan', en: 'shift-planning', fr: 'planning-des-services', it: 'piano-turni' },
+  clubs: { de: 'vereine', en: 'clubs', fr: 'associations', it: 'associazioni' },
+  hr: { de: 'hr-prozesse', en: 'hr-processes', fr: 'processus-rh', it: 'processi-hr' },
+  hrplus: { de: 'personaladministration', en: 'personnel-administration', fr: 'administration-du-personnel', it: 'amministrazione-del-personale' },
+  billing: { de: 'kundenrechnungen', en: 'customer-invoicing', fr: 'facturation-clients', it: 'fatturazione-clienti' },
+  whistle: { de: 'meldestelle', en: 'reporting-office', fr: 'service-de-signalement', it: 'servizio-di-segnalazione' },
+  plugins: { de: 'eigenes-modul', en: 'build-a-module', fr: 'votre-module', it: 'il-tuo-modulo' },
+};
+
+/** Caddy directives for MOVED (one matcher per old path, with and without its trailing slash). */
+export function redirectsCaddy(dicts) {
+  const lines = ['# Written by apps/site/build.mjs from MOVED in src/layout.mjs; imported by infra/site/Caddyfile.'];
+  let n = 0;
+  const redirect = (from, to) => {
+    n += 1;
+    lines.push(`@moved${n} path ${from} ${from}/`, `redir @moved${n} ${to} 301`);
+  };
+  for (const [page, slugs] of Object.entries(MOVED)) {
+    for (const lang of LANGS) {
+      const from = `/${lang}/${slugs[lang]}`;
+      const to = pagePath(dicts, lang, page);
+      if (`${from}/` !== to) redirect(from, to);
+    }
+  }
+  // The folders the module pages live in (module/, modules/, moduli/) have no page of their own.
+  for (const lang of LANGS) {
+    const folders = new Set(Object.keys(MOVED).map((p) => pagePath(dicts, lang, p).split('/').slice(2, -2).join('/')).filter(Boolean));
+    for (const folder of folders) redirect(`/${lang}/${folder}`, pagePath(dicts, lang, 'home'));
+  }
+  return `${lines.join('\n')}\n`;
+}
+
 export const MODULE_PAGES = ['cases', 'expenses', 'roster', 'clubs', 'hr', 'hrplus', 'billing', 'whistle', 'plugins'];
 
 function header(ctx) {

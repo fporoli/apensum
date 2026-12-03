@@ -1,5 +1,5 @@
 // Builds the Apensum website into dist/: every page in de/fr/it/en, a language chooser at /
-// (the server redirects / by Accept-Language, infra/site/Caddyfile), 404, sitemap and robots.
+// (the server redirects / by Accept-Language, infra/site/Caddyfile), 404, sitemap, robots and the redirects of moved pages.
 // No dependencies: templates are functions in src/, texts in src/i18n/<lang>.mjs.
 //   node build.mjs            build (warns about an incomplete legal notice)
 //   node build.mjs --strict   fail instead (the deploy uses this)
@@ -8,7 +8,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import baseConfig, { REQUIRED_OPERATOR_FIELDS } from './site.config.mjs';
-import { LANGS, LANG_NAMES, NEWS_RESULTS, PAGES, context, esc, newsResultPath, pagePath, translator } from './src/layout.mjs';
+import { LANGS, LANG_NAMES, NEWS_RESULTS, PAGES, context, esc, newsResultPath, pagePath, redirectsCaddy, translator } from './src/layout.mjs';
 import { RENDER, contactResult, contactResultPath, newsResult } from './src/pages.mjs';
 import { logoMark } from './src/icons.mjs';
 import de from './src/i18n/de.mjs';
@@ -139,6 +139,8 @@ export function build({
     });
   const urls = PAGES.flatMap((page) => entry((l) => pagePath(DICTS, l, page)));
   write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`);
+  // Old addresses of moved pages (MOVED): read by the server's Caddy, never served (file_server hides it).
+  write('redirects.caddy', redirectsCaddy(DICTS));
   write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${esc(origin)}/sitemap.xml\n`);
   return { outDir, files, missing };
 }

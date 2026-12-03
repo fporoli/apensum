@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DICTS, build, jpegSize, missingOperatorFields } from '../build.mjs';
-import { LANGS, PAGES, pagePath } from '../src/layout.mjs';
+import { LANGS, MOVED, PAGES, pagePath, redirectsCaddy } from '../src/layout.mjs';
 import { preferredLang } from '../serve.mjs';
 import baseConfig from '../site.config.mjs';
 
@@ -36,6 +36,20 @@ test('slugs are unique per language and URL-safe', () => {
     // One or two levels: the Working Hours Act page lives under Security.
     for (const p of paths) assert.match(p, /^\/[a-z]{2}\/([a-z-]+\/){0,2}$/, p);
   }
+});
+
+test('moved pages: every old address redirects to the page, and none is a page of its own', () => {
+  const caddy = redirectsCaddy(DICTS);
+  for (const lang of LANGS) {
+    const pages = new Set(PAGES.map((p) => pagePath(DICTS, lang, p)));
+    for (const [page, slugs] of Object.entries(MOVED)) {
+      const from = `/${lang}/${slugs[lang]}`;
+      assert.ok(!pages.has(`${from}/`), `${from} is a page again`);
+      assert.match(caddy, new RegExp(`path ${from} ${from}/\\nredir @moved\\d+ ${pagePath(DICTS, lang, page)} 301`));
+    }
+  }
+  assert.match(caddy, /path \/de\/module \/de\/module\/\nredir @moved\d+ \/de\/ 301/);
+  assert.equal(pagePath(DICTS, 'de', 'cases'), '/de/module/gutachten-software/');
 });
 
 test('builds every page; internal links resolve; nothing loads from third parties', () => {
@@ -246,7 +260,7 @@ test('story page: who does what, the steps with their screens in the page langua
     assert.match(home, /class="hero-showcase"/);
     assert.match(readFileSync(join(out, 'a', 'de', 'praxisbeispiele', 'index.html'), 'utf8'), /<article class="card showcase-card">[\s\S]*href="\/de\/beispiel-gutachten\/"/);
     // The Gutachten page links to it.
-    assert.match(readFileSync(join(out, 'a', 'de', 'faelle-gutachten', 'index.html'), 'utf8'), /href="\/de\/beispiel-gutachten\/"/);
+    assert.match(readFileSync(join(out, 'a', pagePath(DICTS, 'de', 'cases'), 'index.html'), 'utf8'), /href="\/de\/beispiel-gutachten\/"/);
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
@@ -278,7 +292,7 @@ test('fixed-price showcase: the video in the page language or German, 12 steps w
     // The overview has its card (with a screen), the billing page links to it, the menu marks Praxisbeispiele.
     const overview = readFileSync(join(out, 'a', 'de', 'praxisbeispiele', 'index.html'), 'utf8');
     assert.match(overview, /<article class="card showcase-card">[\s\S]*story-fixed-final-what-de\.jpg[\s\S]*href="\/de\/beispiel-pauschale\/"/);
-    assert.match(readFileSync(join(out, 'a', 'de', 'kundenrechnungen', 'index.html'), 'utf8'), /href="\/de\/beispiel-pauschale\/"/);
+    assert.match(readFileSync(join(out, 'a', pagePath(DICTS, 'de', 'billing'), 'index.html'), 'utf8'), /href="\/de\/beispiel-pauschale\/"/);
     assert.match(de, /<a class="nav-accent" href="\/de\/praxisbeispiele\/" aria-current="page">/);
   } finally {
     rmSync(out, { recursive: true, force: true });
@@ -307,7 +321,7 @@ test('month-end showcase: its video, 9 steps in two chapters with their screens,
     assert.match(readFileSync(join(out, 'a', 'en', 'example-monthly-billing', 'index.html'), 'utf8'), /demo-monthly-de\.mp4/);
     const overview = readFileSync(join(out, 'a', 'de', 'praxisbeispiele', 'index.html'), 'utf8');
     assert.match(overview, /story-monthly-drafts-de\.jpg[\s\S]*href="\/de\/beispiel-monatsabrechnung\/"/);
-    assert.match(readFileSync(join(out, 'a', 'de', 'kundenrechnungen', 'index.html'), 'utf8'), /href="\/de\/beispiel-monatsabrechnung\/"/);
+    assert.match(readFileSync(join(out, 'a', pagePath(DICTS, 'de', 'billing'), 'index.html'), 'utf8'), /href="\/de\/beispiel-monatsabrechnung\/"/);
     assert.match(de, /<a class="nav-accent" href="\/de\/praxisbeispiele\/" aria-current="page">/);
   } finally {
     rmSync(out, { recursive: true, force: true });
