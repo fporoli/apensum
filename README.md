@@ -27,6 +27,8 @@ Experience Apensum as a native-like Progressive Web App (PWA) on your smartphone
 - **Desktop (Chrome / Edge / macOS)**: Click the install icon in the URL address bar to run Apensum in its own dedicated, native-feeling window.
 - **Instant Demo Logins**: The login page provides 1-click logins for **Admin**, **Manager (Marta)**, **HR User (Ulla)**, **User (Ueli)**, **Team Lead (Marco)**, **Finance (Fido)**, **Super**, and **Verein (Social)** with pre-seeded demo hours, absences, and expenses.
 
+To build your first plugin end to end with Claude (products, sales, and e-mail invoicing), follow [docs/TUTORIAL.md](docs/TUTORIAL.md).
+
 ## Architecture
 
 ```

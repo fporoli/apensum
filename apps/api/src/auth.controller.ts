@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Optional, Post, Req } from '@nestjs/common';
+import { CoreEventsService } from './core-events.service';
 import type { Request } from 'express';
 import { clientIp } from './client-ip';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
@@ -26,6 +27,7 @@ import {
 import { dexConnectorOf, linkedLoginsAllowed } from './linked-logins';
 import { TWO_FACTOR_CHALLENGE_SEC, twoFactorChallengeKey, twoFactorOff, twoFactorRequired, twoFactorRow, useSecondFactor } from './two-factor';
 import { clock, sqlNow } from './clock';
+import { countryOf } from '@apensum/shared/country';
 
 /** Second-step attempts per account within an hour (in memory, per API process). */
 export const TWO_FACTOR_ATTEMPTS_PER_HOUR = 10;
@@ -118,6 +120,9 @@ export interface SessionMembership {
   /** Every role this membership currently holds — a membership can carry more than one. */
   roles: string[];
   status: string;
+  /** The organization's country (its pack) and time zone: the web writes numbers and dates and counts days by them. */
+  country: string;
+  timeZone: string;
 }
 
 export interface Session {
@@ -153,6 +158,8 @@ export async function membershipsOf(db: Db, userId: string): Promise<SessionMemb
       organizationId: organization_memberships.organization_id,
       slug: organizations.slug,
       name: organizations.name,
+      country: organizations.country,
+      timeZone: organizations.time_zone,
       status: organization_memberships.status,
       roleName: roles.name,
     })
@@ -167,7 +174,7 @@ export async function membershipsOf(db: Db, userId: string): Promise<SessionMemb
   for (const row of rows) {
     let entry = byOrg.get(row.organizationId);
     if (!entry) {
-      entry = { organizationId: row.organizationId, slug: row.slug, name: row.name, role: '', roles: [], status: row.status };
+      entry = { organizationId: row.organizationId, slug: row.slug, name: row.name, role: '', roles: [], status: row.status, country: countryOf(row.country), timeZone: row.timeZone };
       byOrg.set(row.organizationId, entry);
     }
     if (row.roleName) entry.roles.push(row.roleName);
@@ -192,6 +199,7 @@ export class AuthController {
     private readonly db: DbService,
     private readonly versions: VersionsService,
     private readonly notifications?: NotificationsService,
+    @Optional() private readonly events?: CoreEventsService,
   ) {}
 
   /**
@@ -246,6 +254,7 @@ export class AuthController {
     void this.versions.record('users', userId, 'insert', userId, user).catch(() => {});
     void this.versions.record('organizations', orgId, 'insert', userId, { id: orgId, slug, name: `${body.displayName.trim()}'s workspace`, type: 'personal' }).catch(() => {});
     void this.versions.record('organization_memberships', membershipId, 'insert', userId, { id: membershipId, organization_id: orgId, user_id: userId, status: 'active' }).catch(() => {});
+    await this.events?.emit(db, { type: 'member.joined', organizationId: orgId, recordId: membershipId, userId, actorUserId: userId });
 
     // The instance's operators hear of every registration (registration is open), by mail and in the Admin organization.
     void noticeRegistration(db, this.notifications, { name: body.displayName.trim(), email, workspace: `${body.displayName.trim()}'s workspace`, orgId }).catch(() => {});
@@ -582,6 +591,7 @@ export class AuthController {
           AND NOT EXISTS (SELECT 1 FROM membership_roles WHERE membership_id = ${membership.id} AND role_id <> ${invitation.role_id})
         ON CONFLICT DO NOTHING`);
       await tx.update(organization_invitations).set({ status: 'accepted' }).where(eq(organization_invitations.token, token));
+      await this.events?.emit(tx as unknown as Db, { type: 'member.joined', organizationId: invitation.organization_id, recordId: membership.id, userId: uid, actorUserId: uid });
       return { userId: uid, membershipId: membership.id, wasNewUser: !existingUser };
     });
 

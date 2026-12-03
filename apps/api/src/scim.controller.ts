@@ -1,5 +1,6 @@
 import { seatLimit, seatState, seatsFit } from './seats';
-import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Optional, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
+import { CoreEventsService } from './core-events.service';
 import type { Request, Response } from 'express';
 import { sql } from 'drizzle-orm';
 import { timingSafeEqual } from 'node:crypto';
@@ -35,6 +36,7 @@ export class ScimController {
     private readonly dbService: DbService,
     private readonly audit: AuditService,
     private readonly versions: VersionsService,
+    @Optional() private readonly events?: CoreEventsService,
   ) {}
 
   // ------------------------------------------------------------------ Admin management (JWT + nav.orgSettings)
@@ -207,7 +209,7 @@ export class ScimController {
       LEFT JOIN (
         SELECT DISTINCT ON (ea.user_id) ea.user_id, ea.department_id, ea.manager_user_id
         FROM employee_assignments ea
-        WHERE ea.organization_id = ${orgId}::uuid AND ea.valid_from <= ${sqlToday()}
+        WHERE ea.organization_id = ${orgId}::uuid AND ea.valid_from <= ${sqlToday(orgId)}
         ORDER BY ea.user_id, ea.valid_from DESC
       ) a ON a.user_id = u.id
       LEFT JOIN departments d ON d.id = a.department_id
@@ -351,6 +353,7 @@ export class ScimController {
           RETURNING id`)).rows as { id: string }[];
         await tx.execute(sql`INSERT INTO membership_roles (membership_id, role_id, granted_at)
           VALUES (${mem.id}::uuid, ${MEMBER_ROLE_ID}::uuid, ${sqlNow()}) ON CONFLICT DO NOTHING`);
+        if (active) await this.events?.emit(tx as unknown as Db, { type: 'member.joined', organizationId: orgId, recordId: mem.id, userId: user.id, actorUserId: null });
       }
       await this.applyOrgAssignment(tx as unknown as Db, orgId, user.id, input);
       return user.id;

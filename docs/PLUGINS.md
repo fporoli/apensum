@@ -12,7 +12,8 @@ plugin is a clone of its own repository in that folder.
 It has a page in the Organization group (a searchable, sortable table, an edit dialog, each row's history), its permission object `nav.<id>` and module (off by default), its schema and table with the permission rows and default grants, a controller whose handlers check the caller and record history, a background job, texts in the four languages and tests (the controller's checks, the changelog against the manifest, the texts).\
 The id is 2 to 30 lowercase letters and digits and must not be a module, a permission object or a plugin already there; `test/api/plugin-template.test.ts` keeps the template in step.\
 The folder is ignored by the core's repository (`plugins/*`): keep the plugin in a repository of its own, or bundle it by adding `!plugins/<id>` to `.gitignore`.\
-Then build and test it with the others (`node scripts/plugins.mjs build`, `test`), migrate (`npm run dev:migrate`) and switch the module on (its README says the steps).
+Then build and test it with the others (`node scripts/plugins.mjs build`, `test`), migrate (`npm run dev:migrate`) and switch the module on (its README says the steps).\
+For a complete step-by-step walkthrough with Claude from cloning the repo to sending invoices by e-mail, see [docs/TUTORIAL.md](TUTORIAL.md).
 
 ## Layout
 
@@ -34,7 +35,7 @@ plugins/<id>/
 ```json
 "apensum": {
   "id": "notes",
-  "apensumApi": 3,
+  "apensumApi": 4,
   "dbSchema": "notes",
   "permissions": [
     { "id": "nav.notes", "kind": "nav", "scopes": ["own"], "caption": "nav.notes" },
@@ -183,7 +184,9 @@ A plugin's static data lists may map each key to properties instead of a label (
 ## Notifications, mail and balances
 
 A plugin's providers and controllers may inject the core's `NotificationsService` (`notifyMany`: one row per recipient, pushed live; `changed(userIds, table, id)`: a silent push so their open lists load again, `useLive` in the web contract; the web part's `notificationSections` maps the source table to the section a click opens) and `BalancesService` (a person's `year` and `closings`, the year-end closings of the Time balances page), and `WorkTimeModelService` (a person's `model` and day `targets`: schedule, holidays of their location, approved absences; with `dayTargets` of `@apensum/shared/worktime`).\
-The business clock comes from the contract too (`clock`, `sqlNow`, `sqlToday`, `todayIn`): a plugin's "now" and "today" are `clock.now()` and, in SQL, `sqlNow()` / `sqlToday()`, and its inserts write their times; real time only where it must be real, marked `// real time: <why>` (the core's `clock.test.ts` checks the plugins' code as well).\
+The business clock comes from the contract too (`clock`, `sqlNow`, `sqlToday`, `todayIn`): a plugin's "now" and "today" are `clock.now()` and, in SQL, `sqlNow()` / `sqlToday(orgId)`, and its inserts write their times; real time only where it must be real, marked `// real time: <why>` (the core's `clock.test.ts` checks the plugins' code as well).\
+"Today" is the organization's, in its time zone (docs/dev/COUNTRIES.md): `sqlToday(orgId)` or `sqlToday(sql\`x.organization_id\`)` in SQL, `todayIn(await orgTimeZone(db, orgId))` in code, and `orgCountry(db, orgId)` for its country; never a fixed `Europe/Zurich`.\
+In the web, `regionalLocale(locale)` writes numbers and dates as the organization's country does and `orgTimeZone()` is its zone (`swissLocale` is the old name).\
 `sendMail` sends through the instance's SMTP and `appBaseUrl()` gives the web app's address for links; mail is best effort: catch and log, never fail a request on it, and never send a document itself, only a link.
 
 Tasks for people go through the flows module (`FlowsService`, injected like the others): `openTask({ organizationId, source: '<id>', key: '<id>:...', section, departmentId, subject, message, dueDate, flowType?, aboutUserId?, data? })` opens one Free Flow per key to a department, or brings an open one up to date (with `flowType` naming a type that has its own steps, the task goes through them; `aboutUserId` is the person it is about, `data` the values of its steps' e-mail templates, see `docs/dev/FLOWS.md`); `closeTasks(db, orgId, '<id>', keepKeys, dueFrom)` resolves the open ones that no longer apply.\
@@ -471,6 +474,37 @@ A plugin that records history (`core.versions.record`, `VersionsService.record` 
 `fields` are the recorded fields shown, `access(db, { orgId, userId, id })` says whether the caller may see this record's history and must check that the record is the organization's.\
 The table starts with the plugin's id; the plugin's module must be on.\
 The page shows it with `RecordHistoryButton` (or `RecordHistoryDialog`) from `@apensum/web/plugin`, with `labels` for the fields and `format` for values of its own (an enum's texts).
+
+## Events
+
+A plugin that reacts to what happens in the core (a month approved, someone joining) subscribes in `coreEvents`, one handler per event:
+
+```ts
+// plugins/notes/api/welcome.ts: whoever joins an organization finds a welcome note, in their language.
+export const welcomeNewMember: CoreEventHandler = async (db, event, core) => {
+  // event: { id, type, organizationId, recordTable, recordId, userId, actorUserId, occurredAt }
+  if (!event.userId) return;
+  const profile = (await core.people?.profiles(db, event.organizationId, [event.userId]))?.get(event.userId);
+  if (!profile) return;
+  // The note's id is the event's: a delivery that comes again writes nothing twice.
+  await db.execute(sql`INSERT INTO notes.notes (id, organization_id, user_id, text, created_at)
+    VALUES (${event.id}::uuid, ${event.organizationId}::uuid, ${event.userId}::uuid, ${welcomeText(profile.locale)}, ${sqlNow()})
+    ON CONFLICT (id) DO NOTHING`);
+};
+
+// plugins/notes/api/index.ts
+coreEvents: { 'member.joined': welcomeNewMember },
+```
+
+The events (`CORE_EVENT_TYPES` in `apps/api/src/core-events.ts`, in the contract): `member.joined`, `member.exit-set`, `timesheet.submitted`, `timesheet.approved`, `timesheet.rejected`, `timesheet.reopened`; an unknown name stops the start.\
+An event carries ids only, never what the record says: the handler reads it through the core's services, as any other code of the plugin.\
+The core writes the event in the same transaction as the change (table `core_events`, 155), so a change rolled back announces nothing, and the job `core.events` delivers it within a second or so, at the latest at its next pass (30 seconds).\
+A handler runs in the background, not in the request; it gets the database (no transaction: open one if it needs one) and `PluginCore` (versions, audit, notifications, people).\
+It runs only while the plugin's module (else its id) is on in the organization; an event that came while it was off is not delivered later.\
+Delivery is at least once: a handler that throws is tried again after 1, 2, 4, ... minutes (at most six hours) and given up after 8 tries, and it may also see an event again after a restart, so it does a thing once by `event.id`.\
+Events of one organization can arrive out of order after a retry: a handler reads the record's state now instead of trusting the event's type alone.\
+Its error is logged with the event's id and type, so it should not carry people's data.\
+Events to other servers (webhooks) are not offered yet.
 
 ## Background jobs
 
