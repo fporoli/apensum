@@ -14,6 +14,8 @@ export const PRODUCT = {
   slug: 'apensum',
   /** The website, where "More about Apensum" leads (VITE_INFO_URL overrides it per instance). */
   website: 'https://www.apensum.ch',
+  /** The website's languages, each under its own path (`/de/`): "More about Apensum" opens the app's language there. */
+  siteLanguages: ['de', 'fr', 'it', 'en'] as readonly string[],
   /** The website's host as shown in texts ("Website apensum.ch"). */
   siteHost: 'apensum.ch',
   /** The mail domain: the UIDs of Termine and module entries (`<uuid>@apensum.ch`, `<module>-<uid>@apensum.ch`). */
