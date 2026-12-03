@@ -5,7 +5,7 @@ export const DEFAULT_LANG = 'de';
 export const LOCALES = { de: 'de-CH', fr: 'fr-CH', it: 'it-CH', en: 'en-GB' };
 export const LANG_NAMES = { de: 'Deutsch', fr: 'Français', it: 'Italiano', en: 'English' };
 /** Pages per language; every page but home has a translated slug (`slug.<page>`). */
-export const PAGES = ['home', 'showcases', 'features', 'platform', 'opensource', 'cases', 'story', 'fixed', 'monthly', 'expenses', 'roster', 'clubs', 'hr', 'hrplus', 'billing', 'whistle', 'plugins', 'brochures', 'pricing', 'security', 'law', 'support', 'about', 'references', 'contact', 'news', 'impressum', 'privacy'];
+export const PAGES = ['home', 'showcases', 'features', 'platform', 'opensource', 'cases', 'kesb', 'story', 'fixed', 'monthly', 'expenses', 'roster', 'clubs', 'hr', 'hrplus', 'billing', 'whistle', 'plugins', 'brochures', 'pricing', 'security', 'law', 'support', 'about', 'references', 'contact', 'news', 'impressum', 'privacy'];
 
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export function esc(value) {
@@ -125,10 +125,10 @@ export const MODULE_PAGES = ['cases', 'expenses', 'roster', 'clubs', 'hr', 'hrpl
 
 function header(ctx) {
   const { t, link, lang, page, config } = ctx;
-  const item = (p) => `<a href="${link(p)}"${p === page || (p === 'security' && page === 'law') ? ' aria-current="page"' : ''}>${t(`nav.${p}`)}</a>`;
+  const item = (p) => `<a href="${link(p)}"${p === page || (p === 'security' && page === 'law') || (p === 'cases' && page === 'kesb') ? ' aria-current="page"' : ''}>${t(`nav.${p}`)}</a>`;
   // "Modules" opens on hover or focus (CSS only, no JavaScript); in the small-screen menu its pages are listed below it.
   const modules = `<div class="nav-sub">
-          <button type="button" class="nav-sub-label" aria-haspopup="true"${MODULE_PAGES.includes(page) ? ' aria-current="page"' : ''}>${t('nav.modules')}${icon('chevron')}</button>
+          <button type="button" class="nav-sub-label" aria-haspopup="true"${MODULE_PAGES.includes(page) || page === 'kesb' ? ' aria-current="page"' : ''}>${t('nav.modules')}${icon('chevron')}</button>
           <div class="nav-sub-menu">${MODULE_PAGES.map(item).join('')}</div>
         </div>`;
   // The Working Hours Act page lives under Security (its slug and its place in the menu).

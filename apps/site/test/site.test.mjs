@@ -33,8 +33,8 @@ test('slugs are unique per language and URL-safe', () => {
   for (const lang of LANGS) {
     const paths = PAGES.map((p) => pagePath(DICTS, lang, p));
     assert.equal(new Set(paths).size, paths.length, lang);
-    // One or two levels: the Working Hours Act page lives under Security.
-    for (const p of paths) assert.match(p, /^\/[a-z]{2}\/([a-z-]+\/){0,2}$/, p);
+    // Up to three levels: the Working Hours Act page lives under Security, the KESB page under the Gutachten page in module/.
+    for (const p of paths) assert.match(p, /^\/[a-z]{2}\/([a-z-]+\/){0,3}$/, p);
   }
 });
 

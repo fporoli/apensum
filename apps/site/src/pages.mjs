@@ -1093,6 +1093,7 @@ export function cases(ctx) {
       <div class="feature-icon">${icon('users')}</div>
       <h3>${t('cases.who.title')}</h3>
       <p class="muted" style="margin-bottom: 20px;">${t('cases.who.text')}</p>
+      <p style="margin-bottom: 20px;"><a class="link-arrow" href="${ctx.link('kesb')}">${t('cases.kesbLink')}${icon('arrow')}</a></p>
       <div class="actions">
         <a class="btn btn-primary btn-sm" href="${ctx.contactLink('demo')}">${icon('mail')}${t('cta.contact')}</a>
       </div>
@@ -2001,4 +2002,100 @@ function storyMaterial(ctx, kind) {
     : `<div class="story-material"><p>${icon('chat')}${label}</p><audio controls preload="none" src="${assets.media[name]}"></audio></div>`;
 }
 
-export const RENDER = { home, showcases, features, platform, opensource, cases, story, fixed, monthly, expenses, roster, clubs, hr, hrplus, billing, whistle, plugins, brochures: brochuresPage, support, pricing, security, law, about, references, contact, news, impressum, privacy };
+/**
+ * KESB sub-page of the Gutachten page: what the module offers child and adult protection work, true to the module
+ * (the standard template "KESB Gefährdungsabklärung & Massnahmenantrag", core changeset 071 and cases 019; the
+ * demo case KESB-2026-0142 with customer KESB Bern; the showcase `story`). Also FAQPage structured data.
+ */
+export function kesb(ctx) {
+  const { t, assets, lang } = ctx;
+  const cards = [['files', 'doc'], ['interviews', 'chat'], ['draft', 'sparkle'], ['team', 'key'], ['client', 'receipt'], ['report', 'check']];
+  const answers = t.list('kesb.faq.a');
+  const faq = t.list('kesb.faq.q').map((q, i) => [q, answers[i]]);
+  const video = assets.media?.['demo-cases.mp4'];
+  const poster = assets.media?.['demo-cases.jpg'];
+  const videoBlock = video
+    ? `<figure class="shot feature-video">
+        <div class="frame"><div class="window"><video controls preload="none" playsinline${poster ? ` poster="${poster}"` : ''} width="1440" height="900" aria-label="${t('cases.videoTitle')}">
+          <source src="${video}" type="video/mp4">
+        </video></div></div>
+        <figcaption>${t('cases.videoTitle')}${lang === 'de' ? '' : ` · ${t('roles.videoNote')}`}</figcaption>
+      </figure>`
+    : '';
+  const body = `
+<section class="page-head">
+  <div class="wrap">
+    <p class="eyebrow"><a href="${ctx.link('cases')}">${t('nav.cases')}</a> › ${t('nav.kesb')}</p>
+    <h1>${t('kesb.hero.title')}</h1>
+    <p class="lead">${t('kesb.hero.lead')}</p>
+    <div class="actions" style="margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap;">
+      <a class="btn btn-primary" href="${ctx.demo}">${t('cta.demo')}${icon('arrow')}</a>
+      <a class="btn btn-ghost" href="${ctx.contactLink('demo')}">${icon('mail')}${t('cta.contact')}</a>
+    </div>
+  </div>
+</section>
+
+<section class="section tight">
+  <div class="wrap">
+    ${videoBlock}
+  </div>
+  <div class="wrap narrow" style="margin-top: 48px;">
+    <div class="section-head">
+      <h2>${t('kesb.template.title')}</h2>
+      <p class="lead">${t('kesb.template.lead')}</p>
+    </div>
+    <ol class="card template-sections">
+    ${t.list('kesb.template.items').map((i) => {
+      // "Title: what it covers"
+      const [title, ...rest] = i.split(': ');
+      return `<li><strong>${title}</strong>${rest.length ? `<span class="muted">${rest.join(': ')}</span>` : ''}</li>`;
+    }).join('\n    ')}
+    </ol>
+    <p class="muted">${t('kesb.template.note')}</p>
+  </div>
+
+  <div class="wrap" style="margin-top: 56px;">
+    <div class="section-head">
+      <h2>${t('kesb.cards.title')}</h2>
+    </div>
+    <div class="grid grid-3">
+    ${cards.map(([k, ic]) => `<article class="card feature">
+        <div class="feature-icon">${icon(ic)}</div>
+        <h3>${t(`kesb.cards.${k}.title`)}</h3>
+        <p>${t(`kesb.cards.${k}.text`)}</p>
+      </article>`).join('\n    ')}
+    </div>
+  </div>
+</section>
+
+<section class="section band">
+  <div class="wrap split">
+    <div>
+      <p class="eyebrow">${icon('sparkle')}${t('cta.demo')}</p>
+      <h2>${t('kesb.demo.title')}</h2>
+      <p class="lead">${t('kesb.demo.text')}</p>
+      <div class="actions" style="margin-top: 16px;">
+        <a class="btn btn-primary btn-sm" href="${ctx.demo}">${t('cta.demo')}${icon('arrow')}</a>
+      </div>
+    </div>
+    <a class="card feature" href="${ctx.link('story')}">
+      <div class="feature-icon">${icon('layers')}</div>
+      <h3>${t('kesb.story.title')}</h3>
+      <p>${t('kesb.story.text')}</p>
+      <span class="link-arrow">${t('kesb.story.link')}${icon('arrow')}</span>
+    </a>
+  </div>
+</section>
+
+<section class="section tight-bottom">
+  <div class="wrap narrow">
+    <h2>${t('kesb.faqTitle')}</h2>
+    ${faq.map(([q, a]) => `<h3 class="h3">${q}</h3>\n    <p>${a}</p>`).join('\n    ')}
+    <p style="margin-top: 24px;"><a class="link-arrow" href="${ctx.link('cases')}">${t('kesb.back')}${icon('arrow')}</a></p>
+  </div>
+</section>
+${ctaBand(ctx)}`;
+  return layout(ctx, { title: t('kesb.meta.title'), description: t('kesb.meta.description'), body, faq });
+}
+
+export const RENDER = { home, showcases, features, platform, opensource, cases, kesb, story, fixed, monthly, expenses, roster, clubs, hr, hrplus, billing, whistle, plugins, brochures: brochuresPage, support, pricing, security, law, about, references, contact, news, impressum, privacy };
