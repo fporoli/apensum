@@ -16,6 +16,7 @@ How a product is built on the core is in the core's `docs/dev/PRODUCT.md`.
 | HR plus (reviews, goals) | `hrplus` | `fporoli/apensum-hrplus` |
 | Customer invoicing | `billing` | `fporoli/apensum-billing` |
 | Reporting office (whistleblowing) | `whistle` | `fporoli/apensum-whistle` |
+| Sales (Vertrieb): leads, pipeline, next steps, CSV import | `sales` | `fporoli/apensum-sales` |
 | Shift plan | `roster` | `fporoli/apensum-roster` |
 | Notes | `notes` | the core's open example |
 
