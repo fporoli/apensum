@@ -1,6 +1,6 @@
 # Dex for dev or local with real Google / Microsoft logins (docs/OPERATIONS.md "Single sign-on").
 # Copy to infra/dex/dev.private.yaml.tpl (or local.private.yaml.tpl; never committed), fill in the keys, set
-# DEX_CONFIG=../infra/dex/dev.private.yaml.tpl in .env.dev, then `npm run dev:up`; after changing it, restart Dex
+# DEX_CONFIG=../../infra/dex/dev.private.yaml.tpl in .env.dev (relative to .core/compose), then `npm run dev:up`; after changing it, restart Dex
 # (`docker restart apensum-dev-dex-1`: dev:up leaves a running one as it is). Keep the connectors' indentation.
 # A template like test-login.yaml.tpl: the ports come from the env file (DEX_PORT, WEB_PORT).
 # At Google / Microsoft, add http://localhost:<DEX_PORT>/callback of each environment as a redirect URI

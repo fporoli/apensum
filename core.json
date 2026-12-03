@@ -1,0 +1,14 @@
+{
+  "repository": "fporoli/afundum",
+  "commit": "5d6a2fc5a3ee093065aa2b3c44f4adad0e847c03",
+  "modules": {
+    "hr": "fporoli/apensum-hr",
+    "cases": "fporoli/apensum-assessment",
+    "expenses": "fporoli/apensum-expenses",
+    "roster": "fporoli/apensum-roster",
+    "billing": "fporoli/apensum-billing",
+    "hrplus": "fporoli/apensum-hrplus",
+    "whistle": "fporoli/apensum-whistle",
+    "sitechat": "fporoli/apensum@sitechat"
+  }
+}

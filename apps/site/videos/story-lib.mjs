@@ -9,7 +9,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { overlay, Scene, W, H } from './demo.mjs';
 
-export const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+/** The core Apensum is built from (`.core`, npm run core:setup), with the modules in its plugins/. */
+export const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '.core');
+/** The website (apps/site). */
+const SITE = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const WEB = process.env.STORY_WEB || 'http://localhost:3002';
 export const API = process.env.STORY_API || 'http://localhost:8002/api/v1';
 export const MAILPIT = process.env.STORY_MAILPIT || 'http://localhost:8026';
@@ -33,7 +36,7 @@ export async function appTexts() {
 /** The website's texts per language (apps/site/src/i18n). */
 export async function siteTexts() {
   const texts = {};
-  for (const lang of LANGS) texts[lang] = (await import(pathToFileURL(join(REPO, 'apps', 'site', 'src', 'i18n', `${lang}.mjs`)).href)).default;
+  for (const lang of LANGS) texts[lang] = (await import(pathToFileURL(join(SITE, 'src', 'i18n', `${lang}.mjs`)).href)).default;
   return texts;
 }
 

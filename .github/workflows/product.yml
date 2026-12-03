@@ -1,0 +1,32 @@
+# Apensum's own checks (the core's are ci.yml, which calls afundum's): the workflows and product/ fit the core
+# commit core.json names (scripts/core.mjs check), and the website's tests pass against that core.
+name: product
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - name: Workflows and product folder
+        run: node scripts/core.mjs check
+      - name: The core's commit
+        id: core
+        run: |
+          echo "repository=$(jq -r .repository core.json)" >> "$GITHUB_OUTPUT"
+          echo "commit=$(jq -r .commit core.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ steps.core.outputs.repository }}
+          ref: ${{ steps.core.outputs.commit }}
+          path: .core
+          sparse-checkout: packages/shared
+      - name: Website tests
+        working-directory: apps/site
+        run: npm test

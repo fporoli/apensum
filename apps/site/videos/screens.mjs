@@ -69,7 +69,7 @@ function totp(secret, now = Date.now()) {
 /** The operator CLI on the dev database (scripts/with-env.mjs loads .env.dev). */
 function operatorCli(...args) {
   const r = spawnSync('node', ['scripts/with-env.mjs', 'dev', 'node', 'apps/api/dist/cli/operator.js', ...args], {
-    cwd: join(ROOT, '..', '..', '..'), encoding: 'utf8', env: { ...process.env, OPERATOR_PASSWORD },
+    cwd: join(ROOT, '..', '..', '..', '.core'), encoding: 'utf8', env: { ...process.env, OPERATOR_PASSWORD },
   });
   if (r.status !== 0) throw new Error(`operator ${args.join(' ')}: ${r.stderr || r.stdout}`);
 }

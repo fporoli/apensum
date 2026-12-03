@@ -1,5 +1,5 @@
 import { BROCHURE_AUDIENCES, BROCHURE_FILES } from '../brochures/files.mjs';
-import { CANTONS, HOLIDAY_NAMES, cantonHolidays } from '../../../packages/shared/src/worktime.ts';
+import { CANTONS, HOLIDAY_NAMES, cantonHolidays } from '../../../.core/packages/shared/src/worktime.ts';
 import { githubMark, icon } from './icons.mjs';
 import { MODULE_PAGES, esc, layout, newsletterForm, pagePath } from './layout.mjs';
 

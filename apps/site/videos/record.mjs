@@ -272,7 +272,7 @@ async function resetDeveloperFields() {
   // A saved custom field is only retired through the API (its values are kept): the dev database
   // forgets it, so the scene can add it again.
   const sql = "DELETE FROM field_config WHERE form_id = 'basicdata' AND field_key = 'badgeNumber'";
-  const r = spawnSync('npm', ['run', '-s', 'dev:psql', '--', '-c', sql], { cwd: join(ROOT, '..', '..', '..'), encoding: 'utf8' });
+  const r = spawnSync('npm', ['run', '-s', 'dev:psql', '--', '-c', sql], { cwd: join(ROOT, '..', '..', '..', '.core'), encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`developer scene: could not reset badgeNumber (${r.stderr || r.stdout})`);
 }
 
@@ -325,7 +325,7 @@ SCENES.developer = {
 
 // ---------------------------------------------------------------------------------------------
 /** The fictitious KESB sample (not in git): a doctor's letter and the recorded interview with the sister. */
-const SAMPLE = join(ROOT, '..', '..', '..', 'test', 'sampledata', 'cases');
+const SAMPLE = join(ROOT, '..', '..', '..', '.core', 'test', 'sampledata', 'cases');
 const CASE_REF = 'KESB-2026-0517';
 
 /** Calls the dev API as the given demo user; returns [json, orgId, token]. */

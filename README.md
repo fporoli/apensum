@@ -49,7 +49,7 @@ directly.
 | `apps/api` | NestJS API, one controller per resource. |
 | `apps/site` | Static marketing website, showcases (`story`, `fixed`), clubs page, and support docs in 4 languages (de/en/fr/it). Built with zero-dependency generator (`build.mjs`). |
 | `packages/shared` | Code shared by web and API: `permissions.ts` (permission catalogue), `fields.ts` (configurable form fields), `homeLayout.ts` (Home widget layout), `branding.ts`, `worktime.ts` (daily targets, holidays, month summaries, vacation entitlement), and `pluginApi.ts`. |
-| `plugins/<id>` | Optional modules in separate private repositories cloned into `plugins/` (`billing`, `cases`, `expenses`, `hr`, `hrplus`, `roster`, `whistle`). See [docs/PLUGINS.md](docs/PLUGINS.md) and [docs/dev/MODULES.md](docs/dev/MODULES.md). |
+| `plugins/<id>` | Optional modules in separate private repositories cloned into `plugins/` (`billing`, `cases`, `expenses`, `hr`, `hrplus`, `roster`, `whistle`). See [docs/PLUGINS.md](https://github.com/fporoli/afundum/blob/main/docs/PLUGINS.md) and [docs/dev/MODULES.md](https://github.com/fporoli/afundum/blob/main/docs/dev/MODULES.md). |
 | `plugins/notes` | Bundled example plugin: personal and private E2EE notes, the smallest complete plugin to start a new module from (see its README). |
 | `infra/liquibase` | The database schema's source of truth (see below). |
 | `infra/postgres/seeds` | `seed.sql`: demo orgs/users/projects/project times/expenses. Run manually, separate from schema migrations. |
@@ -356,7 +356,7 @@ Default grants of the global roles (organizations can change them, see Multi-ten
 ## Auth
 
 The API keeps the accounts and issues every session: password login (with optional two-step login), registration, invitations and password reset are its own.\
-Single sign-on, two-step login and the operator are described in [docs/OPERATIONS.md](docs/OPERATIONS.md).
+Single sign-on, two-step login and the operator are described in [docs/OPERATIONS.md](https://github.com/fporoli/afundum/blob/main/docs/OPERATIONS.md).
 
 ## CI
 
@@ -364,8 +364,8 @@ Single sign-on, two-step login and the operator are described in [docs/OPERATION
 
 ## Operations
 
-Running and deploying an instance is in [docs/OPERATIONS.md](docs/OPERATIONS.md): single sign-on, e-mail, monitoring, backups, two-step login, the operator, deploys to a VPS, moving an instance, the website, Azure, releases, and the cases interviews.\
-Setting up a server is in [docs/SERVER_SETUP.md](docs/SERVER_SETUP.md).
+Running and deploying an instance is in [docs/OPERATIONS.md](https://github.com/fporoli/afundum/blob/main/docs/OPERATIONS.md): single sign-on, e-mail, monitoring, backups, two-step login, the operator, deploys to a VPS, moving an instance, the website, Azure, releases, and the cases interviews.\
+Setting up a server is in [docs/SERVER_SETUP.md](https://github.com/fporoli/afundum/blob/main/docs/SERVER_SETUP.md).
 
 ## License
 
@@ -374,8 +374,8 @@ You may use, change and run it, including as a hosted service; if you offer a ch
 
 The core is also available under a commercial license (dual licensing), for those who cannot or will not meet the AGPL's conditions:\
 modules of their own that stay confidential while others use them (customers, clients, the companies of a group), Apensum run under another name (white label), or operation for third parties without publishing changes.\
-The commercial license comes with support and commitments on the plugin contract (`PLUGIN_API_VERSION`, [docs/PLUGINS.md](docs/PLUGINS.md)); ask through the [contact form](https://apensum.ch/de/kontakt/).
+The commercial license comes with support and commitments on the plugin contract (`PLUGIN_API_VERSION`, [docs/PLUGINS.md](https://github.com/fporoli/afundum/blob/main/docs/PLUGINS.md)); ask through the [contact form](https://apensum.ch/de/kontakt/).
 
 The optional modules (Assessments, Expenses, HR, HR plus, Customer invoicing, Reporting office, Shift plan) are not part of this repository and not open source; they are licensed separately.
 
-Contributions to the core are welcome under the [Contributor License Agreement](docs/CLA.md), which keeps the dual licensing possible; see [CONTRIBUTING.md](CONTRIBUTING.md).
+Contributions to the core are welcome under the [Contributor License Agreement](https://github.com/fporoli/afundum/blob/main/docs/CLA.md), which keeps the dual licensing possible; see [CONTRIBUTING.md](CONTRIBUTING.md).

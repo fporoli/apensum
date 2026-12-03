@@ -34,6 +34,18 @@ jobs:
     environment: ${{ inputs.environment }}
     steps:
       - uses: actions/checkout@v7
+      # The pages take the country data from the core Apensum is built from (core.json): .core, as locally.
+      - name: The core's commit
+        id: core
+        run: |
+          echo "repository=$(jq -r .repository core.json)" >> "$GITHUB_OUTPUT"
+          echo "commit=$(jq -r .commit core.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ steps.core.outputs.repository }}
+          ref: ${{ steps.core.outputs.commit }}
+          path: .core
+          sparse-checkout: packages/shared
       - uses: actions/setup-node@v7
         with: { node-version: 24 }
       # Demo videos and feature screenshots are not in git: they live in the site-media release
