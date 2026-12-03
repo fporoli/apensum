@@ -6,7 +6,7 @@
   "description": "The chatbot of the Apensum website (apensum.ch): answers from the website's texts and the docs, hands over to a person",
   "apensum": {
     "id": "sitechat",
-    "apensumApi": 3,
+    "apensumApi": 4,
     "api": "dist/api/index.js"
   }
 }
