@@ -1004,6 +1004,9 @@ export function cases(ctx) {
       </figure>`
     : '';
 
+  // Also FAQPage structured data (layout): the questions people ask about AI in assessments.
+  const answers = t.list('cases.faq.a');
+  const faq = t.list('cases.faq.q').map((q, i) => [q, answers[i]]);
   const body = `
 <section class="page-head">
   <div class="wrap">
@@ -1055,6 +1058,14 @@ export function cases(ctx) {
     </ol>
   </div>
 
+  <div class="wrap narrow" style="margin-top: 56px;">
+    <div class="section-head">
+      <h2>${t('cases.evidence.title')}</h2>
+      <p class="lead">${t('cases.evidence.lead')}</p>
+    </div>
+    ${checklist(t.list('cases.evidence.items'))}
+  </div>
+
   <div class="wrap" style="margin-top: 56px;">
     <div class="section-head">
       <h2>${t('cases.features.title')}</h2>
@@ -1088,9 +1099,15 @@ export function cases(ctx) {
     </div>
   </div>
 </section>
+<section class="section tight-bottom">
+  <div class="wrap narrow">
+    <h2>${t('cases.faqTitle')}</h2>
+    ${faq.map(([q, a]) => `<h3 class="h3">${q}</h3>\n    <p>${a}</p>`).join('\n    ')}
+  </div>
+</section>
 ${ctaBand(ctx)}`;
 
-  return layout(ctx, { title: t('cases.meta.title'), description: t('cases.meta.description'), body });
+  return layout(ctx, { title: t('cases.meta.title'), description: t('cases.meta.description'), body, faq });
 }
 
 
