@@ -5,7 +5,7 @@ export const DEFAULT_LANG = 'de';
 export const LOCALES = { de: 'de-CH', fr: 'fr-CH', it: 'it-CH', en: 'en-GB' };
 export const LANG_NAMES = { de: 'Deutsch', fr: 'Français', it: 'Italiano', en: 'English' };
 /** Pages per language; every page but home has a translated slug (`slug.<page>`). */
-export const PAGES = ['home', 'showcases', 'features', 'platform', 'opensource', 'cases', 'kesb', 'story', 'fixed', 'monthly', 'expenses', 'roster', 'clubs', 'hr', 'hrplus', 'billing', 'whistle', 'plugins', 'brochures', 'pricing', 'security', 'law', 'support', 'about', 'references', 'contact', 'news', 'impressum', 'privacy'];
+export const PAGES = ['home', 'showcases', 'features', 'platform', 'opensource', 'cases', 'kesb', 'story', 'fixed', 'monthly', 'expenses', 'roster', 'clubs', 'hr', 'hrplus', 'billing', 'sales', 'whistle', 'plugins', 'brochures', 'pricing', 'security', 'law', 'support', 'about', 'references', 'contact', 'news', 'impressum', 'privacy'];
 
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export function esc(value) {
@@ -121,7 +121,7 @@ export function redirectsCaddy(dicts) {
   return `${lines.join('\n')}\n`;
 }
 
-export const MODULE_PAGES = ['cases', 'expenses', 'roster', 'clubs', 'hr', 'hrplus', 'billing', 'whistle', 'plugins'];
+export const MODULE_PAGES = ['cases', 'expenses', 'roster', 'clubs', 'hr', 'hrplus', 'billing', 'sales', 'whistle', 'plugins'];
 
 function header(ctx) {
   const { t, link, lang, page, config } = ctx;

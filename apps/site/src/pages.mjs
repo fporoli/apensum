@@ -1352,8 +1352,12 @@ const LICENSED_MODULES = {
   hr: ['briefcase', [['deadlines', 'calendar'], ['salary', 'scale'], ['dashboard', 'user'], ['reviews', 'chat'], ['monthClose', 'clock'], ['statements', 'doc']]],
   hrplus: ['users', [['onboarding', 'handshake'], ['offboarding', 'key'], ['certificates', 'tag'], ['reminders', 'bell'], ['inventory', 'briefcase'], ['loans', 'sync']]],
   billing: ['receipt', [['customers', 'building'], ['hours', 'clock'], ['draft', 'sliders'], ['qr', 'receipt'], ['export', 'sync'], ['once', 'lock']]],
+  sales: ['phone', [['leads', 'building'], ['calls', 'phone'], ['reminders', 'bell'], ['mail', 'mail'], ['templates', 'doc'], ['history', 'history']]],
   whistle: ['shield', [['public', 'globe'], ['anonymous', 'lock'], ['confidential', 'user'], ['deadlines', 'clock'], ['conversation', 'chat'], ['privacy', 'shield']]],
 };
+
+/** The screenshots a module page shows under its hero (media/feature-<id>-<lang>.jpg; the page goes without them). */
+const MODULE_SHOTS = { sales: ['sales-leads', 'sales-call', 'sales-template'] };
 
 /** The HR module's case reviews (Fallabklärung), its own section under the hero; true to plugins/hr/README.md "Case reviews". */
 const HR_AI_STEPS = [['facts', 'user'], ['draft', 'sparkle'], ['sources', 'doc'], ['decide', 'lock'], ['follow', 'sync']];
@@ -1410,6 +1414,18 @@ function hrCaseReviews(ctx) {
 </section>`;
 }
 
+function moduleShots(ctx, id) {
+  const shots = (MODULE_SHOTS[id] ?? []).map((s) => shot(ctx, s, ctx.t(`${id}.shot.${s.slice(id.length + 1)}`))).filter(Boolean);
+  if (!shots.length) return '';
+  const [first, ...rest] = shots;
+  return `<div class="shots" style="margin-bottom: 24px;">
+        ${first}
+      </div>${rest.length ? `
+      <div class="shots${rest.length > 1 ? ' two' : ''}" style="margin-bottom: 40px;">
+        ${rest.join('\n        ')}
+      </div>` : ''}`;
+}
+
 function licensedModule(ctx, id) {
   const { t } = ctx;
   const [mainIcon, cards] = LICENSED_MODULES[id];
@@ -1432,6 +1448,7 @@ function licensedModule(ctx, id) {
 ${id === 'hr' ? hrCaseReviews(ctx) : ''}
 <section class="section tight">
   <div class="wrap">
+    ${moduleShots(ctx, id)}
     <div class="card pricing-teaser" style="margin-bottom: 40px;">
       <div>
         <p class="eyebrow">${icon(mainIcon)}${t('common.includedInFramework')}</p>
@@ -1479,6 +1496,7 @@ ${ctaBand(ctx)}`;
 export const hr = (ctx) => licensedModule(ctx, 'hr');
 export const hrplus = (ctx) => licensedModule(ctx, 'hrplus');
 export const billing = (ctx) => licensedModule(ctx, 'billing');
+export const sales = (ctx) => licensedModule(ctx, 'sales');
 export const whistle = (ctx) => licensedModule(ctx, 'whistle');
 
 /**
@@ -2098,4 +2116,4 @@ ${ctaBand(ctx)}`;
   return layout(ctx, { title: t('kesb.meta.title'), description: t('kesb.meta.description'), body, faq });
 }
 
-export const RENDER = { home, showcases, features, platform, opensource, cases, kesb, story, fixed, monthly, expenses, roster, clubs, hr, hrplus, billing, whistle, plugins, brochures: brochuresPage, support, pricing, security, law, about, references, contact, news, impressum, privacy };
+export const RENDER = { home, showcases, features, platform, opensource, cases, kesb, story, fixed, monthly, expenses, roster, clubs, hr, hrplus, billing, sales, whistle, plugins, brochures: brochuresPage, support, pricing, security, law, about, references, contact, news, impressum, privacy };
