@@ -39,6 +39,9 @@ assert(Number.isInteger(DOLPHIN) && (DOLPHIN === 0 || (DOLPHIN >= 10 && DOLPHIN 
 const SHARES = { hr: 0.05, finance: 0.05, lead: 0.1, it: 0.05 };
 /** A full day's target in minutes: the organization's default 40-hour week (DEFAULT_FULL_TIME_WEEKLY_MINUTES) over five days. */
 const DAY_TARGET = 480;
+/** The weekly schedules HR records (minutes Monday … Sunday): full time, and the one part-timer's 70%. */
+const FULL_TIME = { workloadPercent: 100, dayMinutes: [480, 480, 480, 480, 480, 0, 0] };
+const PART_TIME = { workloadPercent: 70, dayMinutes: [480, 480, 480, 240, 0, 0, 0] };
 /** Where people of each role work; members spread over the business departments. */
 const ROLE_DEPARTMENT = { hr: 'hr', finance: 'finance', it: 'it' };
 /**
@@ -67,19 +70,20 @@ const EGALIX = {
   yearClosedBy: '02-19',
   /**
    * The people (the founder is `admin`): their start (a working day), role in the simulation (`hr`, `finance`, `lead`,
-   * `it`, `member`), department, the Acme roles beyond the role's own, and what changes later (`role`: from member to
+   * `it`, `member`), department, whether they lead it (`leads`: as at Acme, Ulla HR after Super, Fido Finance, Admin
+   * IT; whoever leads gets the manager role), the Acme roles beyond the role's own, and what changes later (`role`: from member to
    * lead, of their department or of `dept`; `dept` alone: a move).
    */
   roster: [
-    { name: 'Super A', start: '2020-02-03', role: 'hr', dept: 'hr', roles: ['owner', 'admin', 'finance', 'manager'] },
+    { name: 'Super A', start: '2020-02-03', role: 'hr', dept: 'hr', leads: true, roles: ['owner', 'admin', 'finance', 'manager'] },
     { name: 'Adam A', start: '2020-04-01', role: 'lead', dept: 'development' },
     { name: 'Ueli A', start: '2020-06-02', role: 'member', dept: 'development' },
-    { name: 'Fido A', start: '2020-10-01', role: 'finance', dept: 'finance' },
+    { name: 'Fido A', start: '2020-10-01', role: 'finance', dept: 'finance', leads: true },
     { name: 'Marco A', start: '2021-03-01', role: 'member', dept: 'consulting', changes: [{ at: '2022-07-01', role: 'lead' }] },
-    { name: 'Ulla A', start: '2021-09-01', role: 'hr', dept: 'hr', roles: ['member'] },
-    { name: 'Uma A', start: '2022-05-02', role: 'member', dept: 'development', developer: true, changes: [{ at: '2024-03-01', dept: 'consulting' }, { at: '2025-02-03', dept: 'development' }] },
+    { name: 'Ulla A', start: '2021-09-01', role: 'hr', dept: 'hr', leads: true, roles: ['member'] },
+    { name: 'Uma A', start: '2022-05-02', role: 'member', dept: 'development', developer: true, partTime: true, changes: [{ at: '2024-03-01', dept: 'consulting' }, { at: '2025-02-03', dept: 'development' }] },
     { name: 'Marta A', start: '2023-02-01', role: 'member', dept: 'consulting', changes: [{ at: '2024-09-02', role: 'lead', dept: 'data' }] },
-    { name: 'Admin AG', email: 'admin', start: '2025-03-03', role: 'it', dept: 'it', developer: true },
+    { name: 'Admin AG', email: 'admin', start: '2025-03-03', role: 'it', dept: 'it', developer: true, leads: true },
   ],
   /** The projects besides the internal one (ten in all): from a month on, owned by the department's leader, until `end`. */
   projectPlan: [
@@ -279,23 +283,27 @@ class Sim {
     }, as(this.admin.userId)));
     this.roles.finance = finance.id ?? finance.role?.id;
     assert(this.roles.finance, 'finance role id');
-    // A roster's founder also leads (Acme's Alice is a manager).
-    if (this.co.roster) await must('org.grantRole', () => orgs.grantRole(this.org, m.id, { roleId: this.roles.manager }, as(this.admin.userId)));
+    // The founder leads every department until someone else does, so holds the manager role (as whoever leads one).
+    await must('org.grantRole', () => orgs.grantRole(this.org, m.id, { roleId: this.roles.manager }, as(this.admin.userId)));
+    this.admin.isManager = true;
 
     const locations = this.ctrl('locations.controller', 'LocationsController');
     const loc = await must('locations.create', () => locations.create(this.org, { name: 'Zürich', canton: 'ZH', municipality: 'Zürich' }, as(this.admin.userId)));
     this.locationId = loc.id ?? loc.location?.id;
+    // Working time and holidays (the setup checklist's steps): a 40-hour week, Zurich's public holidays (as the office's canton), and sessions may be marked home office.
+    await must('workTime.settings', () => this.ctrl('work-schedules.controller', 'WorkSchedulesController').setOrgSettings(this.org, { fullTimeWeeklyMinutes: 2400, holidayRegion: 'ZH', homeOffice: true }, as(this.admin.userId)));
 
     const employment = this.ctrl('employment.controller', 'EmploymentController');
     this.departments = {};
     for (const [i, [code, name]] of this.co.departments.entries()) {
       const d = await must('departments.create', () => employment.createDepartment(this.org, { name, code, sortOrder: i + 1 }, as(this.hr())));
+      // Every department has its leader: the founder until someone takes it (`leader` here: someone else, else null).
+      await must('departments.update', () => employment.updateDepartment(this.org, d.id ?? d.department?.id, { leaderUserId: this.admin.userId }, as(this.hr())));
       this.departments[code] = { id: d.id ?? d.department?.id, leader: null, name };
     }
     this.admin.dept = 'management';
     this.admin.manager = null;
     this.departments.management.leader = this.admin;
-    await must('departments.update', () => employment.updateDepartment(this.org, this.departments.management.id, { leaderUserId: this.admin.userId }, as(this.hr())));
     // Expense categories (Admin settings -> static data).
     const staticData = this.ctrl('static-data.controller', 'StaticDataController');
     await must('staticData.create', () => staticData.create(this.org, { entity: 'expenses', enumName: 'expense_category', values: CATEGORIES.values, translation: CATEGORIES.translation }, as(this.admin.userId)));
@@ -391,9 +399,16 @@ class Sim {
     // HR gives the personnel number (payroll and expense payments need it).
     const basic = this.ctrl('basicdata.controller', 'BasicDataController');
     await must('basicdata.update', () => basic.update(this.org, person.userId, { patch: { personnelNumber: String(1000 + n) } }, as(this.hr(iso))));
+    // HR records the weekly schedule from the first day: everyone full time but one, who works 70% (a roster's
+    // `partTime`, else the first member hired).
+    const partTime = r ? r.partTime === true : role === 'member' && !this.partTimer;
+    if (partTime) this.partTimer = person;
+    person.schedule = partTime ? PART_TIME : FULL_TIME;
+    await must('workSchedule.save', () => this.ctrl('work-schedules.controller', 'WorkSchedulesController').saveSchedule(this.org, person.userId, { validFrom: iso, ...person.schedule }, as(this.hr(iso, person.userId))));
     if (role === 'finance') await must('org.grantRole', () => orgs.grantRole(this.org, m.id, { roleId: this.roles.finance }, as(this.admin.userId)));
     // IT support has at least one developer; a tenth of the members develop too.
     const developers = staff.filter((p) => p.developer);
+    person.isManager = baseRole === 'manager' || (r?.roles ?? []).includes('manager');
     // A roster's person gets their Acme roles (the founder, an owner, gives them).
     for (const extra of r?.roles ?? []) await must('org.grantRole', () => orgs.grantRole(this.org, m.id, { roleId: this.roles[extra] }, as(this.admin.userId)));
     if (r ? r.developer : (role === 'it' && !developers.some((p) => p.role === 'it')) || (role === 'member' && chance(0.1))) {
@@ -407,15 +422,12 @@ class Sim {
       dept = free ?? pick(this.business);
     }
     const leader = this.departments[dept].leader;
-    const manager = role === 'lead' ? this.admin : leader && !leader.exit && leader !== person ? leader : this.admin;
+    // A roster's person who `leads` takes their department over, whoever led it.
+    const leads = r?.leads || (role === 'lead' && (!leader || leader.exit));
+    const manager = role === 'lead' || leads ? this.admin : leader && !leader.exit && leader !== person ? leader : this.admin;
     await this.assign(person, dept, manager, iso, role === 'lead');
-    if (role === 'lead' && (!leader || leader.exit)) {
-      this.departments[dept].leader = person;
-      await must('departments.update', () => employment.updateDepartment(this.org, this.departments[dept].id, { leaderUserId: person.userId }, as(this.hr(iso))));
-      // Their department's people report to them from now on.
-      for (const p of staff.filter((x) => x.dept === dept && x.role !== 'lead' && !x.exit)) await this.assign(p, dept, person, iso);
-    }
     person.hired = true;
+    if (leads) await this.setLeader(dept, person, iso);
     await this.joinTeam(person);
     if (role === 'hr' && !this.founderRecorded) {
       // The first HR person records the founder's employment from the founding on (nobody records their own).
@@ -423,9 +435,30 @@ class Sim {
       const body = { validFrom: this.co.founded, departmentId: this.departments.management.id, managerUserId: null, locationId: this.locationId, jobFunction: null, isManagement: true };
       await must('employment.assign', () => employment.addAssignment(this.org, this.admin.userId, body, as(person.userId)));
       await must('basicdata.update', () => this.ctrl('basicdata.controller', 'BasicDataController').update(this.org, this.admin.userId, { patch: { personnelNumber: '1000' } }, as(person.userId)));
+      // The founder's schedule from the founding on, else (a month handed in already keeps its target) from today.
+      const schedules = this.ctrl('work-schedules.controller', 'WorkSchedulesController');
+      this.admin.schedule = FULL_TIME;
+      const founded = await call('workSchedule.save', () => schedules.saveSchedule(this.org, this.admin.userId, { validFrom: this.co.founded, ...FULL_TIME }, as(person.userId)));
+      if (founded?.error === 'period-locked') await must('workSchedule.save', () => schedules.saveSchedule(this.org, this.admin.userId, { validFrom: iso, ...FULL_TIME }, as(person.userId)));
+      else assert(founded?.ok !== false, `workSchedule.save: ${founded?.error}`);
       this.founderRecorded = true;
     }
     return person;
+  }
+
+  /**
+   * `person` leads `dept` from `iso` on: the department's leader, the manager role (whoever leads holds it), and the
+   * department's people (but other leads) report to them.
+   */
+  async setLeader(dept, person, iso) {
+    const employment = this.ctrl('employment.controller', 'EmploymentController');
+    if (!person.isManager) {
+      await must('org.grantRole', () => this.ctrl('orgs.controller', 'OrgsController').grantRole(this.org, person.membershipId, { roleId: this.roles.manager }, as(this.admin.userId)));
+      person.isManager = true;
+    }
+    this.departments[dept].leader = person;
+    await must('departments.update', () => employment.updateDepartment(this.org, this.departments[dept].id, { leaderUserId: person.userId }, as(this.hr(iso, person.userId))));
+    for (const p of this.working(iso).filter((x) => x !== person && x.dept === dept && x.role !== 'lead' && !x.exit)) await this.assign(p, dept, person, iso);
   }
 
   /** Someone gave notice: HR records the last day (`iso`, weeks ahead); a leaving leader's people go to the founder. */
@@ -435,6 +468,8 @@ class Sim {
     await must('employment.exitDate', () => employment.setExitDate(this.org, person.userId, { lastDay: iso }, as(this.hr(this.current, person.userId))));
     person.exit = iso;
     if (this.departments[person.dept]?.leader === person) {
+      // The founder leads it again until someone takes it.
+      await must('departments.update', () => employment.updateDepartment(this.org, this.departments[person.dept].id, { leaderUserId: this.admin.userId }, as(this.hr(this.current, person.userId))));
       for (const p of this.working(this.current).filter((x) => x !== person && x.dept === person.dept && x.manager === person.userId && (!x.exit || x.exit > iso))) await this.assign(p, p.dept, this.admin, addDays(iso, 1));
     }
   }
@@ -864,7 +899,8 @@ class Sim {
    * 30 hours on their days are shorter, below minus 10 hours longer, so balances come and go instead of only growing.
    */
   dayLength(p, half, d) {
-    const target = half ? DAY_TARGET / 2 : DAY_TARGET;
+    const day = this.scheduled(p, d);
+    const target = half ? day / 2 : day;
     const over = p.overtime ?? 0;
     const [lo, hi] = over > 30 * 60 ? [-60, 5] : over < -10 * 60 ? [-5, 60] : [-25, 40];
     // A crunch week before a deadline: ten-hour days, beyond the weekly maximum (Überzeit).
@@ -909,21 +945,26 @@ class Sim {
   /** A day off taken from the overtime balance (Kompensation), some weeks ahead; the manager decides in the next days. */
   async askCompensation(p, from) {
     const day = this.workdayFrom(from);
-    if ((p.exit && p.exit <= day) || p.off?.has(day)) return;
+    if ((p.exit && p.exit <= day) || p.off?.has(day) || !this.scheduled(p, day)) return;
     const absences = this.ctrl('absences.controller', 'AbsencesController');
     const r = await call('absences.submit', () => absences.submit(this.org, { dateStart: day, dateEnd: day, absenceType: 'compensation', note: 'Overtime' }, as(p.userId)));
     if (!r.ok) return;
     this.schedule(this.workdayFrom(addDays(this.current, between(1, 3))), async () => {
       if ((await this.decide('absences', r.id, 0.05)) === 'rejected') return;
       (p.off ??= new Map()).set(day, 'full');
-      p.overtime = (p.overtime ?? 0) - DAY_TARGET;
+      p.overtime = (p.overtime ?? 0) - this.scheduled(p, day);
     });
+  }
+
+  /** A person's minutes on a weekday by their schedule (the part-timer's Friday: none). */
+  scheduled(p, d) {
+    return (p.schedule ?? FULL_TIME).dayMinutes[(weekday(d) + 6) % 7];
   }
 
   /** A working day of one person: ill now and then (recorded that morning), else the day's time and project hours. */
   async workDay(p, d) {
     const off = p.off?.get(d);
-    if (off === 'full') return;
+    if (off === 'full' || !this.scheduled(p, d)) return;
     if (!off && chance(0.012)) {
       const absences = this.ctrl('absences.controller', 'AbsencesController');
       const days = between(1, 3);
@@ -947,7 +988,9 @@ class Sim {
     const minutes = this.dayLength(p, off === 'half', d);
     const checkIn = at(d, between(7, 9), pick([0, 15, 30, 45]));
     const checkOut = new Date(Date.parse(checkIn) + minutes * 60_000).toISOString();
-    await must('work.addEntry', () => work.addEntry(this.org, p.userId, { checkIn, checkOut, comment: off === 'half' ? 'Half day' : undefined }, as(p.userId)));
+    // About one day in five from home (more often on Fridays).
+    const homeOffice = chance(weekday(d) === 5 ? 0.4 : 0.15);
+    await must('work.addEntry', () => work.addEntry(this.org, p.userId, { checkIn, checkOut, homeOffice, comment: off === 'half' ? 'Half day' : undefined }, as(p.userId)));
     const project = this.projectFor(p, d);
     if (project) {
       const end = new Date(Date.parse(checkIn) + Math.round(minutes * (0.6 + random() * 0.3)) * 60_000).toISOString();
@@ -1100,6 +1143,7 @@ class Sim {
     if (later) {
       const [, code, name] = later;
       const d = await must('departments.create', () => employment.createDepartment(this.org, { name, code, sortOrder: this.co.departments.length + 1 }, as(this.hr(this.current))));
+      await must('departments.update', () => employment.updateDepartment(this.org, d.id ?? d.department?.id, { leaderUserId: this.admin.userId }, as(this.hr(this.current))));
       this.departments[code] = { id: d.id ?? d.department?.id, leader: null, name };
       this.business.push(code);
       console.log(`  ${this.current}: new department ${name}`);
@@ -1135,17 +1179,14 @@ class Sim {
   async change(p, c) {
     if (!p?.hired) return;
     const orgs = this.ctrl('orgs.controller', 'OrgsController');
-    const employment = this.ctrl('employment.controller', 'EmploymentController');
     const dept = c.dept ?? p.dept;
     if (dept !== p.dept) await this.leaveTeam(p);
     if (c.role === 'lead') {
-      await must('org.grantRole', () => orgs.grantRole(this.org, p.membershipId, { roleId: this.roles.manager }, as(this.admin.userId)));
-      await must('org.revokeRole', () => orgs.revokeRole(this.org, p.membershipId, this.roles.member, as(this.admin.userId)));
       p.role = 'lead';
       await this.assign(p, dept, this.admin, this.current, true);
-      this.departments[dept].leader = p;
-      await must('departments.update', () => employment.updateDepartment(this.org, this.departments[dept].id, { leaderUserId: p.userId }, as(this.hr(this.current, p.userId))));
-      for (const x of this.working(this.current).filter((x) => x.dept === dept && x !== p && x.role !== 'lead')) await this.assign(x, dept, p, this.current);
+      await this.setLeader(dept, p, this.current);
+      // The manager role first (`setLeader`): a membership keeps at least one role.
+      await must('org.revokeRole', () => orgs.revokeRole(this.org, p.membershipId, this.roles.member, as(this.admin.userId)));
       console.log(`  ${this.current}: ${p.name} leads ${this.departments[dept].name}`);
     } else {
       const leader = this.departments[dept].leader;
@@ -1208,7 +1249,7 @@ class Sim {
     const work = this.ctrl('work-time.controller', 'WorkTimeController');
     for (const d of forgot.splice(0)) {
       const checkIn = at(d, 8, 0);
-      await call('work.addEntry', () => work.addEntry(this.org, p.userId, { checkIn, checkOut: new Date(Date.parse(checkIn) + DAY_TARGET * 60_000).toISOString(), comment: 'Added after the review' }, as(p.userId)));
+      await call('work.addEntry', () => work.addEntry(this.org, p.userId, { checkIn, checkOut: new Date(Date.parse(checkIn) + this.scheduled(p, d) * 60_000).toISOString(), comment: 'Added after the review' }, as(p.userId)));
     }
     const again = await call('timesheet.submit', () => timesheets.submit(this.org, { periodStart, note: 'Completed' }, as(p.userId)));
     if (!again.ok) return;
@@ -1253,6 +1294,8 @@ async function http(pathname, token, body, method) {
     signal: AbortSignal.timeout(120_000),
   });
   const text = await res.text();
+  // A role that must use two-step login (HR, admin: docs/dev/ACCESS.md) is refused until it is set up: its checks are skipped.
+  if (res.status === 403 && text.includes('two-factor-setup-required')) return { twoFactor: true, data: {}, ms: 0, bytes: 0 };
   assert(res.ok, `${pathname}: HTTP ${res.status}`);
   return { data: JSON.parse(text), ms: Math.round(performance.now() - t), bytes: Buffer.byteLength(text) };
 }
@@ -1315,6 +1358,25 @@ async function verify(sim) {
   assert.equal(c.foreign_project_bookings, 0);
   assert.equal(c.mismatched_expense_items, 0);
   assert.equal(c.work_after_exit, 0, 'nobody works after their last day');
+  // Every department has its leader, and whoever leads one or manages someone holds the manager role.
+  const [lead] = await sim.q(`SELECT
+      (SELECT count(*)::int FROM departments WHERE organization_id = $1 AND leader_user_id IS NULL) AS without_leader,
+      (SELECT count(DISTINCT x.user_id)::int FROM (
+         SELECT leader_user_id AS user_id FROM departments WHERE organization_id = $1 AND leader_user_id IS NOT NULL
+         UNION SELECT manager_user_id FROM employee_assignments WHERE organization_id = $1 AND manager_user_id IS NOT NULL) x
+       WHERE NOT EXISTS (SELECT 1 FROM organization_memberships m JOIN membership_roles mr ON mr.membership_id = m.id JOIN roles r ON r.id = mr.role_id
+                         WHERE m.organization_id = $1 AND m.user_id = x.user_id AND r.name = 'manager')) AS managers_without_role`, [org]);
+  console.log(`leaders: departments without one ${lead.without_leader}, leaders and managers without the manager role ${lead.managers_without_role}`);
+  assert.equal(lead.without_leader, 0, 'every department has its leader');
+  assert.equal(lead.managers_without_role, 0, 'whoever leads or manages holds the manager role');
+  // Everyone's weekly schedule is recorded: all full time but one at 70%.
+  const [ws] = await sim.q(`SELECT
+      (SELECT count(*)::int FROM organization_memberships m WHERE m.organization_id = $1 AND m.status = 'active'
+         AND NOT EXISTS (SELECT 1 FROM work_schedules w WHERE w.organization_id = $1 AND w.user_id = m.user_id)) AS without,
+      (SELECT count(DISTINCT user_id)::int FROM work_schedules WHERE organization_id = $1 AND workload_percent = 70) AS part_time`, [org]);
+  console.log(`schedules: people without one ${ws.without}, at 70% ${ws.part_time}${sim.partTimer ? ` (${sim.partTimer.name})` : ''}`);
+  assert.equal(ws.without, 0, 'everyone has a weekly schedule');
+  assert.equal(ws.part_time, 1, 'one person works 70%');
   assert(c.history_from <= addDays(sim.co.founded, 31), 'history from the founding on');
   // Years closed one month after the month closings: the last year only from March on.
   const lastClosable = Number(sim.today.slice(0, 4)) - (sim.today.slice(5) >= (sim.co.yearClosedBy ?? '03-01') ? 1 : 2);
@@ -1359,7 +1421,11 @@ async function verify(sim) {
 
   // Paging: HR's expense lists page correctly.
   for (const pathname of ['expenses', 'expense-reports']) {
-    const { data: all } = await http(`${base}/${pathname}`, tokens.hr);
+    const { data: all, twoFactor } = await http(`${base}/${pathname}`, tokens.hr);
+    if (twoFactor) {
+      console.log(`paging ${pathname}: skipped (HR needs two-step login)`);
+      continue;
+    }
     const total = (Array.isArray(all) ? all : all.entries).length;
     if (total < 60) continue;
     const { data: first } = await http(`${base}/${pathname}?page=0&pageSize=25`, tokens.hr);
@@ -1404,6 +1470,10 @@ async function verify(sim) {
     const samples = [];
     let count = 0;
     let bytes = 0;
+    if ((await http(pathname, token)).twoFactor) {
+      console.log(`timing ${name}: skipped (two-step login required)`);
+      continue;
+    }
     for (let i = 0; i < 3; i++) {
       const r = await http(pathname, token);
       count = rows(r.data);

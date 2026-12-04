@@ -81,6 +81,8 @@ The core's `scripts/product.mjs check product` says whether this folder fits a c
 
 Egalix (egalix.com, Fabio's domain; spec 2026-12-04) is a company played by `product/simulation/life.cjs` with `SIM_COMPANY=egalix`: founded 2020, the people of the demo's Acme (same names, roles and short passwords, `alice@egalix.com` / `alice` the founder), who joined one after the other until 2025.\
 Nobody leaves; Marco and Marta become leads (Marta of Data & Analytics, a department of 2024), Uma moves to Consulting and back.\
+Every department has its leader (the founder until someone takes it: Super then Ulla HR, Fido Finance, Admin IT), and whoever leads one gets the manager role; HR records everyone's weekly schedule from their first day, full time but Uma at 70% (Whale and Dolphin: their first member); the run checks all three.\
+Zurich's public holidays (`holidayRegion` ZH) and home office allowed (about a day in five, more on Fridays; Whale and Dolphin the same).\
 Ten projects over the years (the internal one and nine planned), crunch weeks now and then (overtime and Überzeit), which HR pays out each quarter or people take as days off, expenses, absences, vacation and Free Flows as at Whale.\
 Every month is closed by the 25th of the month after (HR's follow-up on the 22nd at the latest), every year within 50 days; the run checks both.
 
