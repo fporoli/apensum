@@ -18,7 +18,13 @@ const { performance } = require('node:perf_hooks');
 const ROOT = process.env.APENSUM_ROOT ?? path.resolve(__dirname, '../..');
 const dist = (p) => require(path.join(ROOT, 'apps/api/dist', p));
 const plugin = (id, p) => require(path.join(ROOT, 'plugins', id, 'dist/api', p));
-const TARGETS = ['vps-test', 'vps-preprod', 'local-check', 'dev'];
+const TARGETS = ['vps-test', 'vps-preprod', 'vps-prod', 'local-check', 'dev'];
+/**
+ * SIM_COMPANY: `whale` (Whale and Dolphin, on a reset instance) or `egalix` (Egalix alone, added to an instance as it is:
+ * also on prod, with SIM_CONFIRM='SIMULATE Egalix on prod').
+ */
+const SIM_COMPANY = process.env.SIM_COMPANY || 'whale';
+assert(['whale', 'egalix'].includes(SIM_COMPANY), `SIM_COMPANY: whale or egalix, not ${SIM_COMPANY}`);
 
 // ------------------------------------------------------------------------------------------------ the company
 
@@ -39,7 +45,56 @@ const ROLE_DEPARTMENT = { hr: 'hr', finance: 'finance', it: 'it' };
  * The companies, each lived from the founding to yesterday: its departments (at the founding and later: year, code,
  * name), the business ones (members spread over them) and those that work on customer projects.
  */
-const COMPANIES = [
+/**
+ * Egalix (spec by Fabio, 2026-12-04): founded 2020, the people of the demo's Acme (same names, roles and short
+ * passwords, at egalix.com), who joined one after the other until 2025; nobody leaves, but people change roles and
+ * departments. Ten projects over the years. Overtime now and then (crunch weeks), which HR pays out or people take as
+ * days off; expenses, absences and vacation as at Whale. Every month is closed by the 25th of the month after, every
+ * year within 50 days. Its mails go nowhere (`main`): egalix.com is a real domain.
+ */
+const EGALIX = {
+  name: 'Egalix', slug: 'egalix', founded: '2020-01-01', admin: 'alice@egalix.com', adminName: 'Alice A', adminPassword: 'alice', domain: 'egalix.com',
+  departments: [['management', 'Management'], ['hr', 'HR'], ['finance', 'Finance'], ['it', 'IT Support'], ['development', 'Development'], ['consulting', 'Consulting']],
+  business: ['development', 'consulting'],
+  projectDepts: ['development', 'consulting', 'data'],
+  later: [[2024, 'data', 'Data & Analytics']],
+  noExits: true,
+  crunch: 0.07,
+  // HR's follow-up on the 22nd at the latest: every month closed by the 25th of the month after.
+  followUpBy: 22,
+  // Years closed in late January, the late ones by mid-February (50 days at most).
+  yearClose: ['01-22', '02-12'],
+  yearClosedBy: '02-19',
+  /**
+   * The people (the founder is `admin`): their start (a working day), role in the simulation (`hr`, `finance`, `lead`,
+   * `it`, `member`), department, the Acme roles beyond the role's own, and what changes later (`role`: from member to
+   * lead, of their department or of `dept`; `dept` alone: a move).
+   */
+  roster: [
+    { name: 'Super A', start: '2020-02-03', role: 'hr', dept: 'hr', roles: ['owner', 'admin', 'finance', 'manager'] },
+    { name: 'Adam A', start: '2020-04-01', role: 'lead', dept: 'development' },
+    { name: 'Ueli A', start: '2020-06-02', role: 'member', dept: 'development' },
+    { name: 'Fido A', start: '2020-10-01', role: 'finance', dept: 'finance' },
+    { name: 'Marco A', start: '2021-03-01', role: 'member', dept: 'consulting', changes: [{ at: '2022-07-01', role: 'lead' }] },
+    { name: 'Ulla A', start: '2021-09-01', role: 'hr', dept: 'hr', roles: ['member'] },
+    { name: 'Uma A', start: '2022-05-02', role: 'member', dept: 'development', developer: true, changes: [{ at: '2024-03-01', dept: 'consulting' }, { at: '2025-02-03', dept: 'development' }] },
+    { name: 'Marta A', start: '2023-02-01', role: 'member', dept: 'consulting', changes: [{ at: '2024-09-02', role: 'lead', dept: 'data' }] },
+    { name: 'Admin AG', email: 'admin', start: '2025-03-03', role: 'it', dept: 'it', developer: true },
+  ],
+  /** The projects besides the internal one (ten in all): from a month on, owned by the department's leader, until `end`. */
+  projectPlan: [
+    { from: '2020-05', name: 'Portal Relaunch', dept: 'development', end: '2021-06-30' },
+    { from: '2020-11', name: 'ERP Integration', dept: 'development', end: '2022-03-31' },
+    { from: '2021-04', name: 'Process Review', dept: 'consulting', end: '2021-12-31' },
+    { from: '2022-02', name: 'Mobile App', dept: 'development', end: '2023-08-31' },
+    { from: '2022-09', name: 'Cloud Move', dept: 'consulting', end: '2024-03-31' },
+    { from: '2023-06', name: 'Reporting Suite', dept: 'development', end: '2025-06-30' },
+    { from: '2024-04', name: 'Security Audit', dept: 'consulting', end: '2024-12-31' },
+    { from: '2024-10', name: 'Data Platform', dept: 'data', end: '2027-06-30' },
+    { from: '2025-05', name: 'AI Assistant', dept: 'development', end: '2027-03-31' },
+  ],
+};
+const COMPANIES = SIM_COMPANY === 'egalix' ? [EGALIX] : [
   {
     name: 'Whale', slug: 'whale', founded: FOUNDED, headcount: HEADCOUNT, admin: 'admin@whale.com', adminPassword: 'admin', domain: 'whale.example',
     departments: [
@@ -138,6 +193,8 @@ const stats = new Map();
 async function call(label, fn) {
   const t = performance.now();
   const result = await fn();
+  // As over HTTP (access-cache.interceptor.ts): a change to roles, memberships, modules or licences is seen at once.
+  dist('access').forgetAccess();
   const s = stats.get(label) ?? { n: 0, ms: 0, failed: 0 };
   s.n++;
   s.ms += performance.now() - t;
@@ -195,8 +252,9 @@ class Sim {
     const auth = this.ctrl('auth.controller', 'AuthController');
     const orgs = this.ctrl('orgs.controller', 'OrgsController');
     // The founder registers (a password the service accepts), then the demo password the spec asks for.
-    const session = await must('auth.register', () => auth.register({ email: this.co.admin, displayName: `${this.co.name} Admin`, password: `${this.co.slug}-founder-2008` }));
-    this.admin = { userId: session.userId, name: `${this.co.name} Admin`, role: 'admin', start: this.co.founded, hired: true };
+    const founderName = this.co.adminName ?? `${this.co.name} Admin`;
+    const session = await must('auth.register', () => auth.register({ email: this.co.admin, displayName: founderName, password: `${this.co.slug}-founder-2008` }));
+    this.admin = { userId: session.userId, name: founderName, email: this.co.admin, password: this.co.adminPassword, role: 'admin', start: this.co.founded, hired: true };
     this.org = session.memberships[0].organizationId;
     // SQL: the admin's short demo password (the service asks for 8 characters), as the demo seed does.
     const bcrypt = require(require.resolve('bcryptjs', { paths: [path.join(ROOT, 'apps/api')] }));
@@ -221,6 +279,8 @@ class Sim {
     }, as(this.admin.userId)));
     this.roles.finance = finance.id ?? finance.role?.id;
     assert(this.roles.finance, 'finance role id');
+    // A roster's founder also leads (Acme's Alice is a manager).
+    if (this.co.roster) await must('org.grantRole', () => orgs.grantRole(this.org, m.id, { roleId: this.roles.manager }, as(this.admin.userId)));
 
     const locations = this.ctrl('locations.controller', 'LocationsController');
     const loc = await must('locations.create', () => locations.create(this.org, { name: 'Zürich', canton: 'ZH', municipality: 'Zürich' }, as(this.admin.userId)));
@@ -244,6 +304,12 @@ class Sim {
     for (const module of ['billing', 'expenses']) {
       if (operator) await must('operator.license', () => this.ctrl('operator.controller', 'OperatorController').grant(this.org, module, {}, as(operator.user_id)));
       else await this.q(`INSERT INTO organization_licenses (organization_id, module_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [this.org, module]);
+    }
+    // An instance with a seat limit (prod): the operator grants the `core` license too, as for a customer with more
+    // people than the limit (elsewhere there is no such license: unknown-module).
+    if (operator) {
+      const core = await call('operator.license', () => this.ctrl('operator.controller', 'OperatorController').grant(this.org, 'core', {}, as(operator.user_id)));
+      assert(core?.ok !== false || core.error === 'unknown-module', `operator.license core: ${core?.error}`);
     }
     await must('org.setModules', () => orgs.setModules(this.org, { billing: true, expenses: true }, as(this.admin.userId)));
     this.teams = {};
@@ -302,9 +368,10 @@ class Sim {
     const staff = this.working(iso);
     const role = person.role;
     const n = this.people.indexOf(person);
-    const first = pick(FIRST);
-    const last = pick(LAST);
-    const email = `${first}.${last}.${n}@${this.co.domain}`.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    // A roster's person (Egalix) has their name and address; else a random one.
+    const r = person.roster;
+    const [first, last] = r ? r.name.split(' ') : [pick(FIRST), pick(LAST)];
+    const email = r ? `${r.email ?? first.toLowerCase()}@${this.co.domain}` : `${first}.${last}.${n}@${this.co.domain}`.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
     const baseRole = { hr: 'hr', finance: 'member', lead: 'manager', it: 'admin', member: 'member' }[role];
     const inv = await must('org.invite', () => orgs.invite(this.org, { email, roleId: this.roles[baseRole] }, as(this.admin.userId)));
     // The person reads the invitation in their mailbox.
@@ -312,6 +379,12 @@ class Sim {
     const password = `${this.co.slug}-${n}-${Math.floor(random() * 1e9)}`;
     const session = await must('auth.acceptInvitation', () => auth.acceptInvitation({ token, displayName: `${first} ${last}`, password }));
     Object.assign(person, { userId: session.userId, name: `${first} ${last}`, email, password, start: iso });
+    if (r) {
+      // SQL: Acme's short demo password (the address's name), which the service refuses (8 characters), as the demo seed does.
+      person.password = email.split('@')[0];
+      const bcrypt = require(require.resolve('bcryptjs', { paths: [path.join(ROOT, 'apps/api')] }));
+      await this.q(`UPDATE user_identities SET password_hash = $1 WHERE user_id = $2 AND provider = 'password'`, [await bcrypt.hash(person.password, 10), person.userId]);
+    }
     const [m] = await this.q(`SELECT id FROM organization_memberships WHERE organization_id = $1 AND user_id = $2`, [this.org, person.userId]);
     person.membershipId = m.id;
     await must('employment.startDate', () => employment.setStartDate(this.org, person.userId, { startDate: iso }, as(this.hr(iso))));
@@ -321,13 +394,15 @@ class Sim {
     if (role === 'finance') await must('org.grantRole', () => orgs.grantRole(this.org, m.id, { roleId: this.roles.finance }, as(this.admin.userId)));
     // IT support has at least one developer; a tenth of the members develop too.
     const developers = staff.filter((p) => p.developer);
-    if ((role === 'it' && !developers.some((p) => p.role === 'it')) || (role === 'member' && chance(0.1))) {
+    // A roster's person gets their Acme roles (the founder, an owner, gives them).
+    for (const extra of r?.roles ?? []) await must('org.grantRole', () => orgs.grantRole(this.org, m.id, { roleId: this.roles[extra] }, as(this.admin.userId)));
+    if (r ? r.developer : (role === 'it' && !developers.some((p) => p.role === 'it')) || (role === 'member' && chance(0.1))) {
       await must('org.grantRole', () => orgs.grantRole(this.org, m.id, { roleId: this.roles.developer }, as(this.admin.userId)));
       person.developer = true;
     }
     // Department and manager: leads take a department without a leader first.
-    let dept = ROLE_DEPARTMENT[role] ?? pick(this.business);
-    if (role === 'lead') {
+    let dept = r?.dept ?? ROLE_DEPARTMENT[role] ?? pick(this.business);
+    if (role === 'lead' && !r) {
       const free = this.business.concat(['hr', 'finance', 'it']).find((d) => !this.departments[d].leader || this.departments[d].leader.exit);
       dept = free ?? pick(this.business);
     }
@@ -422,7 +497,8 @@ class Sim {
       const team = await must('teams.create', () => teams.create(this.org, { name: this.departments[dept].name, code: dept, leadUserId: leader.userId }, as(this.admin.userId)));
       this.teams[dept] = team.id ?? team.team?.id;
       // The department's people join their team.
-      for (const p of this.working(this.current).filter((x) => x.dept === dept && x !== leader)) await this.joinTeam(p);
+      // (A roster's leader too: a small company's leader books on the team's projects.)
+      for (const p of this.working(this.current).filter((x) => x.dept === dept && (x !== leader || this.co.roster))) await this.joinTeam(p);
     }
     // A leaving owner's projects go to the founder, handed over by IT support (nobody makes themselves owner).
     const it = this.working(this.current).find((x) => x.role === 'it');
@@ -432,7 +508,13 @@ class Sim {
     }
     // The internal project from the start; a customer project about every four months, running one to three years.
     const leaders = this.co.projectDepts.filter((d) => this.departments[d]).map((d) => this.departments[d].leader).filter((l) => l && !l.exit && l.start <= first);
-    if (leaders.length && chance(0.25)) {
+    if (this.co.projectPlan) {
+      // A roster company's projects come as planned, owned by the department's leader (else the founder).
+      for (const plan of this.co.projectPlan.filter((x) => x.from === first.slice(0, 7))) {
+        const l = this.departments[plan.dept]?.leader;
+        await this.newProject(plan.name, l && !l.exit ? l : this.admin, first, plan.end, plan.dept);
+      }
+    } else if (leaders.length && chance(0.25)) {
       const owner = pick(leaders);
       const end = addDays(first, between(365, 3 * 365));
       await this.newProject(`${pick(['Atlas', 'Orca', 'Coral', 'Tide', 'Reef', 'Harbor', 'Krill', 'Lagoon', 'Pearl', 'Current'])} ${y}-${m}`, owner, first, end);
@@ -451,9 +533,10 @@ class Sim {
     person.teamId = teamId;
   }
 
-  async newProject(name, owner, from, end) {
+  /** A project, of the team of `dept` (else of the owner's department) if it has one. */
+  async newProject(name, owner, from, end, dept = owner.dept) {
     const projects = this.ctrl('projects.controller', 'ProjectsController');
-    const teamIds = owner.dept && this.teams?.[owner.dept] ? [this.teams[owner.dept]] : [];
+    const teamIds = dept && this.teams?.[dept] ? [this.teams[dept]] : [];
     const created = await must('projects.create', () => projects.create(this.org, { name, ownerUserId: owner.userId, type: end ? 'customer' : 'internal', teamIds }, as(owner === this.admin ? this.admin.userId : owner.userId)));
     const project = { id: created.id ?? created.project?.id, name, owner, from, end, closed: false, teamId: teamIds[0] ?? null };
     this.projects.push(project);
@@ -492,6 +575,13 @@ class Sim {
     return x;
   }
 
+  /** The last working day on or before `d`. */
+  workdayUntil(d) {
+    let x = d;
+    while (!this.isWorkday(x)) x = addDays(x, -1);
+    return x;
+  }
+
   isWorkday(d) {
     return weekday(d) !== 0 && weekday(d) !== 6 && !this.holidays(Number(d.slice(0, 4))).has(d);
   }
@@ -509,15 +599,26 @@ class Sim {
     const first = monthStart(y, m);
     const staff = this.working(first);
     // Notice: about 10% a year; never the founder, never the last of a role that must exist.
-    for (const p of staff.filter((x) => x !== this.admin && !x.exit && !x.leaving && chance(0.1 / 12))) {
+    for (const p of this.co.noExits ? [] : staff.filter((x) => x !== this.admin && !x.exit && !x.leaving && chance(0.1 / 12))) {
       if (p.role !== 'member' && staff.filter((x) => x.role === p.role && !x.leaving).length <= 1) continue;
       p.leaving = true;
       const lastDay = addDays(first, between(28, 75));
       this.schedule(addDays(first, between(0, 20)), () => this.offboard(p, lastDay), 'org');
     }
+    // A roster's people join on their day; their role and department change on theirs.
+    for (const r of this.co.roster ?? []) {
+      if (r.start.slice(0, 7) === first.slice(0, 7) && r.start < this.today) {
+        const person = { role: r.role, hired: false, developer: false, roster: r };
+        this.people.push(person);
+        this.schedule(this.workdayFrom(r.start), () => this.hire(person, this.workdayFrom(r.start)), 'org');
+      }
+      for (const c of r.changes ?? []) {
+        if (c.at.slice(0, 7) === first.slice(0, 7) && c.at < this.today) this.schedule(this.workdayFrom(c.at), () => this.change(this.people.find((p) => p.roster === r), c), 'org');
+      }
+    }
     // Joining: up to the target, counting who will still be here at the month's end.
     const stay = staff.filter((p) => !p.leaving || (p.exit && p.exit > monthEnd(y, m))).length + this.people.filter((p) => !p.hired).length;
-    const missing = this.target(first) - stay;
+    const missing = this.co.roster ? 0 : this.target(first) - stay;
     for (let i = 0; i < missing; i++) {
       const d = this.workdayFrom(addDays(first, between(0, 24)));
       if (d >= this.today) continue;
@@ -533,12 +634,13 @@ class Sim {
       // Once the project months are approved.
       this.schedule(this.workdayFrom(first, 8), () => this.invoiceMonth(prev), 'org');
       // Every month closed within a month: HR follows up on the rest around the 20th.
-      this.schedule(this.workdayFrom(first, 15), () => this.followUp(prev), 'org');
+      this.schedule(this.co.followUpBy ? this.workdayUntil(`${first.slice(0, 8)}${this.co.followUpBy}`) : this.workdayFrom(first, 15), () => this.followUp(prev), 'org');
     }
     // Now and then a move (address to change) or a forgotten password.
     for (const p of staff.filter((x) => x !== this.admin)) {
       if (chance(0.01)) this.schedule(addDays(first, between(0, 27)), () => this.askDataChange(p));
-      if (chance(0.004)) this.schedule(addDays(first, between(0, 27)), () => this.forgotPassword(p));
+      // (Not at a roster company: its people keep Acme's demo passwords.)
+      if (chance(0.004) && !this.co.roster) this.schedule(addDays(first, between(0, 27)), () => this.forgotPassword(p));
     }
     // Vacation: asked for some weeks ahead, about 25 days a year.
     for (const p of staff.filter((x) => !x.leaving)) {
@@ -547,7 +649,7 @@ class Sim {
       if (chance(summer ? 0.55 : ahead.slice(5, 7) === '12' ? 0.4 : 0.17)) this.schedule(addDays(first, between(0, 25)), () => this.askVacation(p, ahead, summer));
     }
     // Now and then a crunch week (from a Monday) for someone on customer projects.
-    for (const p of staff.filter((x) => !x.leaving && this.co.projectDepts.includes(x.dept) && chance(0.02))) {
+    for (const p of staff.filter((x) => !x.leaving && this.co.projectDepts.includes(x.dept) && chance(this.co.crunch ?? 0.02))) {
       const day = addDays(first, between(0, 20));
       p.crunch = addDays(day, (8 - new Date(`${day}T00:00:00Z`).getUTCDay()) % 7);
     }
@@ -566,8 +668,9 @@ class Sim {
       }
     }
     if (m === 1 && y > Number(this.co.founded.slice(0, 4))) {
-      this.schedule(this.workdayFrom(`${y}-01-24`), () => this.closeYear(y - 1), 'org');
-      this.schedule(this.workdayFrom(`${y}-02-24`), () => this.closeYear(y - 1, true), 'org');
+      const [late, latest] = this.co.yearClose ?? ['01-24', '02-24'];
+      this.schedule(this.workdayFrom(`${y}-${late}`), () => this.closeYear(y - 1), 'org');
+      this.schedule(this.workdayFrom(`${y}-${latest}`), () => this.closeYear(y - 1, true), 'org');
     }
   }
 
@@ -1001,8 +1104,8 @@ class Sim {
       this.business.push(code);
       console.log(`  ${this.current}: new department ${name}`);
     }
-    // About 1.5% of the members move each month.
-    for (const p of this.working(this.current).filter((x) => x.role === 'member' && !x.exit && chance(0.015))) {
+    // About 1.5% of the members move each month (a roster's people move on their days, `change`).
+    for (const p of this.co.roster ? [] : this.working(this.current).filter((x) => x.role === 'member' && !x.exit && chance(0.015))) {
       const to = pick(this.business.filter((d) => d !== p.dept));
       const leader = this.departments[to].leader;
       if (p.teamId) await call('teams.removeMember', async () => {
@@ -1014,6 +1117,42 @@ class Sim {
       await this.assign(p, to, leader && !leader.exit ? leader : this.admin, this.current);
       await this.joinTeam(p);
     }
+  }
+
+  /** Someone leaves their team (moving to another department). */
+  async leaveTeam(p) {
+    if (!p.teamId) return;
+    const teams = this.ctrl('teams.controller', 'TeamsController');
+    await call('teams.removeMember', () => teams.removeMember(p.teamId, p.membershipId, as(this.admin.userId)));
+    p.teamId = null;
+    p.project = null;
+  }
+
+  /**
+   * A roster's change on its day (Egalix): a member becomes the leader of their department or of `c.dept` (the
+   * founder gives the manager role, the department's people report to them), or moves to `c.dept`.
+   */
+  async change(p, c) {
+    if (!p?.hired) return;
+    const orgs = this.ctrl('orgs.controller', 'OrgsController');
+    const employment = this.ctrl('employment.controller', 'EmploymentController');
+    const dept = c.dept ?? p.dept;
+    if (dept !== p.dept) await this.leaveTeam(p);
+    if (c.role === 'lead') {
+      await must('org.grantRole', () => orgs.grantRole(this.org, p.membershipId, { roleId: this.roles.manager }, as(this.admin.userId)));
+      await must('org.revokeRole', () => orgs.revokeRole(this.org, p.membershipId, this.roles.member, as(this.admin.userId)));
+      p.role = 'lead';
+      await this.assign(p, dept, this.admin, this.current, true);
+      this.departments[dept].leader = p;
+      await must('departments.update', () => employment.updateDepartment(this.org, this.departments[dept].id, { leaderUserId: p.userId }, as(this.hr(this.current, p.userId))));
+      for (const x of this.working(this.current).filter((x) => x.dept === dept && x !== p && x.role !== 'lead')) await this.assign(x, dept, p, this.current);
+      console.log(`  ${this.current}: ${p.name} leads ${this.departments[dept].name}`);
+    } else {
+      const leader = this.departments[dept].leader;
+      await this.assign(p, dept, leader && !leader.exit && leader !== p ? leader : this.admin, this.current);
+      console.log(`  ${this.current}: ${p.name} moves to ${this.departments[dept].name}`);
+    }
+    await this.joinTeam(p);
   }
 
   /** Personal data: someone moves and asks HR to change their address (a flow); HR decides in the next days. */
@@ -1178,7 +1317,7 @@ async function verify(sim) {
   assert.equal(c.work_after_exit, 0, 'nobody works after their last day');
   assert(c.history_from <= addDays(sim.co.founded, 31), 'history from the founding on');
   // Years closed one month after the month closings: the last year only from March on.
-  const lastClosable = Number(sim.today.slice(0, 4)) - (sim.today.slice(5) >= '03-01' ? 1 : 2);
+  const lastClosable = Number(sim.today.slice(0, 4)) - (sim.today.slice(5) >= (sim.co.yearClosedBy ?? '03-01') ? 1 : 2);
   const expectedYears = sim.people.filter((p) => p.hired).reduce((n, p) => {
     const from = Number(p.start.slice(0, 4));
     const to = Math.min(Number((p.exit ?? sim.today).slice(0, 4)), lastClosable);
@@ -1206,6 +1345,17 @@ async function verify(sim) {
                         AND t.period_start = g.month::date AND t.status = 'approved')`, [org, cutoff]);
   console.log(`months closed: every month up to ${cutoff.slice(0, 7)} approved for everyone (${missing} missing)${sim.lateMonths?.length ? `; HR followed up ${sim.lateMonths.length} times` : ''}`);
   assert.equal(missing, 0, 'every month closed within a month');
+  if (sim.co.followUpBy) {
+    // Egalix's deadlines: each month approved by the 25th of the month after, each year closed within 50 days.
+    const [late] = await sim.q(`SELECT
+        (SELECT count(*)::int FROM timesheet_periods WHERE organization_id = $1 AND status = 'approved'
+           AND (reviewed_at AT TIME ZONE 'Europe/Zurich')::date > period_end + 25) AS months,
+        (SELECT count(*)::int FROM balance_years WHERE organization_id = $1
+           AND (closed_at AT TIME ZONE 'Europe/Zurich')::date > make_date(year, 12, 31) + 50) AS years`, [org]);
+    console.log(`deadlines: months approved after the 25th of the month after ${late.months}, years closed after 50 days ${late.years}`);
+    assert.equal(late.months, 0, 'every month closed by the 25th of the month after');
+    assert.equal(late.years, 0, 'every year closed within 50 days');
+  }
 
   // Paging: HR's expense lists page correctly.
   for (const pathname of ['expenses', 'expense-reports']) {
@@ -1308,6 +1458,8 @@ async function main() {
   assert(process.env.DATABASE_URL, 'Missing DATABASE_URL');
   if (target === 'local-check') assert.equal(new URL(process.env.DATABASE_URL).pathname, '/apensum_simulation_check');
   // dev: the developer's own database on this machine (after `npm run dev:resetdb`), its API on 8001.
+  // prod: Egalix only, added to the instance as it is (nothing reset), with a typed confirmation.
+  else if (target === 'vps-prod' && !(SIM_COMPANY === 'egalix' && process.env.SIM_CONFIRM === 'SIMULATE Egalix on prod')) assert.fail("vps-prod: only SIM_COMPANY=egalix with SIM_CONFIRM='SIMULATE Egalix on prod'");
   else if (target === 'dev') assert(['localhost', '127.0.0.1'].includes(new URL(process.env.DATABASE_URL).hostname), 'dev runs against a local database only');
   // The instance's own database: `<product slug>-<env>-pg` (apensum-test-pg, afundum-test-pg).
   else assert.match(new URL(process.env.DATABASE_URL).hostname, new RegExp(`^[a-z][a-z0-9-]*-${target.slice(4)}-pg$`));
@@ -1315,6 +1467,10 @@ async function main() {
   for (const k of ['REQUEST_ALERTS', 'TRIGGERS', 'HRPLUS_REMINDERS']) process.env[k] = 'off';
   // The founders register without the mail check (as test and preprod are set up): their mailbox is not read here.
   process.env.EMAIL_VERIFY = 'off';
+  // Egalix's mails go nowhere (its addresses are real): this process's mail relay is a sink in this process, which
+  // accepts every mail and drops it (an invitation whose mail fails is refused, so a closed port will not do).
+  const sink = SIM_COMPANY === 'egalix' ? await mailSink() : null;
+  if (sink) Object.assign(process.env, { SMTP_HOST: '127.0.0.1', SMTP_PORT: String(sink.address().port), SMTP_USER: '', SMTP_PASSWORD: '', SMTP_SECURE: 'false' });
 
   require(require.resolve('reflect-metadata', { paths: [path.join(ROOT, 'apps/api')] }));
   const { NestFactory } = require(require.resolve('@nestjs/core', { paths: [path.join(ROOT, 'apps/api')] }));
@@ -1334,6 +1490,41 @@ async function main() {
     await live(app, pool, clock, company);
   }
   await app.close();
+  sink?.close();
+}
+
+/** A local SMTP server that accepts every mail and drops it (the bare commands nodemailer sends, no TLS). */
+function mailSink() {
+  const net = require('node:net');
+  const server = net.createServer((socket) => {
+    let data = false;
+    let buffer = '';
+    socket.write('220 sink\r\n');
+    socket.on('data', (chunk) => {
+      buffer += chunk.toString('latin1');
+      for (;;) {
+        if (data) {
+          const end = buffer.indexOf('\r\n.\r\n');
+          if (end < 0) return;
+          buffer = buffer.slice(end + 5);
+          data = false;
+          socket.write('250 dropped\r\n');
+          continue;
+        }
+        const nl = buffer.indexOf('\r\n');
+        if (nl < 0) return;
+        const verb = buffer.slice(0, nl).slice(0, 4).toUpperCase();
+        buffer = buffer.slice(nl + 2);
+        if (verb === 'DATA') {
+          data = true;
+          socket.write('354 go on\r\n');
+        } else if (verb === 'QUIT') socket.end('221 bye\r\n');
+        else socket.write('250 ok\r\n');
+      }
+    });
+    socket.on('error', () => {});
+  });
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
 main().catch((err) => {

@@ -70,12 +70,27 @@ Until 2026-12 this repository was a copy of afundum that merged its changes (`sc
 
 - `product.ts`: name Apensum, slug `apensum`, apensum.ch (never change `domain`, `feedUidHost` or `slug` of a running product).
 - `public/manifest.webmanifest`: the installed app's name.
-- `simulation/life.cjs`: the Whale simulation, with the modules' parts.
+- `simulation/life.cjs`: the Whale simulation, with the modules' parts, and **Egalix** (`SIM_COMPANY=egalix`, "Egalix" below).
 - `README.md`: a link to the front page (`../README.md`), so the images carry Apensum's, which the chatbot (sitechat) searches with the docs.
 - `site/i18n`: a link to the website's texts (`apps/site/src/i18n`), which the chatbot answers from in the image.
 
 The mark and icons are the core's.\
 The core's `scripts/product.mjs check product` says whether this folder fits a core; `apply` puts it over one (`npm run core:setup` does it for `.core`, the workflows for each build).
+
+## Egalix
+
+Egalix (egalix.com, Fabio's domain; spec 2026-12-04) is a company played by `product/simulation/life.cjs` with `SIM_COMPANY=egalix`: founded 2020, the people of the demo's Acme (same names, roles and short passwords, `alice@egalix.com` / `alice` the founder), who joined one after the other until 2025.\
+Nobody leaves; Marco and Marta become leads (Marta of Data & Analytics, a department of 2024), Uma moves to Consulting and back.\
+Ten projects over the years (the internal one and nine planned), crunch weeks now and then (overtime and Überzeit), which HR pays out each quarter or people take as days off, expenses, absences, vacation and Free Flows as at Whale.\
+Every month is closed by the 25th of the month after (HR's follow-up on the 22nd at the latest), every year within 50 days; the run checks both.
+
+Unlike Whale it is added to an instance as it is (nothing reset; it refuses when Egalix exists), also on prod, and its mails go to a sink in the simulation's own process (an invitation whose mail fails is refused):
+
+```sh
+cd .core && SIM_COMPANY=egalix APENSUM_ROOT=$PWD node scripts/with-env.mjs dev node ../product/simulation/life.cjs dev
+```
+
+On a VPS it runs inside the API container as the Whale workflow does it (`docker cp` the file, then `docker exec -e APENSUM_ROOT=/app -e SIM_COMPANY=egalix … node life.cjs vps-<env>`); prod needs `-e SIM_CONFIRM='SIMULATE Egalix on prod'`.
 
 ## Local development
 
