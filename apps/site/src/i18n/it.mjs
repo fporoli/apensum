@@ -328,7 +328,9 @@ export default {
     'Orari di lavoro, assenze, salari e dossier del personale sono tra i dati più delicati di un’azienda. Apensum è progettato per proteggerli.',
   'security.encryption.title': 'Documenti cifrati',
   'security.encryption.text':
-    'Ogni file caricato e ogni PDF generato viene archiviato cifrato con AES-256-GCM, ognuno con la propria chiave. La chiave principale è conservata fuori dalla banca dati e può essere sostituita.',
+    "Ogni file caricato e ogni PDF generato viene archiviato cifrato con AES-256-GCM, ognuno con la propria chiave. Questa è protetta dalla chiave della persona interessata – o dell'organizzazione –, custodita in un Azure Key Vault in Svizzera, mai nella banca dati. Ogni utilizzo vi viene registrato, e cancellare la chiave di una persona rende illeggibili i suoi documenti, backup compresi.",
+  'security.confidential.title': "Confidenziale: cifrato end-to-end",
+  'security.confidential.text': "Un certificato medico o un documento del dossier personale può essere contrassegnato come confidenziale al caricamento. Il browser lo cifra allora prima dell'invio – per la persona e per la chiave del suo reparto, che solo la direzione del reparto e le HR possiedono. Il server conserva solo contenuto cifrato e non può mai aprirlo, nemmeno noi come gestori.",
   'security.transit.title': 'Connessioni cifrate',
   'security.transit.text': 'Tutto il traffico passa per HTTPS (TLS), con certificati rinnovati automaticamente.',
   'security.twofactor.title': "Accesso in due passaggi per tutti",

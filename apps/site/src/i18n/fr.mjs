@@ -329,7 +329,9 @@ export default {
     'Heures de travail, absences, salaires et dossiers du personnel comptent parmi les données les plus sensibles d’une entreprise. Apensum est conçu pour les protéger.',
   'security.encryption.title': 'Documents chiffrés',
   'security.encryption.text':
-    'Chaque fichier téléversé et chaque PDF généré est stocké chiffré en AES-256-GCM, chacun avec sa propre clé. La clé principale est conservée hors de la base de données et peut être renouvelée.',
+    "Chaque fichier téléversé et chaque PDF généré est stocké chiffré en AES-256-GCM, chacun avec sa propre clé. Celle-ci est verrouillée par la clé de la personne concernée – ou de l'organisation –, conservée dans un Azure Key Vault en Suisse, jamais dans la base de données. Chaque usage y est journalisé, et supprimer la clé d'une personne rend ses documents illisibles, sauvegardes comprises.",
+  'security.confidential.title': "Confidentiel : chiffré de bout en bout",
+  'security.confidential.text': "Un certificat médical ou un document du dossier personnel peut être marqué confidentiel lors du téléversement. Le navigateur le chiffre alors avant l'envoi – pour la personne et pour la clé de son département, que seuls la direction du département et les RH détiennent. Le serveur ne stocke que du contenu chiffré et ne peut jamais l'ouvrir, pas même nous en tant qu'exploitant.",
   'security.transit.title': 'Connexions chiffrées',
   'security.transit.text': 'Tout le trafic passe par HTTPS (TLS), avec des certificats renouvelés automatiquement.',
   'security.twofactor.title': "Connexion en deux étapes pour tous",

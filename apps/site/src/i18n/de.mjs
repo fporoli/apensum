@@ -328,7 +328,9 @@ export default {
     'Arbeitszeiten, Absenzen, Löhne und Personaldossiers gehören zu den heikelsten Daten eines Unternehmens. Apensum ist darauf ausgelegt, sie zu schützen.',
   'security.encryption.title': 'Verschlüsselte Dokumente',
   'security.encryption.text':
-    'Jede hochgeladene Datei und jedes erzeugte PDF wird mit AES-256-GCM verschlüsselt gespeichert, jede mit eigenem Schlüssel. Der Hauptschlüssel liegt ausserhalb der Datenbank und kann gewechselt werden.',
+    "Jede hochgeladene Datei und jedes erzeugte PDF wird mit AES-256-GCM verschlüsselt gespeichert, jede mit eigenem Schlüssel. Diesen verschliesst der Schlüssel der Person, um die es geht – oder der Organisation –, und der liegt in einem Azure Key Vault in der Schweiz, nie in der Datenbank. Jeder Zugriff wird dort protokolliert, und wird der Schlüssel einer Person gelöscht, sind ihre Dokumente unlesbar, auch in Backups.",
+  'security.confidential.title': "Vertraulich: Ende-zu-Ende verschlüsselt",
+  'security.confidential.text': "Ein Arztzeugnis oder ein Dokument im Personaldossier lässt sich beim Hochladen als vertraulich markieren. Dann verschlüsselt es schon der Browser – für die Person selbst und für den Schlüssel ihrer Abteilung, den nur die Abteilungsleitung und HR haben. Der Server speichert nur Unlesbares und kann es nie öffnen, auch wir als Betreiber nicht.",
   'security.transit.title': 'Verschlüsselte Verbindungen',
   'security.transit.text': 'Der gesamte Datenverkehr läuft über HTTPS (TLS), die Zertifikate werden automatisch erneuert.',
   'security.twofactor.title': "Anmeldung in zwei Schritten für alle",

@@ -329,7 +329,9 @@ export default {
     'Working hours, absences, salaries and personnel files are among the most sensitive data a company holds. Apensum is built to keep them protected.',
   'security.encryption.title': 'Encrypted documents',
   'security.encryption.text':
-    'Every uploaded file and every generated PDF is encrypted at rest with AES-256-GCM, each with its own key. The master key is kept outside the database and can be rotated.',
+    "Every uploaded file and every generated PDF is encrypted at rest with AES-256-GCM, each with its own key. That key is locked by the key of the person the document is about – or of the organization – which lives in an Azure Key Vault in Switzerland, never in the database. Every use is logged there, and deleting a person's key makes their documents unreadable, backups included.",
+  'security.confidential.title': "Confidential: end-to-end encrypted",
+  'security.confidential.text': "A doctor's note or a personnel file document can be marked confidential when it is uploaded. The browser then encrypts it before it leaves – for the person and for their department's key, which only the department's leader and HR hold. The server stores only ciphertext and can never open it, not even we as the operator.",
   'security.transit.title': 'Encrypted connections',
   'security.transit.text': 'All traffic runs over HTTPS (TLS), with certificates renewed automatically.',
   'security.twofactor.title': "Two-step login for everyone",

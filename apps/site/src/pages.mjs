@@ -66,6 +66,7 @@ export const FEATURE_SHOTS = {
 const OTHER_LANGS = { de: ['fr', 'it'], fr: ['de', 'it'], it: ['de', 'fr'], en: ['de', 'fr'] };
 const SECURITY = [
   ['encryption', 'lock'],
+  ['confidential', 'key'],
   ['transit', 'key'],
   ['twofactor', 'phone'],
   ['permissions', 'shield'],
