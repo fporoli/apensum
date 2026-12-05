@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   core:
-    uses: fporoli/afundum/.github/workflows/ci.yml@3a021ad05e864b37acb1b9d9e2263f06d2030870
+    uses: fporoli/afundum/.github/workflows/ci.yml@d3a09c17074d9206eaebc062b8d8d02c37ab3901
     with:
-      core_ref: 3a021ad05e864b37acb1b9d9e2263f06d2030870
+      core_ref: d3a09c17074d9206eaebc062b8d8d02c37ab3901
     secrets: inherit

@@ -1350,8 +1350,8 @@ ${ctaBand(ctx)}`;
  * to the plugins' READMEs.
  */
 const LICENSED_MODULES = {
-  hr: ['briefcase', [['deadlines', 'calendar'], ['salary', 'scale'], ['dashboard', 'user'], ['reviews', 'chat'], ['monthClose', 'clock'], ['statements', 'doc']]],
-  hrplus: ['users', [['onboarding', 'handshake'], ['offboarding', 'key'], ['certificates', 'tag'], ['reminders', 'bell'], ['inventory', 'briefcase'], ['loans', 'sync']]],
+  hr: ['briefcase', [['deadlines', 'calendar'], ['onboarding', 'handshake'], ['offboarding', 'key'], ['reviews', 'chat'], ['monthClose', 'clock'], ['statements', 'doc']]],
+  hrplus: ['users', [['cases', 'sparkle'], ['certificates', 'tag'], ['reminders', 'bell'], ['inventory', 'briefcase'], ['loans', 'sync'], ['returns', 'key']]],
   billing: ['receipt', [['customers', 'building'], ['hours', 'clock'], ['draft', 'sliders'], ['qr', 'receipt'], ['export', 'sync'], ['once', 'lock']]],
   sales: ['phone', [['leads', 'building'], ['calls', 'phone'], ['reminders', 'bell'], ['mail', 'mail'], ['templates', 'doc'], ['history', 'history']]],
   whistle: ['shield', [['public', 'globe'], ['anonymous', 'lock'], ['confidential', 'user'], ['deadlines', 'clock'], ['conversation', 'chat'], ['privacy', 'shield']]],
@@ -1360,41 +1360,41 @@ const LICENSED_MODULES = {
 /** The screenshots a module page shows under its hero (media/feature-<id>-<lang>.jpg; the page goes without them). */
 const MODULE_SHOTS = { sales: ['sales-leads', 'sales-call', 'sales-template'] };
 
-/** The HR module's case reviews (Fallabklärung), its own section under the hero; true to plugins/hr/README.md "Case reviews". */
+/** HR Plus's case reviews (Fallabklärung), its own section under the hero; true to plugins/hrplus/README.md "Case reviews". */
 const HR_AI_STEPS = [['facts', 'user'], ['draft', 'sparkle'], ['sources', 'doc'], ['decide', 'lock'], ['follow', 'sync']];
 
 function hrCaseReviews(ctx) {
   const { t } = ctx;
-  const rows = t.list('hr.ai.sample.rows').map((r) => {
+  const rows = t.list('hrplus.ai.sample.rows').map((r) => {
     const [when, who, what, basis] = r.split(' | ');
     return `<tr><td>${when}</td><td>${who}</td><td>${what}</td><td class="muted">${basis}</td></tr>`;
   }).join('');
-  const pic = shot(ctx, 'hr-cases', t('hr.ai.title'));
+  const pic = shot(ctx, 'hr-cases', t('hrplus.ai.title'));
   return `
-<section class="section tight hr-ai" id="${t('hr.ai.anchor')}">
+<section class="section tight hr-ai" id="${t('hrplus.ai.anchor')}">
   <div class="wrap split top">
     <div>
-      <p class="eyebrow"><span class="chip chip-brand">${icon('sparkle')}${t('hr.ai.badge')}</span></p>
-      <h2>${t('hr.ai.title')}</h2>
-      <p class="lead">${t('hr.ai.lead')}</p>
-      ${checklist(t.list('hr.ai.items'))}
+      <p class="eyebrow"><span class="chip chip-brand">${icon('sparkle')}${t('hrplus.ai.badge')}</span></p>
+      <h2>${t('hrplus.ai.title')}</h2>
+      <p class="lead">${t('hrplus.ai.lead')}</p>
+      ${checklist(t.list('hrplus.ai.items'))}
       <p class="actions" style="margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap;">
-        <a class="btn btn-primary" href="${ctx.demo}">${icon('sparkle')}${t('hr.ai.cta')}</a>
+        <a class="btn btn-primary" href="${ctx.demo}">${icon('sparkle')}${t('hrplus.ai.cta')}</a>
         <a class="btn btn-ghost" href="${ctx.contactLink('demo')}">${icon('mail')}${t('cta.contact')}</a>
       </p>
     </div>
-    ${pic ?? `<div class="card ai-sample" aria-label="${t('hr.ai.sample.label')}">
-      <p class="ai-sample-head"><span class="chip chip-brand">${icon('sparkle')}${t('hr.ai.sample.label')}</span></p>
-      <h3>${t('hr.ai.sample.case')}</h3>
-      <p class="small muted">${t('hr.ai.sample.facts')}</p>
-      <h4>${t('hr.ai.sample.summaryTitle')}</h4>
-      <p class="small">${t('hr.ai.sample.summary')}</p>
-      <h4>${t('hr.ai.sample.tableTitle')}</h4>
+    ${pic ?? `<div class="card ai-sample" aria-label="${t('hrplus.ai.sample.label')}">
+      <p class="ai-sample-head"><span class="chip chip-brand">${icon('sparkle')}${t('hrplus.ai.sample.label')}</span></p>
+      <h3>${t('hrplus.ai.sample.case')}</h3>
+      <p class="small muted">${t('hrplus.ai.sample.facts')}</p>
+      <h4>${t('hrplus.ai.sample.summaryTitle')}</h4>
+      <p class="small">${t('hrplus.ai.sample.summary')}</p>
+      <h4>${t('hrplus.ai.sample.tableTitle')}</h4>
       <div class="ai-table"><table>
-        <thead><tr><th>${t('hr.ai.sample.when')}</th><th>${t('hr.ai.sample.who')}</th><th>${t('hr.ai.sample.what')}</th><th>${t('hr.ai.sample.basis')}</th></tr></thead>
+        <thead><tr><th>${t('hrplus.ai.sample.when')}</th><th>${t('hrplus.ai.sample.who')}</th><th>${t('hrplus.ai.sample.what')}</th><th>${t('hrplus.ai.sample.basis')}</th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
-      <p class="ai-warn small">${t('hr.ai.sample.warn')}</p>
+      <p class="ai-warn small">${t('hrplus.ai.sample.warn')}</p>
     </div>`}
   </div>
 
@@ -1402,14 +1402,14 @@ function hrCaseReviews(ctx) {
     <ol class="case-steps">
     ${HR_AI_STEPS.map(([k, ic], i) => `<li class="card feature">
         <div class="plugin-step-head"><span class="step-no">${i + 1}</span><div class="feature-icon">${icon(ic)}</div></div>
-        <h3>${t(`hr.ai.steps.${k}.title`)}</h3>
-        <p>${t(`hr.ai.steps.${k}.text`)}</p>
+        <h3>${t(`hrplus.ai.steps.${k}.title`)}</h3>
+        <p>${t(`hrplus.ai.steps.${k}.text`)}</p>
       </li>`).join('\n    ')}
     </ol>
     <div class="ai-templates">
-      <p class="eyebrow">${t('hr.ai.templatesTitle')}</p>
-      <ul>${t.list('hr.ai.templates').map((x) => `<li>${x}</li>`).join('')}</ul>
-      <p class="small muted">${t('hr.ai.templatesNote')}</p>
+      <p class="eyebrow">${t('hrplus.ai.templatesTitle')}</p>
+      <ul>${t.list('hrplus.ai.templates').map((x) => `<li>${x}</li>`).join('')}</ul>
+      <p class="small muted">${t('hrplus.ai.templatesNote')}</p>
     </div>
   </div>
 </section>`;
@@ -1440,13 +1440,13 @@ function licensedModule(ctx, id) {
       <a class="btn btn-primary" href="${ctx.demo}">${t('cta.demo')}${icon('arrow')}</a>
       <a class="btn btn-ghost" href="${ctx.contactLink('demo')}">${icon('mail')}${t('cta.contact')}</a>
     </div>
-    ${id === 'hr' ? `<p style="margin-top: 16px;"><a class="link-arrow" href="#${t('hr.ai.anchor')}">${icon('sparkle')}${t('hr.ai.heroLink')}${icon('arrow')}</a></p>` : ''}
+    ${id === 'hrplus' ? `<p style="margin-top: 16px;"><a class="link-arrow" href="#${t('hrplus.ai.anchor')}">${icon('sparkle')}${t('hrplus.ai.heroLink')}${icon('arrow')}</a></p>` : ''}
     ${id === 'billing' ? `<p style="margin-top: 16px;"><a class="link-arrow" href="${ctx.link('story')}">${t('billing.storyLink')}${icon('arrow')}</a></p>
     <p><a class="link-arrow" href="${ctx.link('fixed')}">${t('billing.fixedLink')}${icon('arrow')}</a></p>
     <p><a class="link-arrow" href="${ctx.link('monthly')}">${t('billing.monthlyLink')}${icon('arrow')}</a></p>` : ''}
   </div>
 </section>
-${id === 'hr' ? hrCaseReviews(ctx) : ''}
+${id === 'hrplus' ? hrCaseReviews(ctx) : ''}
 <section class="section tight">
   <div class="wrap">
     ${moduleShots(ctx, id)}

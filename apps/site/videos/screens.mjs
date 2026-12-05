@@ -139,7 +139,7 @@ const CASE_QUESTIONS = {
 };
 async function caseReviews() {
   const ulla = await apiLogin('ulla');
-  const base = `/organizations/${ulla.orgId}/hr/cases`;
+  const base = `/organizations/${ulla.orgId}/hrplus/cases`;
   const me = await api(ulla.token, 'GET', '/users/me');
   const ownLocale = me.locale ?? me.user?.locale ?? 'de';
   const since = new Date(Date.now() - 45 * 86400000).toISOString().slice(0, 10);
@@ -252,7 +252,7 @@ const SHOTS = {
   // HR-Prozesse (the hr plugin): the deadlines HR works through.
   'hr-1': { user: 'ulla', hash: '#/hr' },
   // Its case review (the website's HR page): the language's case, from the question down to the AI's draft and who pays when.
-  'hr-cases': { user: 'ulla', hash: '#/hr', height: 1180, async go(p) {
+  'hr-cases': { user: 'ulla', hash: '#/hrplus', height: 1180, async go(p) {
     await p.locator('main').getByRole('tab', { name: /^(Fallabklärung|Analyse de cas|Analisi dei casi|Case reviews)$/ }).click();
     await sleep(1500);
     await p.locator('main tbody tr').filter({ hasText: new RegExp(`^${CASE_PEOPLE[p.lang]} `) }).first().click();
