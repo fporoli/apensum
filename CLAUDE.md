@@ -9,7 +9,7 @@ This file says only what is Apensum's.
 - This repository: `product/` (`product.ts`, the installed app's name, the Whale simulation with the modules; the core's `docs/dev/PRODUCT.md`), `core.json`, `apps/site` + `infra/site` (apensum.ch), `env.example.*.cfg` (N=1, 2), `.vscode`, `scripts/core.mjs`, and the workflows: `site.yml` and `product.yml` are Apensum's own, the others call the core's at `core.json`'s commit and are generated (`npm run core:bump`), never edited.
 - `.core/`: afundum at that commit.\
   A core change is made in afundum (in `.core` itself, which is a git checkout of afundum, or in a separate one), pushed there, and then taken in with `npm run core:bump -- <commit>`; never copy core files into this repository.
-- `.core/plugins/<id>`: the modules, each its own repository (`fporoli/apensum-billing`, `-expenses`, `-hr`, `-hrplus`, `-roster`, `-sales`, `-whistle`, `-assessment` for `cases`); `notes` is the core's open example; `sitechat` (the website's chatbot) is this repository's branch `sitechat`, checked out there as a worktree.\
+- `.core/plugins/<id>`: the modules, each its own repository (`fporoli/apensum-billing`, `-expenses`, `-hr`, `-hrplus`, `-roster`, `-sales`, `-club`, `-whistle`, `-assessment` for `cases`); `notes` is the core's open example; `sitechat` (the website's chatbot) is this repository's branch `sitechat`, checked out there as a worktree.\
   Each module has its own `CLAUDE.md` and `docs/DEV.md`; read them before changing a module, and commit in its repository.
 - The product's name, site and texts come from `product/product.ts`; never write "Apensum" into a core file.
 
