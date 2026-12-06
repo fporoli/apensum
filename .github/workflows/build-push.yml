@@ -14,9 +14,9 @@ permissions:
   packages: write
 jobs:
   core:
-    uses: fporoli/afundum/.github/workflows/build-push.yml@bb22e7caa3bd7637282090489e2a564103ecd922
+    uses: fporoli/afundum/.github/workflows/build-push.yml@754fd0ad8dddcd1c07085fa15d284f7cb2b30dfe
     with:
-      core_ref: bb22e7caa3bd7637282090489e2a564103ecd922
+      core_ref: 754fd0ad8dddcd1c07085fa15d284f7cb2b30dfe
       image_tag: ${{ inputs.image_tag }}
       include_azure_images: ${{ inputs.include_azure_images || false }}
     secrets: inherit
