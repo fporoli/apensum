@@ -267,7 +267,8 @@ class Sim {
     // The founder is owner and admin; registering also gave HR, which the founder does until the first HR person comes.
     const [m] = await this.q(`SELECT id FROM organization_memberships WHERE organization_id = $1 AND user_id = $2`, [this.org, this.admin.userId]);
     this.admin.membershipId = m.id;
-    const roles = await this.q(`SELECT id, name FROM roles WHERE organization_id IS NULL`);
+    // The organization's own roles (made at registration from the templates; the core's role-templates.ts).
+    const roles = await this.q(`SELECT id, name FROM roles WHERE organization_id = $1`, [this.org]);
     this.roles = Object.fromEntries(roles.map((r) => [r.name, r.id]));
     // The founding runs on the founding day (the business clock): the account joined then; its start date as everyone's.
     // The founder's own employment (start date, department, personnel number) is recorded by the first HR person
