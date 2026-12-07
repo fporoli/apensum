@@ -41,6 +41,7 @@ The app's About box names © Fabio Poroli, the licenses and the source (`github.
 | demo | `appdemo.apensum.ch` | `apidemo.apensum.ch` | |
 
 The live demo (`appdemo.apensum.ch`, installable as an app) offers one-click logins on its login page (Admin, Manager Marta, HR User Ulla, User Ueli, Team Lead Marco, Finance Fido, Super, Verein Social) and is reset on a schedule (the core's `docs/dev/ENVIRONMENTS.md`).\
+A copy of production on another server (its own GitHub Environment and hostnames, refreshed from prod's newest backup, its mail in its own Mailpit) is made with `npm run instance:copy -- setup <copy> ...` and `refresh <copy>` (the core's `docs/OPERATIONS.md` "A copy of an instance").\
 Locally Apensum's stacks are N=1 (dev) and N=2 (local), so afundum's (3, 4) run beside them; Mailpit is on 1025/8025 (dev) and 1026/8026 (local).
 
 UptimeRobot (set up 2026-11-26, on the operator address, alerts by mail and push) checks every 5 minutes by HTTP status: production's `api.apensum.ch/api/v1/health/db` and `app.apensum.ch`, the website `apensum.ch`, the demo's `appdemo.apensum.ch` (its web app only: the demo's API is away for a minute at each scheduled reset) and `apidemo.apensum.ch/api/v1/health/db`, which stands in for preprod's server; test and the website's preview are left to `monitor.yml`.

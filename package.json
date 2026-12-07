@@ -24,6 +24,7 @@
     "test:e2e": "node scripts/core.mjs run test:e2e",
     "plugins": "node scripts/core.mjs run plugins",
     "stack": "node scripts/core.mjs run stack",
+    "instance:copy": "node scripts/core.mjs run instance:copy",
     "dev:up": "node scripts/core.mjs run dev:up",
     "dev:down": "node scripts/core.mjs run dev:down",
     "dev:logs": "node scripts/core.mjs run dev:logs",

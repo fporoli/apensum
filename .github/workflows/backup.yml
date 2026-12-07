@@ -16,16 +16,18 @@ on:
         options: [backup, verify, restore]
       environment: { description: 'GitHub Environment = instance', default: 'prod' }
       backup: { description: 'verify/restore: the stamp of the backup (empty = the newest)', default: '' }
-      confirmation: { description: 'restore: type RESTORE <environment name>' }
+      confirmation: { description: 'restore: type RESTORE <environment name> (with source: RESTORE <environment> FROM <source>)' }
+      source: { description: 'verify/restore: the environment whose backups to use (empty = this one)', default: '' }
 permissions:
   contents: read
 jobs:
   core:
-    uses: fporoli/afundum/.github/workflows/backup.yml@b66aa1ddcb0af74842ceb8728548a5dd1c133937
+    uses: fporoli/afundum/.github/workflows/backup.yml@44a7e06ffffaf022c44947f2dc06129e5f8ea2ba
     with:
-      core_ref: b66aa1ddcb0af74842ceb8728548a5dd1c133937
+      core_ref: 44a7e06ffffaf022c44947f2dc06129e5f8ea2ba
       action: ${{ inputs.action }}
       environment: ${{ inputs.environment }}
       backup: ${{ inputs.backup }}
       confirmation: ${{ inputs.confirmation }}
+      source: ${{ inputs.source }}
     secrets: inherit
