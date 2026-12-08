@@ -17,3 +17,11 @@ pids/
 apps/site/dist/
 apps/site/media/
 apps/site/videos/out/
+
+# Left from before the core moved to .core/ (its build output, plugin clones and dev database): never part of this repository.
+apps/api/
+apps/web/
+packages/shared/dist/
+plugins/
+data-dev/
+package-lock.json
