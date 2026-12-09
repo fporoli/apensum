@@ -276,6 +276,16 @@ const SHOTS = {
   'club-members': { user: 'admin', domain: 'social.com', hash: '#/club' },
   'club-cash': { user: 'admin', domain: 'social.com', hash: '#/club-cash' },
   'club-trainings': { user: 'admin', domain: 'social.com', hash: '#/club-trainings' },
+  'club-fees': { user: 'admin', domain: 'social.com', hash: '#/club-fees' },
+  'club-payments': { user: 'admin', domain: 'social.com', hash: '#/club-payments' },
+  'club-helpers': { user: 'admin', domain: 'social.com', hash: '#/club-helpers' },
+  // The assembly of last spring opened: its items, the attendance and the minutes.
+  'club-assembly': { user: 'admin', domain: 'social.com', hash: '#/club-assembly', async go(p) {
+    await p.locator('main').getByText(/20\d\d$/).filter({ hasText: /^(Generalversammlung|Assemblée générale|Assemblea generale|General assembly)/ }).first().click();
+    await sleep(1500);
+  } },
+  'club-applications': { user: 'admin', domain: 'social.com', hash: '#/club-applications' },
+  'club-mailings': { user: 'admin', domain: 'social.com', hash: '#/club-mailings' },
   // The login screen itself (nobody signed in): its first tab, then Register.
   'access-1': { signedOut: 0 },
   'access-2': { signedOut: 1 },

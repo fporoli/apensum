@@ -1302,6 +1302,8 @@ const CLUB_BOARD = [
   ['assembly', 'handshake'], ['trainings', 'calendar'], ['signup', 'check'],
 ];
 const CLUB_ONLINE = [['website', 'globe'], ['library', 'doc'], ['events', 'bell']];
+/** The club pages shown in the clubs page's gallery (feature-club-<id>-<lang>.jpg, videos/screens.mjs). */
+const CLUB_SHOTS = ['fees', 'payments', 'cash', 'helpers', 'assembly', 'trainings', 'applications', 'mailings'];
 /** What club software seldom has all of (clubs.edge.*). */
 const CLUB_EDGE = [
   ['helpers', 'clock'], ['js', 'calendar'], ['assembly', 'handshake'],
@@ -1354,8 +1356,9 @@ export function clubs(ctx) {
         <p>${t(`${prefix}.${k}.text`)}</p>
       </article>`;
   const first = shot(ctx, 'club-members', t('clubs.shot.members'));
-  const more = [shot(ctx, 'club-cash', t('clubs.shot.cash')), shot(ctx, 'club-trainings', t('clubs.shot.trainings'))].filter(Boolean);
-  const shots = `${first ? `<div class="shots" style="margin-bottom: 24px;">${first}</div>` : ''}${more.length ? `<div class="shots${more.length > 1 ? ' two' : ''}" style="margin-bottom: 48px;">${more.join('')}</div>` : ''}`;
+  const shots = first ? `<div class="shots" style="margin-bottom: 48px;">${first}</div>` : '';
+  // The gallery: the app's club pages (videos/screens.mjs, the demo's Social), two by two.
+  const gallery = CLUB_SHOTS.map((k) => shot(ctx, `club-${k}`, t(`clubs.shot.${k}`))).filter(Boolean);
   const body = `
 <section class="page-head">
   <div class="wrap">
@@ -1383,6 +1386,17 @@ export function clubs(ctx) {
   </div>
 </section>
 
+${gallery.length ? `<section class="section band">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">${icon('layers')}${t('clubs.gallery.eyebrow')}</p>
+      <h2>${t('clubs.gallery.title')}</h2>
+      <p class="lead">${t('clubs.gallery.lead')}</p>
+    </div>
+    <div class="shots two">${gallery.join('')}</div>
+  </div>
+</section>
+` : ''}
 <section class="section">
   <div class="wrap">
     <div class="section-head">
