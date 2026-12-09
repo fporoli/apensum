@@ -299,6 +299,37 @@ test('fixed-price showcase: the video in the page language or German, 12 steps w
   }
 });
 
+test('club year showcase: its video, 11 steps in two chapters with their screens, linked from the overview and the clubs page', () => {
+  const out = mkdtempSync(join(tmpdir(), 'apensum-site-'));
+  const media = join(out, 'media-src');
+  try {
+    mkdirSync(media);
+    writeFileSync(join(media, 'demo-club-de.mp4'), 'video');
+    writeFileSync(join(media, 'demo-club-de.jpg'), fakeJpeg(1440, 900));
+    writeFileSync(join(media, 'story-club-bills-de.jpg'), fakeJpeg(900, 560));
+    writeFileSync(join(media, 'story-club-accounts-pdf-p1-de.jpg'), fakeJpeg(900, 560));
+    build({ outDir: join(out, 'a'), config: fullConfig, log: { warn() {} }, mediaDir: media });
+    const de = readFileSync(join(out, 'a', 'de', 'beispiel-vereinsjahr', 'index.html'), 'utf8');
+    assert.match(de, /<source src="\/media\/demo-club-de\.mp4/);
+    for (let n = 1; n <= 11; n++) assert.match(de, new RegExp(`<article class="story-step" id="s${n}">`));
+    assert.doesNotMatch(de, /id="s12"/);
+    assert.match(de, /class="story-lanes"[^>]*style="--steps: 11"/);
+    assert.equal(de.match(/<h2 class="story-chapter">/g)?.length, 2);
+    assert.match(de, /<h2 class="story-chapter">Zahlung und Buchhaltung<\/h2>\s*<article class="story-step" id="s7">/);
+    assert.match(de, /<article class="story-step" id="s11">(?:(?!<\/article>)[\s\S])*story-club-accounts-pdf-p1-de\.jpg/);
+    assert.match(de, /class="story-lane-name story-treasurer"/);
+    // The last box leads to the clubs page; English falls back to the German video.
+    assert.match(de, new RegExp(`class="btn btn-ghost" href="/${pagePath(DICTS, 'de', 'clubs').replace(/^\//, '')}"`));
+    assert.match(readFileSync(join(out, 'a', 'en', 'example-club-year', 'index.html'), 'utf8'), /demo-club-de\.mp4/);
+    const overview = readFileSync(join(out, 'a', 'de', 'praxisbeispiele', 'index.html'), 'utf8');
+    assert.match(overview, /story-club-bills-de\.jpg[\s\S]*href="\/de\/beispiel-vereinsjahr\/"/);
+    assert.match(readFileSync(join(out, 'a', pagePath(DICTS, 'de', 'clubs'), 'index.html'), 'utf8'), /href="\/de\/beispiel-vereinsjahr\/"/);
+    assert.match(de, /<a class="nav-accent" href="\/de\/praxisbeispiele\/" aria-current="page">/);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
 test('month-end showcase: its video, 9 steps in two chapters with their screens, linked from the overview and billing', () => {
   const out = mkdtempSync(join(tmpdir(), 'apensum-site-'));
   const media = join(out, 'media-src');

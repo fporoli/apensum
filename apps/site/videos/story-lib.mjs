@@ -3,6 +3,7 @@
 // page signed in as a demo user in a given language, the client's mail from Mailpit, a PDF's pages as pictures, and
 // the recorded videos' stage (one video across several people's pages, stills, title cards, the customer's mail).
 import { spawnSync } from 'node:child_process';
+import { createHmac } from 'node:crypto';
 import { createServer } from 'node:http';
 import { copyFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -26,7 +27,7 @@ export const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export async function appTexts() {
   const texts = {};
   for (const [file, name] of [['apps/web/src/dictionaries.ts', 'DICTIONARIES'], ['plugins/cases/web/texts.ts', 'CASES_TEXTS'],
-    ['plugins/billing/web/texts.ts', 'BILLING_TEXTS'], ['plugins/expenses/web/texts.ts', 'EXPENSE_TEXTS']]) {
+    ['plugins/billing/web/texts.ts', 'BILLING_TEXTS'], ['plugins/expenses/web/texts.ts', 'EXPENSE_TEXTS'], ['plugins/club/web/texts.ts', 'CLUB_TEXTS']]) {
     const mod = await import(pathToFileURL(join(REPO, file)).href);
     for (const lang of LANGS) Object.assign((texts[lang] ??= {}), mod[name][lang]);
   }
@@ -51,10 +52,53 @@ export async function api(token, method, path, body) {
   return res.json().catch(() => ({ ok: false, error: `http-${res.status}` }));
 }
 
-export async function session(user) {
-  const r = await api(null, 'POST', '/auth/login', { email: `${user}@acme.com`, password: PASSWORDS[user] });
+/** RFC 6238 code (SHA-1, 30 s, 6 digits) of a base32 secret. */
+function totp(secret, step) {
+  let bits = '';
+  for (const c of secret.replace(/=+$/, '').toUpperCase()) bits += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5, '0');
+  const key = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(step));
+  const h = createHmac('sha1', key).update(counter).digest();
+  const o = h[h.length - 1] & 15;
+  return String(((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000)).padStart(6, '0');
+}
+
+/**
+ * The second step of the demo people who need one (HR, owners: docs/dev/ACCESS.md) on local, where it is on: set up
+ * on their first sign-in after a reset, the secret kept here for the run; each app code is used once, so a sign-in
+ * waits for the next one when the last was used.
+ */
+const SECOND_STEP = new Map();
+const nextCode = async (email) => {
+  const s = SECOND_STEP.get(email);
+  // real time: the codes of the two-step login
+  let step = Math.floor(Date.now() / 30000);
+  while (step <= s.used) { await sleep(1000); step = Math.floor(Date.now() / 30000); } // real time: as above
+  s.used = step;
+  return totp(s.secret, step);
+};
+
+/**
+ * A demo user's session: `ueli` (acme.com, the stories' organization) or a whole address (the password its local part).
+ * The session of one with a second step is kept for the run (12 hours), so no sign-in waits for the next code.
+ */
+export async function session(user, password) {
+  const email = user.includes('@') ? user : `${user}@acme.com`;
+  if (SECOND_STEP.get(email)?.session) return SECOND_STEP.get(email).session;
+  let r = await api(null, 'POST', '/auth/login', { email, password: password ?? PASSWORDS[user] ?? user.split('@')[0] });
+  if (!r.ok && r.error === 'two-factor-code' && SECOND_STEP.has(email)) r = await api(null, 'POST', '/auth/login/two-factor', { challenge: r.challenge, code: await nextCode(email) });
   if (!r.ok) throw new Error(`login ${user}: ${r.error}`);
+  if (r.twoFactorSetupRequired) {
+    const { secret } = await api(r.token, 'POST', '/users/me/two-factor/setup');
+    if (!secret) throw new Error(`two-step setup ${user}`);
+    SECOND_STEP.set(email, { secret, used: 0 });
+    const on = await api(r.token, 'POST', '/users/me/two-factor/enable', { code: await nextCode(email) });
+    if (!on.ok) throw new Error(`two-step login ${user}: ${on.error}`);
+    r = { ok: true, ...on.session };
+  }
   const { ok, ...rest } = r;
+  if (SECOND_STEP.has(email)) SECOND_STEP.get(email).session = rest;
   return rest;
 }
 
@@ -74,6 +118,7 @@ export async function resetLocal() {
   console.log('story: local:resetdb');
   const r = spawnSync('npm', ['run', '-s', 'local:resetdb'], { cwd: REPO, stdio: 'inherit' });
   if (r.status !== 0) throw new Error('local:resetdb failed');
+  SECOND_STEP.clear();
   const healthy = async () => (await fetch(`${API}/health`).catch(() => null))?.ok === true;
   for (let i = 0; i < 60; i++) {
     if (await healthy()) return;
@@ -234,12 +279,14 @@ export class Recorder {
  * - `card(scene, title, text, hold)`: a title card over the current page.
  * - `typeDate(scene, field, date)`: a date into a date field (filled: typed keys get lost in MUI's date field while
  *   Chrome's screencast runs).
- * - `showMail(step, prefix, to)`: the newest mail to `to` and its PDF on a recorded page of their own, as the customer
- *   sees them; stills `<prefix>-mail` and `<prefix>-pdf-p<n>`.
+ * - `showMail(step, prefix, to, who, { withPdf })`: the newest mail to `to` and its PDF on a recorded page of their own,
+ *   as the customer (or the role `who`) sees them; stills `<prefix>-mail` and `<prefix>-pdf-p<n>` (`withPdf` false: a
+ *   mail without one, the mail alone).
+ * `roles` names the role (`story.role.<role>`) of a user whose name is not one (e.g. `admin@social.com`: `president`).
  */
-export function stage({ browser, lang, out, S, key }) {
+export function stage({ browser, lang, out, S, key, roles = {} }) {
   const rec = new Recorder();
-  const role = (user) => S(`story.role.${user === 'super' ? 'owner' : user}`);
+  const role = (user) => S(`story.role.${roles[user] ?? (user === 'super' ? 'owner' : user)}`);
   const as = async (user, step, fn, { hash, prepare } = {}) => {
     const { context, page, token } = await open(browser, user, lang, { scale: 2, init: overlay });
     try {
@@ -277,16 +324,19 @@ export function stage({ browser, lang, out, S, key }) {
     await sleep(500);
     if ((await field.inputValue()) !== date) throw new Error(`date field shows ${await field.inputValue()}, not ${date}`);
   };
-  const showMail = async (step, prefix, to) => {
+  const showMail = async (step, prefix, to, who = 'customer', { withPdf = true } = {}) => {
     const full = await latestMail(to);
     const pdfs = (full.Attachments ?? []).filter((x) => /pdf/i.test(x.ContentType));
-    if (!pdfs.length) throw new Error('the mail has no PDF');
-    const file = join(out, `${prefix}-${lang}.pdf`);
-    writeFileSync(file, await mailPart(full, pdfs[0]));
+    if (!pdfs.length && withPdf) throw new Error('the mail has no PDF');
     const tmp = await browser.newPage({ viewport: { width: 900, height: 600 }, deviceScaleFactor: 2 });
     await tmp.setContent(mailHtml(full, lang));
     await tmp.locator('#mail').screenshot({ path: join(out, `${prefix}-mail-${lang}.png`) });
-    const pages = await pdfPages(tmp, file, `${prefix}-pdf`, lang, out);
+    let pages = 0;
+    if (withPdf) {
+      const file = join(out, `${prefix}-${lang}.pdf`);
+      writeFileSync(file, await mailPart(full, pdfs[0]));
+      pages = await pdfPages(tmp, file, `${prefix}-pdf`, lang, out);
+    }
     await tmp.close();
     // In the video: the mail, then the invoice's first page scrolled from top to bottom (and the second, if any).
     const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
@@ -295,7 +345,7 @@ export function stage({ browser, lang, out, S, key }) {
     try {
       const img = (n) => `data:image/png;base64,${readFileSync(join(out, `${prefix}-pdf-p${n}-${lang}.png`)).toString('base64')}`;
       const imgs = Array.from({ length: Math.min(pages, 2) }, (_, i) => `<img src="${img(i + 1)}" style="display:block;width:820px;margin:24px auto;box-shadow:0 8px 30px rgba(0,0,0,.25)">`).join('');
-      const caption = `${S('story.role.customer')}: ${S(`${key}.s${step}.title`)}`;
+      const caption = `${S(`story.role.${who}`)}: ${S(`${key}.s${step}.title`)}`;
       // The mail, centred.
       await page.setContent(mailHtml(full, lang).replace('max-width:820px', 'max-width:820px;margin:80px auto 0'));
       await page.evaluate(overlay);
@@ -304,6 +354,7 @@ export function stage({ browser, lang, out, S, key }) {
       rec.resume();
       await page.evaluate((c) => window.__demo.caption(c), caption);
       await sleep(4000);
+      if (!pages) return;
       // The invoice, scrolled from top to bottom.
       rec.pause();
       await page.setContent(`<html><body style="margin:0;background:#525659">${imgs}</body></html>`);

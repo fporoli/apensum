@@ -1370,6 +1370,7 @@ export function clubs(ctx) {
       <a class="btn btn-ghost" href="${ctx.contactLink('demo')}">${icon('mail')}${t('cta.contact')}</a>
     </div>
     <p class="muted small" style="margin-top: 14px;">${t('clubs.demoHint')}</p>
+    <p><a class="link-arrow" href="${link('club')}">${t('clubs.showcaseLink')}${icon('arrow')}</a></p>
   </div>
 </section>
 
@@ -1999,6 +2000,7 @@ export function showcases(ctx) {
     ${card('story', 'draft', 'story')}
     ${card('fixed', 'final-what', 'fixed')}
     ${card('monthly', 'drafts', 'monthly')}
+    ${card('club', 'bills', 'club')}
     <p class="story-note">${t('showcases.more')}</p>
   </div>
 </section>
@@ -2017,8 +2019,11 @@ ${ctaBand(ctx)}`;
  * media/demo-fixed-<lang>.mp4 and its screens media/story-fixed-<shot>-<lang>.jpg (both videos/fixed.mjs).
  * The month-end page (`monthly`): three customer projects billed at once under "Zu verrechnen", its video
  * media/demo-monthly-<lang>.mp4 and its screens media/story-monthly-<shot>-<lang>.jpg (both videos/monthly.mjs).
+ * The club year's page (`club`): a family joins the demo's club Social through the sign-up form, is billed, pays by QR
+ * bill and is booked, up to the annual accounts; its video media/demo-club-<lang>.mp4 and its screens
+ * media/story-club-<shot>-<lang>.jpg (both videos/club.mjs).
  */
-const STORY_ROLES = ['owner', 'marta', 'marco', 'ueli', 'adam', 'fido', 'client', 'customer'];
+const STORY_ROLES = ['owner', 'marta', 'marco', 'ueli', 'adam', 'fido', 'client', 'customer', 'applicant', 'president', 'treasurer'];
 const SHOWCASE_STORIES = {
   story: {
     shots: 'story',
@@ -2059,6 +2064,19 @@ const SHOWCASE_STORIES = {
     chapter2: 4,
     video: 'demo-monthly',
   },
+  club: {
+    shots: 'story-club',
+    steps: [
+      ['applicant', ['join', 'join-sent']], ['president', ['application', 'accept']], ['president', ['register', 'person']],
+      ['applicant', ['welcome-mail']], ['treasurer', ['run-preview', 'bills']], ['applicant', ['bill-mail', 'bill-pdf-p1']],
+      ['treasurer', ['camt-preview', 'payments']], ['treasurer', ['paid']], ['treasurer', ['cash']], ['treasurer', ['reminders']],
+      ['treasurer', ['accounts', 'accounts-pdf-p1']],
+    ],
+    points: [5, 7],
+    /** The second chapter starts with this step: the payment and the books. */
+    chapter2: 7,
+    video: 'demo-club',
+  },
 };
 
 /** A showcase's screen in the page's language, else German; null when not taken. */
@@ -2083,6 +2101,9 @@ function storyVideo(ctx, key, label) {
           <source src="${assets.media[`${name}.mp4`]}" type="video/mp4">
         </video></div></div>`;
 }
+
+/** The module page a showcase's last box links to (else Kundenrechnungen). */
+const TRY_PAGE = { story: 'cases', club: 'clubs' };
 
 function showcasePage(ctx, key) {
   const { t } = ctx;
@@ -2139,7 +2160,7 @@ function showcasePage(ctx, key) {
       <h2>${t('story.try.title')}</h2>
       <p>${t('story.try.text')}</p>
       <div class="actions"><a class="btn btn-primary" href="${ctx.demo}">${t('cta.demo')}${icon('arrow')}</a>
-      <a class="btn btn-ghost" href="${ctx.link(key === 'story' ? 'cases' : 'billing')}">${t(key === 'story' ? 'nav.cases' : 'nav.billing')}${icon('arrow')}</a></div>
+      <a class="btn btn-ghost" href="${ctx.link(TRY_PAGE[key] ?? 'billing')}">${t(`nav.${TRY_PAGE[key] ?? 'billing'}`)}${icon('arrow')}</a></div>
     </div>
   </div>
 </section>
@@ -2150,6 +2171,7 @@ ${ctaBand(ctx)}`;
 export const story = (ctx) => showcasePage(ctx, 'story');
 export const fixed = (ctx) => showcasePage(ctx, 'fixed');
 export const monthly = (ctx) => showcasePage(ctx, 'monthly');
+export const club = (ctx) => showcasePage(ctx, 'club');
 
 /** The source material beside its step: the school report to open, the interview to play. */
 function storyMaterial(ctx, kind) {
@@ -2259,4 +2281,4 @@ ${ctaBand(ctx)}`;
   return layout(ctx, { title: t('kesb.meta.title'), description: t('kesb.meta.description'), body, faq });
 }
 
-export const RENDER = { home, showcases, features, platform, opensource, cases, kesb, story, fixed, monthly, expenses, roster, clubs, hr, hrplus, billing, sales, whistle, plugins, brochures: brochuresPage, support, pricing, security, law, about, references, contact, news, impressum, privacy };
+export const RENDER = { home, showcases, features, platform, opensource, cases, kesb, story, fixed, monthly, club, expenses, roster, clubs, hr, hrplus, billing, sales, whistle, plugins, brochures: brochuresPage, support, pricing, security, law, about, references, contact, news, impressum, privacy };

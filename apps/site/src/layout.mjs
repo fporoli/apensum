@@ -5,7 +5,7 @@ export const DEFAULT_LANG = 'de';
 export const LOCALES = { de: 'de-CH', fr: 'fr-CH', it: 'it-CH', en: 'en-GB' };
 export const LANG_NAMES = { de: 'Deutsch', fr: 'Français', it: 'Italiano', en: 'English' };
 /** Pages per language; every page but home has a translated slug (`slug.<page>`). */
-export const PAGES = ['home', 'showcases', 'features', 'platform', 'opensource', 'cases', 'kesb', 'story', 'fixed', 'monthly', 'expenses', 'roster', 'clubs', 'hr', 'hrplus', 'billing', 'sales', 'whistle', 'plugins', 'brochures', 'pricing', 'security', 'law', 'support', 'about', 'references', 'contact', 'news', 'impressum', 'privacy'];
+export const PAGES = ['home', 'showcases', 'features', 'platform', 'opensource', 'cases', 'kesb', 'story', 'fixed', 'monthly', 'club', 'expenses', 'roster', 'clubs', 'hr', 'hrplus', 'billing', 'sales', 'whistle', 'plugins', 'brochures', 'pricing', 'security', 'law', 'support', 'about', 'references', 'contact', 'news', 'impressum', 'privacy'];
 
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export function esc(value) {
@@ -133,7 +133,7 @@ function header(ctx) {
         </div>`;
   // The Working Hours Act page lives under Security (its slug and its place in the menu).
   // Praxisbeispiele first, in the accent colour (the story pages are part of it).
-  const showcases = `<a class="nav-accent" href="${link('showcases')}"${page === 'showcases' || page === 'story' || page === 'fixed' || page === 'monthly' ? ' aria-current="page"' : ''}>${t('nav.showcases')}</a>`;
+  const showcases = `<a class="nav-accent" href="${link('showcases')}"${page === 'showcases' || page === 'story' || page === 'fixed' || page === 'monthly' || page === 'club' ? ' aria-current="page"' : ''}>${t('nav.showcases')}</a>`;
   const nav = ['showcases', 'features', 'modules', 'pricing', 'references', 'security', 'support', 'about', 'contact'].map((p) => (p === 'modules' ? modules : p === 'showcases' ? showcases : item(p))).join('');
   const langs = LANGS.map(
     (l) =>
