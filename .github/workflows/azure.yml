@@ -18,9 +18,9 @@ permissions:
   contents: read
 jobs:
   core:
-    uses: fporoli/afundum/.github/workflows/azure.yml@0ef61c9108d314a1a595ed5368afd47019d3beee
+    uses: fporoli/afundum/.github/workflows/azure.yml@0bfd45e770e5268e072643ade745ff066032f2b4
     with:
-      core_ref: 0ef61c9108d314a1a595ed5368afd47019d3beee
+      core_ref: 0bfd45e770e5268e072643ade745ff066032f2b4
       action: ${{ inputs.action }}
       image_tag: ${{ inputs.image_tag }}
       seed: ${{ inputs.seed || false }}
