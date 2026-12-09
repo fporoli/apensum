@@ -5,7 +5,7 @@
 //
 //   node scripts/showcase.mjs        # writes the file and prints the four accounts' new passwords (once: keep them)
 //
-// What changes on the way: every address goes to the reserved domain social.example (no mail leaves), the passwords
+// What changes on the way: every address goes to the reserved domain social.example (its mail only to MAIL_REDIRECT), the passwords
 // are new random ones (only their bcrypt hashes go into the file; an instance keeps the first it got), the login
 // screen's demo accounts stay out, and the seed's last steps (over all organizations) are narrowed to Social.
 import { createRequire } from 'node:module';
@@ -67,7 +67,7 @@ let sql = [
   '',
   helpers, '', core_, '', tail, '', club, '', expenses, '', roster, '',
 ].join('\n');
-sql = sql.replace(/@(social\.com|example\.ch)\b/g, `@${DOMAIN}`);
+sql = sql.replace(/@(social\.com|example\.ch|social\.example)\b/g, `@${DOMAIN}`);
 const leftover = sql.match(/[\w.+-]+@(?!social\.example\b)[\w-]+\.[\w.-]+/g);
 if (leftover) throw new Error(`addresses outside ${DOMAIN}: ${[...new Set(leftover)].join(', ')}`);
 if (/login\.demo_accounts/.test(sql)) throw new Error('the demo accounts slipped in');
