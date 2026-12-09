@@ -83,10 +83,10 @@ ON CONFLICT (id) DO NOTHING;
 
 UPDATE users u SET login = u.login || jsonb_build_object('password', jsonb_build_object('hash', v.hash))
 FROM (VALUES
-  ('33333333-3333-3333-3333-333333333301', '$2a$10$HqTOavEomwm8bdcr66adYuX9t6SWIhFUBiZNxY.BdZh1M6L5Pv7Pu'),
-  ('33333333-3333-3333-3333-333333333302', '$2a$10$ZYmPwIZkqp5RmFZTeKg4WehOdT/G49yQtjnbxUUjkW55CtCYr.jsK'),
-  ('33333333-3333-3333-3333-333333333303', '$2a$10$rkwPl8bgoQk/BYExT6mateCkzscMFML3IrpBdTZ1gB7aCdqxMOT8.'),
-  ('33333333-3333-3333-3333-333333333304', '$2a$10$vQimfzGUeA18EPMQYkrLweQK0scH2nM.OMjMPXaw/H2qqoU95n7R.')
+  ('33333333-3333-3333-3333-333333333301', '$2a$10$jTUa1wfmtxzjsAsunucAbO3tBbXucOs2WFNLQN0BBIsn9N9jPr/ay'),
+  ('33333333-3333-3333-3333-333333333302', '$2a$10$xi9XEU9GbjSmbhlvsLiaL.n2m.5zfxJh6iMs99H0BgQ08BqfETa2a'),
+  ('33333333-3333-3333-3333-333333333303', '$2a$10$mEKJTLwBvgsn1pwflDlr6epVokfs0jdtr2XfM.Pd7opB2FvdbLJaC'),
+  ('33333333-3333-3333-3333-333333333304', '$2a$10$XvW5fYwjrGQJlq1AavwnPOhLywn5yumpvekFRwRxkWLxqogMdFEOa')
 ) AS v(id, hash)
 WHERE u.email = (SELECT email FROM users WHERE id = v.id::uuid) AND NOT u.login ? 'password';
 -- real time: an account's proof is a technical fact
@@ -296,6 +296,8 @@ ON CONFLICT (membership_id, role_id) DO NOTHING;
 UPDATE users u SET organization_id = m.organization_id
 FROM organization_memberships m
 WHERE m.user_id = u.id AND u.organization_id IS NULL AND m.organization_id = '5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c';
+-- More than HOSTED_SEAT_LIMIT people (prod: 2) without the license `core` would make everything read only: Social has it.
+INSERT INTO organization_licenses (organization_id, module_id) VALUES ('5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c', 'core') ON CONFLICT DO NOTHING;
 
 -- The Verein module's demo data (runs after infra/postgres/seeds/seed.sql, same transaction; docs/DEV.md "Demo data"):
 -- Social, the core seed's club, gets the licensed module (switched on) and a sports club's life of two years: a member
