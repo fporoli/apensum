@@ -272,6 +272,10 @@ const SHOTS = {
     await p.locator('main').getByRole('button', { name: /Zurück|Précédent|Prec|Prev/ }).first().click();
     await sleep(1500);
   } },
+  // The club module (plugins/club) of Social: the member register, the cash book, the teams' trainings with attendance.
+  'club-members': { user: 'admin', domain: 'social.com', hash: '#/club' },
+  'club-cash': { user: 'admin', domain: 'social.com', hash: '#/club-cash' },
+  'club-trainings': { user: 'admin', domain: 'social.com', hash: '#/club-trainings' },
   // The login screen itself (nobody signed in): its first tab, then Register.
   'access-1': { signedOut: 0 },
   'access-2': { signedOut: 1 },

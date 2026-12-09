@@ -149,7 +149,7 @@ const HOME_MODULES = [
   { id: 'expenses', icon: 'receipt', page: 'expenses', shot: 'feature-expenses-1', phone: 'feature-mobile-2' },
   { id: 'hr', icon: 'users', page: 'hr', shot: 'feature-hr-1' },
   { id: 'cases', icon: 'lock', page: 'cases', shot: 'story-case' },
-  { id: 'clubs', icon: 'calendar', page: 'clubs', shot: 'feature-club-1' },
+  { id: 'clubs', icon: 'handshake', page: 'clubs', shot: 'feature-club-members', fallback: 'feature-club-1' },
   { id: 'platform', icon: 'layers', page: 'platform', shot: 'feature-support-flowdesigner-1' },
 ];
 
@@ -163,7 +163,7 @@ function mediaShot(ctx, base) {
 
 /** The hero's picture: the modules' real screens in a browser window (one shown), a phone beside; the mock-up without them. */
 function heroShowcase(ctx) {
-  const shown = HOME_MODULES.map((m) => ({ ...m, screen: mediaShot(ctx, m.shot), mobile: m.phone ? mediaShot(ctx, m.phone) : null })).filter((m) => m.screen);
+  const shown = HOME_MODULES.map((m) => ({ ...m, screen: mediaShot(ctx, m.shot) ?? (m.fallback ? mediaShot(ctx, m.fallback) : null), mobile: m.phone ? mediaShot(ctx, m.phone) : null })).filter((m) => m.screen);
   if (!shown.length || shown[0].id !== 'time') return mockup(ctx);
   const img = (m, pic, first) =>
     `<img data-id="${m.id}"${first ? ' class="on" fetchpriority="high"' : ' loading="lazy"'} src="${pic.url}" alt=""${pic.dims} decoding="async">`;
@@ -269,6 +269,7 @@ export function home(ctx) {
 </section>
 
 ${moduleTiles(ctx)}
+${homeClub(ctx)}
 
 <section class="section" id="pillars">
   <div class="wrap">
@@ -863,6 +864,17 @@ export function pricing(ctx) {
     </article>
   </div>
   <div class="wrap"><p class="muted small note-block">${t('pricing.note')}</p></div>
+  <div class="wrap">
+    <div class="card pricing-teaser">
+      <div>
+        <p class="eyebrow">${icon('handshake')}${t('pricing.club.eyebrow')}</p>
+        <h2 class="h3">${t('pricing.club.title')}</h2>
+        <p class="muted">${t('pricing.club.text')}</p>
+        <a class="link-arrow" href="${ctx.link('clubs')}#${t('clubs.pricing.anchor')}">${t('pricing.club.link')}${icon('arrow')}</a>
+      </div>
+      <div class="price-badge"><strong>${chf(CLUB_PLANS[0][1])}</strong><span>${t('pricing.club.from')}</span></div>
+    </div>
+  </div>
 </section>
 ${brochures(ctx)}
 ${ctaBand(ctx)}`;
@@ -1283,21 +1295,71 @@ ${ctaBand(ctx)}`;
 }
 
 /** Apensum for a club (Verein): an organization of the kind `club` (docs/dev/FEATURES.md, the demo's Social). */
-export function clubs(ctx) {
+/** The club module's areas for the board (plugins/club docs/DEV.md), each a card; their claims must stay true to it. */
+const CLUB_BOARD = [
+  ['register', 'users'], ['fees', 'receipt'], ['payments', 'sync'],
+  ['cash', 'scale'], ['mailings', 'mail'], ['helpers', 'clock'],
+  ['assembly', 'handshake'], ['trainings', 'calendar'], ['signup', 'check'],
+];
+const CLUB_ONLINE = [['website', 'globe'], ['library', 'doc'], ['events', 'bell']];
+/** What club software seldom has all of (clubs.edge.*). */
+const CLUB_EDGE = [
+  ['helpers', 'clock'], ['js', 'calendar'], ['assembly', 'handshake'],
+  ['link', 'key'], ['move', 'sync'], ['grows', 'users'],
+];
+/** The club prices by register size (CHF a year): the introductory price until the end of 2027, the list price from 2028. */
+const CLUB_PLANS = [['small', 120, 240], ['medium', 240, 480], ['large', 480, 960]];
+const chf = (n) => `CHF&nbsp;${n}.–`;
+
+/** The club prices (clubs page, anchor clubs.pricing.anchor; the pricing page links there). */
+function clubPricing(ctx) {
   const { t } = ctx;
-  const cards = [
-    ['members', 'users'],
-    ['events', 'calendar'],
-    ['hours', 'clock'],
-    ['expenses', 'receipt'],
-    ['roster', 'check'],
-    ['news', 'bell'],
-  ];
-  const shots = [shot(ctx, 'club-1', t('clubs.shot.events')), shot(ctx, 'club-2', t('clubs.shot.hours'))].filter(Boolean);
+  return `<section class="section" id="${t('clubs.pricing.anchor')}">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">${icon('tag')}${t('nav.pricing')}</p>
+      <h2>${t('clubs.pricing.title')}</h2>
+      <p class="lead">${t('clubs.pricing.lead')}</p>
+    </div>
+    <div class="card pricing-teaser" style="margin-bottom: 24px;">
+      <div>
+        <p class="eyebrow">${icon('check')}${t('clubs.pricing.founding.eyebrow')}</p>
+        <h3>${t('clubs.pricing.founding.title')}</h3>
+        <p class="muted">${t('clubs.pricing.founding.text')}</p>
+        <a class="link-arrow" href="${ctx.contactLink('pilot')}">${t('clubs.pricing.founding.cta')}${icon('arrow')}</a>
+      </div>
+      <div class="price-badge"><strong>CHF&nbsp;0</strong><span>${t('clubs.pricing.founding.until')}</span></div>
+    </div>
+    <div class="grid grid-3 plans">
+    ${CLUB_PLANS.map(([k, intro, list]) => `<article class="card plan${k === 'medium' ? ' plan-main' : ''}">
+      <div class="plan-head">
+        <h3>${t(`clubs.pricing.${k}.name`)}</h3>
+        <p class="muted">${t(`clubs.pricing.${k}.size`)}</p>
+        <p class="price"><strong>${chf(intro)}</strong><span>${t('clubs.pricing.perYear2027')}</span></p>
+        <p class="muted small">${t('clubs.pricing.from2028', { price: `CHF ${list}.–` })}</p>
+      </div>
+    </article>`).join('\n    ')}
+    </div>
+    ${checklist(t.list('clubs.pricing.items'))}
+    <p class="muted small note-block">${t('clubs.pricing.note')}</p>
+  </div>
+</section>`;
+}
+
+export function clubs(ctx) {
+  const { t, link } = ctx;
+  const card = (prefix, [k, ic]) => `<article class="card feature">
+        <div class="feature-icon">${icon(ic)}</div>
+        <h3>${t(`${prefix}.${k}.title`)}</h3>
+        <p>${t(`${prefix}.${k}.text`)}</p>
+      </article>`;
+  const first = shot(ctx, 'club-members', t('clubs.shot.members'));
+  const more = [shot(ctx, 'club-cash', t('clubs.shot.cash')), shot(ctx, 'club-trainings', t('clubs.shot.trainings'))].filter(Boolean);
+  const shots = `${first ? `<div class="shots" style="margin-bottom: 24px;">${first}</div>` : ''}${more.length ? `<div class="shots${more.length > 1 ? ' two' : ''}" style="margin-bottom: 48px;">${more.join('')}</div>` : ''}`;
   const body = `
 <section class="page-head">
   <div class="wrap">
-    <p class="eyebrow">${t('clubs.hero.eyebrow')} · <span class="chip chip-ok"><b></b>${t('common.freeBadge')}</span></p>
+    <p class="eyebrow">${t('clubs.hero.eyebrow')} · <a class="chip chip-ok" href="#${t('clubs.pricing.anchor')}"><b></b>${t('clubs.hero.badge')}</a></p>
     <h1>${t('clubs.hero.title')}</h1>
     <p class="lead">${t('clubs.hero.lead')}</p>
     <div class="actions" style="margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap;">
@@ -1310,17 +1372,26 @@ export function clubs(ctx) {
 
 <section class="section tight">
   <div class="wrap">
-    ${shots.length ? `<div class="shots${shots.length > 1 ? ' two' : ''}" style="margin-bottom: 48px;">\n        ${shots.join('\n        ')}\n      </div>` : ''}
+    ${shots}
     <div class="section-head">
-      <h2>${t('clubs.features.title')}</h2>
-      <p class="lead">${t('clubs.features.lead')}</p>
+      <h2>${t('clubs.board.title')}</h2>
+      <p class="lead">${t('clubs.board.lead')}</p>
     </div>
     <div class="grid grid-3">
-    ${cards.map(([k, ic]) => `<article class="card feature">
-        <div class="feature-icon">${icon(ic)}</div>
-        <h3>${t(`clubs.cards.${k}.title`)}</h3>
-        <p>${t(`clubs.cards.${k}.text`)}</p>
-      </article>`).join('\n    ')}
+    ${CLUB_BOARD.map((c) => card('clubs.board', c)).join('\n    ')}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">${icon('sparkle')}${t('clubs.edge.eyebrow')}</p>
+      <h2>${t('clubs.edge.title')}</h2>
+      <p class="lead">${t('clubs.edge.lead')}</p>
+    </div>
+    <div class="grid grid-3">
+    ${CLUB_EDGE.map((c) => card('clubs.edge', c)).join('\n    ')}
     </div>
   </div>
 </section>
@@ -1328,20 +1399,76 @@ export function clubs(ctx) {
 <section class="section band">
   <div class="wrap split">
     <div>
-      <p class="eyebrow">${icon('calendar')}${t('nav.clubs')}</p>
-      <h2>${t('module.glance')}</h2>
-      ${checklist(t.list('clubs.checkItems'))}
+      <p class="eyebrow">${icon('user')}${t('clubs.members.eyebrow')}</p>
+      <h2>${t('clubs.members.title')}</h2>
+      <p class="lead">${t('clubs.members.lead')}</p>
+      ${checklist(t.list('clubs.members.items'))}
     </div>
     <div class="card">
-      <div class="feature-icon">${icon('building')}</div>
-      <h3>${t('clubs.switch.title')}</h3>
-      <p class="muted">${t('clubs.switch.text')}</p>
+      <div class="feature-icon">${icon('key')}</div>
+      <h3>${t('clubs.members.card.title')}</h3>
+      <p class="muted">${t('clubs.members.card.text')}</p>
     </div>
   </div>
 </section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>${t('clubs.online.title')}</h2>
+      <p class="lead">${t('clubs.online.lead')}</p>
+    </div>
+    <div class="grid grid-3">
+    ${CLUB_ONLINE.map((c) => card('clubs.online', c)).join('\n    ')}
+    </div>
+  </div>
+</section>
+
+<section class="section band">
+  <div class="wrap split">
+    <div>
+      <p class="eyebrow">${icon('shield')}${t('clubs.data.eyebrow')}</p>
+      <h2>${t('clubs.data.title')}</h2>
+      ${checklist(t.list('clubs.data.items'))}
+    </div>
+    <div class="card">
+      <div class="feature-icon">${icon('sync')}</div>
+      <h3>${t('clubs.data.card.title')}</h3>
+      <p class="muted">${t('clubs.data.card.text')}</p>
+      <a class="link-arrow" href="${link('support')}#clubMove">${t('clubs.data.card.link')}${icon('arrow')}</a>
+    </div>
+  </div>
+</section>
+
+${clubPricing(ctx)}
 ${ctaBand(ctx)}`;
 
   return layout(ctx, { title: t('clubs.meta.title'), description: t('clubs.meta.description'), body });
+}
+
+/** The home page's club section: what the club module does, and a club's year in it (texts `home.club.*`). */
+function homeClub(ctx) {
+  const { t, link } = ctx;
+  return `
+<section class="section band" id="${t('home.club.anchor')}">
+  <div class="wrap split">
+    <div>
+      <p class="eyebrow">${icon('users')}${t('home.club.eyebrow')}</p>
+      <h2>${t('home.club.title')}</h2>
+      <p class="lead">${t('home.club.lead')}</p>
+      ${checklist(t.list('home.club.items'))}
+      <div class="actions" style="margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap;">
+        <a class="btn btn-primary" href="${link('clubs')}">${t('home.club.cta')}${icon('arrow')}</a>
+        <a class="btn btn-ghost" href="${ctx.demo}">${t('cta.demo')}</a>
+      </div>
+    </div>
+    <div class="card">
+      <div class="feature-icon">${icon('calendar')}</div>
+      <h3>${t('home.club.yearTitle')}</h3>
+      ${checklist(t.list('home.club.year'))}
+    </div>
+  </div>
+</section>`;
 }
 
 /**
@@ -1513,6 +1640,7 @@ export const SUPPORT_ARTICLES = [
   ['roster', 'calendar', ['support-roster-1', 'support-roster-2']],
   ['operator', 'key', ['support-operator-1', 'support-operator-2', 'support-operator-3']],
   ['chatbot', 'chat', []],
+  ['clubMove', 'sync', []],
 ];
 
 export function support(ctx) {
