@@ -562,7 +562,7 @@ async function login(page, user) {
     await route.fulfill({ response: res, json: body ?? undefined });
   });
   // dev shows the demo start page to a visitor without a session: the plain login page instead (demoAccounts.ts demoStartPageOff).
-  await page.addInitScript(() => sessionStorage.setItem('worktime.demoAutoLoginOff', '1'));
+  await page.addInitScript(() => sessionStorage.setItem('worktime.plainLogin', '1'));
   await page.goto(BASE);
   await page.getByLabel('E-Mail').fill(`${user}@acme.com`);
   await page.getByLabel('Passwort', { exact: true }).fill(user);
