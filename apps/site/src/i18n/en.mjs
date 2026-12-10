@@ -399,6 +399,7 @@ export default {
   ],
   'pricing.custom.cta': 'Send a request',
   'pricing.note': "Prices in Swiss francs per month. A week before a licence or trial ends, we remind you. Afterwards everything stays readable, and clocking in and recording your own time carry on until you renew.",
+  'pricing.mail': "Sending e-mail: what goes to many people (mailings, bills by e-mail, news, event invitations) we send up to 100 recipients per organization and day; the rest follows the next day. For more, send through your own mail account (Organization settings → Mail sending), or we raise the limit on request.",
   'about.meta.title': 'About us – Apensum',
   'about.meta.description': 'Who is behind Apensum, where the project stands and how to get involved.',
   'about.title': 'About us',

@@ -398,6 +398,7 @@ export default {
   ],
   'pricing.custom.cta': 'Anfrage senden',
   'pricing.note': "Preise in Schweizer Franken pro Monat. Eine Woche bevor eine Lizenz oder ein Test endet, erinnern wir Sie. Danach bleibt alles lesbar, und Stempeln und die eigene Zeiterfassung gehen weiter, bis Sie verlängern.",
+  'pricing.mail': "E-Mail-Versand: Was an viele geht (Mailings, Rechnungen per E-Mail, News, Einladungen zu Terminen), versenden wir bis 100 Empfänger pro Organisation und Tag; der Rest folgt am nächsten Tag. Für mehr senden Sie über Ihr eigenes Mailkonto (Organisationseinstellungen → E-Mail-Versand), oder wir heben die Limite auf Anfrage an.",
   'about.meta.title': 'Über uns – Apensum',
   'about.meta.description': 'Wer hinter Apensum steht, wo das Projekt heute steht und wie Sie sich beteiligen können.',
   'about.title': 'Über uns',

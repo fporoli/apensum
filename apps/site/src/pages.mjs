@@ -863,7 +863,7 @@ export function pricing(ctx) {
       <a class="btn btn-ghost" href="${ctx.contactLink('pricing')}">${icon('mail')}${t('pricing.custom.cta')}</a>
     </article>
   </div>
-  <div class="wrap"><p class="muted small note-block">${t('pricing.note')}</p></div>
+  <div class="wrap"><p class="muted small note-block">${t('pricing.note')}</p><p class="muted small note-block">${t('pricing.mail')}</p></div>
   <div class="wrap">
     <div class="card pricing-teaser">
       <div>

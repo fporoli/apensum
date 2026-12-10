@@ -399,6 +399,7 @@ export default {
   ],
   'pricing.custom.cta': 'Envoyer une demande',
   'pricing.note': "Prix en francs suisses par mois. Une semaine avant la fin d’une licence ou d’un essai, nous vous le rappelons. Ensuite, tout reste lisible, et le timbrage ainsi que la saisie de son propre temps continuent jusqu’à la prolongation.",
+  'pricing.mail': "Envoi d’e-mails : ce qui part à beaucoup de personnes (mailings, factures par e-mail, actualités, invitations aux rendez-vous), nous l’envoyons jusqu’à 100 destinataires par organisation et par jour ; le reste suit le lendemain. Pour davantage, envoyez par votre propre compte de messagerie (Paramètres de l’organisation → Envoi d’e-mails), ou nous relevons la limite sur demande.",
   'about.meta.title': 'À propos – Apensum',
   'about.meta.description': 'Qui se trouve derrière Apensum, où en est le projet et comment y participer.',
   'about.title': 'À propos',
