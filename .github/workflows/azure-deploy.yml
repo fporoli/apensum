@@ -11,8 +11,8 @@ permissions:
   contents: read
 jobs:
   core:
-    uses: fporoli/afundum/.github/workflows/azure-deploy.yml@35c7f4ea0a66618a4177a9c2f4465dfc2019e674
+    uses: fporoli/afundum/.github/workflows/azure-deploy.yml@849cbf4b8cd3e01d826daec2ea603613851a075a
     with:
-      core_ref: 35c7f4ea0a66618a4177a9c2f4465dfc2019e674
+      core_ref: 849cbf4b8cd3e01d826daec2ea603613851a075a
       image_tag: ${{ inputs.image_tag }}
     secrets: inherit
