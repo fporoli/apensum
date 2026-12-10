@@ -9,19 +9,19 @@ on:
         description: 'What to run'
         required: true
         type: choice
-        options: [deploy, seed, showcase, reset-seed, deploy-reset, destroy, portainer, portainer-remove]
+        options: [deploy, seed, showcase, drop-seed-demo, reset-seed, deploy-reset, destroy, portainer, portainer-remove]
       environment: { description: 'GitHub Environment = instance (prod, preprod, test, ...)', default: 'prod' }
       image_tag: { description: 'Image tag (prefer a sha-xxxxxxx tag over latest)', default: 'latest' }
-      confirmation: { description: 'seed: type SEED <environment name>. showcase: type SHOWCASE <environment name>. reset-seed, deploy-reset: type RESET worktime3 public schema. destroy: type DESTROY <environment name>' }
+      confirmation: { description: 'seed: type SEED <environment name>. showcase: type SHOWCASE <environment name>. drop-seed-demo: type DROP DEMO <environment name>. reset-seed, deploy-reset: type RESET worktime3 public schema. destroy: type DESTROY <environment name>' }
       skip_ci: { description: 'Emergency only: deploy without a green CI run of this commit', type: boolean, default: false }
 permissions:
   contents: read
   actions: read
 jobs:
   core:
-    uses: fporoli/afundum/.github/workflows/vps.yml@849cbf4b8cd3e01d826daec2ea603613851a075a
+    uses: fporoli/afundum/.github/workflows/vps.yml@2d92c4c36c9823225441adf6100958f8b3a4f73d
     with:
-      core_ref: 849cbf4b8cd3e01d826daec2ea603613851a075a
+      core_ref: 2d92c4c36c9823225441adf6100958f8b3a4f73d
       action: ${{ inputs.action }}
       environment: ${{ inputs.environment }}
       image_tag: ${{ inputs.image_tag }}
