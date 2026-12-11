@@ -8,6 +8,7 @@ export default {
   'slug.contact': 'contact',
   'slug.impressum': 'mentions-legales',
   'slug.privacy': 'confidentialite',
+  'slug.terms': "conditions-generales",
   'slug.pricing': 'tarifs',
   'slug.about': 'a-propos',
 
@@ -26,6 +27,7 @@ export default {
   'nav.login': 'Se connecter',
   'nav.impressum': 'Mentions légales',
   'nav.privacy': 'Confidentialité',
+  'nav.terms': "CG",
   'nav.source': "Code source d’afundum",
   'nav.sourceProduct': "Code source d’Apensum",
 
@@ -475,6 +477,12 @@ export default {
   'impressum.phone': 'Téléphone',
   'impressum.uid': 'Numéro d’identification des entreprises (IDE)',
   'impressum.missing': 'à compléter',
+  'impressum.uidPending': "Inscription au registre du commerce demandée, IDE à suivre",
+  'terms.meta.title': "Conditions générales (CG) – Apensum",
+  'terms.meta.description': "Les conditions générales d’utilisation d’Apensum : prestations, prix, usage équitable, données, protection des données et responsabilité.",
+  'terms.title': "Conditions générales (CG)",
+  'terms.updated': "Version du {{date}}",
+  'terms.germanOnly': "Les conditions générales font foi dans leur version allemande, reproduite ci-dessous. Une traduction suivra.",
   'impressum.liabilityTitle': 'Exclusion de responsabilité',
   'impressum.liability': [
     'Nous vérifions soigneusement le contenu de ce site, mais ne garantissons ni son exactitude, ni son exhaustivité, ni son actualité.',

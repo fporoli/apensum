@@ -23,9 +23,14 @@ export default {
   lawSourceUrl: 'https://www.seco.admin.ch/de/arbeitszeiterfassung',
   /** Where contact mail goes (mailto links). */
   email: process.env.SITE_EMAIL || 'info@apensum.ch',
-  /** Who runs the website (legal notice). A person for now: there is no company yet. */
+  /** Who runs the website and the hosted app (legal notice, terms). */
   operator: {
+    /** The person (About us, the legal notice's person responsible when there is a company). */
     name: 'Fabio Poroli',
+    /** The company as the commercial register writes it (sole proprietorship, registration applied for 2026-12-11). */
+    company: 'Apensum IT by Fabio Poroli Inselmo',
+    /** The court's place in the terms: the company's seat. */
+    venue: 'Schaffhausen',
     street: 'Im Riet 18',
     /** Postcode and place. */
     city: '8260 Stein am Rhein',
@@ -35,8 +40,9 @@ export default {
      * encoded, so crawlers and scrapers reading the HTML don't find it. Empty = no phone anywhere.
      */
     phone: '+41 79 746 30 88',
-    /** Optional: someone else responsible for the content, UID once there is a company. */
+    /** Optional: someone else responsible for the content. */
     responsible: '',
+    /** The UID (CHE-...); empty while the registration is pending (the legal notice and the terms say so). */
     uid: '',
   },
   about: {

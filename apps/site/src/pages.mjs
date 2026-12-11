@@ -2,6 +2,7 @@ import { BROCHURE_AUDIENCES, BROCHURE_FILES } from '../brochures/files.mjs';
 import { CANTONS, HOLIDAY_NAMES, cantonHolidays } from '../../../.core/packages/shared/src/worktime.ts';
 import { githubMark, icon } from './icons.mjs';
 import { MODULE_PAGES, esc, layout, newsletterForm, pagePath } from './layout.mjs';
+import { TERMS_SECTIONS, TERMS_UPDATED } from './terms.de.mjs';
 
 /** The canton each language's holiday example shows. */
 const EXAMPLE_CANTON = { de: 'ZH', fr: 'VD', it: 'TI', en: 'BE' };
@@ -774,18 +775,53 @@ export function impressum(ctx) {
 <section class="section tight">
   <div class="wrap narrow prose">
     <dl class="facts-list">
-      ${row(t('impressum.company'), v(c.name))}
+      ${row(t('impressum.company'), v(c.company || c.name))}
       ${row(t('impressum.address'), `${v(c.street)}<br>${v(c.city)}<br>${esc(c.country)}`)}
-      ${c.responsible ? row(t('impressum.responsible'), esc(c.responsible)) : ''}
+      ${c.responsible || c.company ? row(t('impressum.responsible'), esc(c.responsible || c.name)) : ''}
       ${row(t('impressum.email'), ctx.email)}
       ${c.phone ? row(t('impressum.phone'), phoneReveal(ctx)) : ''}
-      ${c.uid ? row(t('impressum.uid'), esc(c.uid)) : ''}
+      ${c.uid ? row(t('impressum.uid'), esc(c.uid)) : c.company ? row(t('impressum.uid'), t('impressum.uidPending')) : ''}
     </dl>
     <h2>${t('impressum.liabilityTitle')}</h2>
     ${t.list('impressum.liability').map((p) => `<p>${p}</p>`).join('\n    ')}
   </div>
 </section>`;
   return layout(ctx, { title: t('impressum.meta.title'), description: t('impressum.meta.description'), body, reveal: true });
+}
+
+/**
+ * The terms (AGB, terms.de.mjs): binding in German, shown in every language with a note in the others; the operator's
+ * company, address, UID (or that it is pending) and the court's place from the site's config.
+ */
+export function terms(ctx) {
+  const { t, config, locale } = ctx;
+  const c = config.operator;
+  const updated = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(TERMS_UPDATED);
+  const fill = (text) => esc(text)
+    .replace('{{company}}', esc(c.company || c.name))
+    .replace('{{address}}', esc([c.street, c.city].filter(Boolean).join(', ')))
+    .replace('{{uid}}', c.uid ? `UID ${esc(c.uid)}` : 'Eintragung im Handelsregister beantragt, UID folgt')
+    .replace('{{venue}}', esc(c.venue || ''))
+    .replaceAll('{{email}}', ctx.email);
+  const paragraph = (p) => Array.isArray(p)
+    ? `<p>${fill(p[0])}</p>\n    <ol class="terms-list">${p.slice(1).map((x) => `<li>${fill(x)}</li>`).join('')}</ol>`
+    : `<p>${fill(p)}</p>`;
+  const sections = TERMS_SECTIONS.map(([title, paragraphs], i) => `<h2 id="s${i + 1}">${i + 1}. ${esc(title)}</h2>
+    ${paragraphs.map(paragraph).join('\n    ')}`).join('\n    ');
+  const body = `
+<section class="page-head">
+  <div class="wrap narrow">
+    <h1>${t('terms.title')}</h1>
+    <p class="muted">${t('terms.updated', { date: updated })}</p>
+  </div>
+</section>
+<section class="section tight">
+  <div class="wrap narrow prose" lang="de">
+    ${locale.startsWith('de') ? '' : `<p class="lead" lang="${esc(locale)}">${t('terms.germanOnly')}</p>`}
+    ${sections}
+  </div>
+</section>`;
+  return layout(ctx, { title: t('terms.meta.title'), description: t('terms.meta.description'), body });
 }
 
 export const PRIVACY_SECTIONS = ['controller', 'visit', 'contact', 'newsletter', 'chat', 'app', 'rights', 'changes'];
@@ -2282,4 +2318,4 @@ ${ctaBand(ctx)}`;
   return layout(ctx, { title: t('kesb.meta.title'), description: t('kesb.meta.description'), body, faq });
 }
 
-export const RENDER = { home, showcases, features, platform, opensource, cases, kesb, story, fixed, monthly, club, expenses, roster, clubs, hr, hrplus, billing, sales, whistle, plugins, brochures: brochuresPage, support, pricing, security, law, about, references, contact, news, impressum, privacy };
+export const RENDER = { home, showcases, features, platform, opensource, cases, kesb, story, fixed, monthly, club, expenses, roster, clubs, hr, hrplus, billing, sales, whistle, plugins, brochures: brochuresPage, support, pricing, security, law, about, references, contact, news, impressum, privacy, terms };

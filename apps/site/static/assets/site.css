@@ -439,6 +439,7 @@ a:hover { color: var(--brand-strong); }
 /* Long text */
 .prose h2 { font-size: 1.3rem; margin-top: 2em; }
 .prose p { max-width: 70ch; }
+.prose ol.terms-list { max-width: 70ch; padding-left: 1.4em; }
 .facts-list { display: grid; grid-template-columns: 200px 1fr; gap: 12px 24px; margin: 0 0 32px; }
 .facts-list dt { font-weight: 600; color: var(--ink); }
 .facts-list dd { margin: 0; }

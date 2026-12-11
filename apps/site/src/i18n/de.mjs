@@ -7,6 +7,7 @@ export default {
   'slug.contact': 'kontakt',
   'slug.impressum': 'impressum',
   'slug.privacy': 'datenschutz',
+  'slug.terms': "agb",
   'slug.pricing': 'preise',
   'slug.about': 'ueber-uns',
 
@@ -25,6 +26,7 @@ export default {
   'nav.login': 'Anmelden',
   'nav.impressum': 'Impressum',
   'nav.privacy': 'Datenschutz',
+  'nav.terms': "AGB",
   'nav.source': "Quellcode afundum",
   'nav.sourceProduct': "Quellcode Apensum",
 
@@ -474,6 +476,12 @@ export default {
   'impressum.phone': 'Telefon',
   'impressum.uid': 'Unternehmens-Identifikationsnummer (UID)',
   'impressum.missing': 'noch zu ergänzen',
+  'impressum.uidPending': "Eintragung im Handelsregister beantragt, UID folgt",
+  'terms.meta.title': "Allgemeine Geschäftsbedingungen (AGB) – Apensum",
+  'terms.meta.description': "Die Allgemeinen Geschäftsbedingungen für die Nutzung von Apensum: Leistungen, Preise, Fair Use, Daten, Datenschutz und Haftung.",
+  'terms.title': "Allgemeine Geschäftsbedingungen (AGB)",
+  'terms.updated': "Stand: {{date}}",
+  'terms.germanOnly': "Die AGB gelten in der deutschen Fassung.",
   'impressum.liabilityTitle': 'Haftungsausschluss',
   'impressum.liability': [
     'Wir prüfen die Inhalte dieser Website sorgfältig, übernehmen jedoch keine Gewähr für ihre Richtigkeit, Vollständigkeit und Aktualität.',

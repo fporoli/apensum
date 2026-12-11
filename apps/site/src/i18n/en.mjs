@@ -8,6 +8,7 @@ export default {
   'slug.contact': 'contact',
   'slug.impressum': 'legal-notice',
   'slug.privacy': 'privacy',
+  'slug.terms': "terms",
   'slug.pricing': 'pricing',
   'slug.about': 'about',
 
@@ -26,6 +27,7 @@ export default {
   'nav.login': 'Log in',
   'nav.impressum': 'Legal notice',
   'nav.privacy': 'Privacy',
+  'nav.terms': "Terms",
   'nav.source': "afundum source code",
   'nav.sourceProduct': "Apensum source code",
 
@@ -475,6 +477,12 @@ export default {
   'impressum.phone': 'Phone',
   'impressum.uid': 'Company ID (UID)',
   'impressum.missing': 'to be completed',
+  'impressum.uidPending': "Entry in the commercial register applied for, UID to follow",
+  'terms.meta.title': "Terms and conditions – Apensum",
+  'terms.meta.description': "The terms and conditions for using Apensum: services, prices, fair use, data, data protection and liability.",
+  'terms.title': "Terms and conditions (AGB)",
+  'terms.updated': "Version of {{date}}",
+  'terms.germanOnly': "The terms and conditions apply in their German version, shown below. A translation will follow.",
   'impressum.liabilityTitle': 'Disclaimer',
   'impressum.liability': [
     'We check the content of this website carefully but accept no liability for its accuracy, completeness or timeliness.',

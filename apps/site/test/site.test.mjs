@@ -9,7 +9,7 @@ import { preferredLang } from '../serve.mjs';
 import baseConfig from '../site.config.mjs';
 
 const placeholders = (v) => [...JSON.stringify(v).matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
-const fullConfig = { ...baseConfig, appUrl: 'https://app.example.ch', contactUrl: 'https://api.example.ch/api/v1/public/contact', operator: { ...baseConfig.operator, name: 'Test Person', street: 'Weg 1', city: '8000 Zürich' } };
+const fullConfig = { ...baseConfig, appUrl: 'https://app.example.ch', contactUrl: 'https://api.example.ch/api/v1/public/contact', operator: { ...baseConfig.operator, name: 'Test Person', company: 'Test Firma by Test Person', venue: 'Zürich', uid: '', street: 'Weg 1', city: '8000 Zürich' } };
 
 test('every language has the same texts as English', () => {
   const ref = DICTS.en;
@@ -108,7 +108,16 @@ test('builds every page; internal links resolve; nothing loads from third partie
     assert.doesNotMatch(pricing, /130/);
     assert.match(readFileSync(join(out, 'fr', 'a-propos', 'index.html'), 'utf8'), /Bonjour, je suis Test Person, ingénieur/);
     const impressum = readFileSync(join(out, 'de', 'impressum', 'index.html'), 'utf8');
-    assert.match(impressum, /<dt>Betreiber<\/dt><dd>Test Person<\/dd>/);
+    assert.match(impressum, /<dt>Betreiber<\/dt><dd>Test Firma by Test Person<\/dd>/);
+    assert.match(impressum, /<dt>Verantwortlich für den Inhalt<\/dt><dd>Test Person<\/dd>/);
+    assert.match(impressum, /<dt>Unternehmens-Identifikationsnummer \(UID\)<\/dt><dd>Eintragung im Handelsregister beantragt, UID folgt<\/dd>/);
+    // The terms: binding in German, the company and its court in them, a note in the other languages, in the footer.
+    const terms = readFileSync(join(out, 'de', 'agb', 'index.html'), 'utf8');
+    assert.match(terms, /Vertragspartner ist Test Firma by Test Person, Weg 1, 8000 Zürich \(Eintragung im Handelsregister beantragt, UID folgt; «wir»\)/);
+    assert.match(terms, /Gerichtsstand ist Zürich\./);
+    assert.doesNotMatch(terms, /\{\{/);
+    assert.match(readFileSync(join(out, 'fr', 'conditions-generales', 'index.html'), 'utf8'), /font foi dans leur version allemande/);
+    assert.match(home, /href="\/de\/agb\/">AGB</);
     // The reveal button decodes back to the number, and its script is on that page.
     const encoded = impressum.match(/data-v="([^"]+)"/)[1];
     assert.equal([...Buffer.from(encoded, 'base64').toString('utf8')].reverse().join(''), fullConfig.operator.phone);
