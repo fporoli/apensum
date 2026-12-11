@@ -22,9 +22,9 @@ permissions:
   contents: read
 jobs:
   core:
-    uses: fporoli/afundum/.github/workflows/backup.yml@115690bf6b0dc5969bd2dbaaec6546ecab810cf1
+    uses: fporoli/afundum/.github/workflows/backup.yml@0a62485a81e69b2524ef8bf694f28039f2fe9d6f
     with:
-      core_ref: 115690bf6b0dc5969bd2dbaaec6546ecab810cf1
+      core_ref: 0a62485a81e69b2524ef8bf694f28039f2fe9d6f
       action: ${{ inputs.action }}
       environment: ${{ inputs.environment }}
       backup: ${{ inputs.backup }}
