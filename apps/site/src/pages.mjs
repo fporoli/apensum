@@ -1656,6 +1656,7 @@ export const SUPPORT_ARTICLES = [
   ['operator', 'key', ['support-operator-1', 'support-operator-2', 'support-operator-3']],
   ['chatbot', 'chat', []],
   ['clubMove', 'sync', []],
+  ['linkedLogins', 'key', []],
 ];
 
 export function support(ctx) {
