@@ -25,3 +25,6 @@ packages/shared/dist/
 plugins/
 data-dev/
 package-lock.json
+
+# Local VS Code workspace files.
+*.code-workspace
