@@ -33,9 +33,9 @@ permissions:
   actions: write
 jobs:
   core:
-    uses: fporoli/afundum/.github/workflows/test-simulation.yml@8657d2cdf8bd14c777689661291c17d680d3180e
+    uses: fporoli/afundum/.github/workflows/test-simulation.yml@e7818fc7f51031beb64bb3640eabf71763ca7ce5
     with:
-      core_ref: 8657d2cdf8bd14c777689661291c17d680d3180e
+      core_ref: e7818fc7f51031beb64bb3640eabf71763ca7ce5
       environment: ${{ inputs.environment }}
       confirmation: ${{ inputs.confirmation }}
       founded: ${{ inputs.founded }}

@@ -1,6 +1,6 @@
 {
   "repository": "fporoli/afundum",
-  "commit": "8657d2cdf8bd14c777689661291c17d680d3180e",
+  "commit": "e7818fc7f51031beb64bb3640eabf71763ca7ce5",
   "modules": {
     "hr": "fporoli/apensum-hr",
     "cases": "fporoli/apensum-assessment",
@@ -11,6 +11,7 @@
     "whistle": "fporoli/apensum-whistle",
     "sales": "fporoli/apensum-sales",
     "club": "fporoli/apensum-club",
+    "erp": "fporoli/apensum-erp",
     "sitechat": "fporoli/apensum@sitechat"
   }
 }

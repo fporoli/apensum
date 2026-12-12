@@ -19,6 +19,7 @@ How a product is built on the core is in the core's `docs/dev/PRODUCT.md`.
 | Sales (Vertrieb): leads, pipeline, next steps, CSV import | `sales` | `fporoli/apensum-sales` |
 | Shift plan | `roster` | `fporoli/apensum-roster` |
 | Club (Verein): member register, fees and QR bills, payments, reminders, sign-up form, cash book, mailings, helper hours | `club` | `fporoli/apensum-club` |
+| ERP (Warenwirtschaft): products with bills of materials, stock, orders, purchases, delivery planning | `erp` | `fporoli/apensum-erp` |
 | Notes | `notes` | the core's open example |
 
 The modules are private and licensed separately; they are cloned into the core's `plugins/<id>` (`core.json` "modules"), and each describes itself in its `docs/DEV.md`.\
