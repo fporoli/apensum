@@ -19,9 +19,9 @@ permissions:
   actions: read
 jobs:
   core:
-    uses: fporoli/afundum/.github/workflows/vps.yml@cb6f500cdaff10ec4de5f6edef2759f751f3bb17
+    uses: fporoli/afundum/.github/workflows/vps.yml@a8636b632c3337fa3fd90ff50408d0646a426d3d
     with:
-      core_ref: cb6f500cdaff10ec4de5f6edef2759f751f3bb17
+      core_ref: a8636b632c3337fa3fd90ff50408d0646a426d3d
       action: ${{ inputs.action }}
       environment: ${{ inputs.environment }}
       image_tag: ${{ inputs.image_tag }}
