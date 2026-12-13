@@ -29,6 +29,7 @@ const MORE = [
   ['assistant', 'sparkle'],
   ['notifications', 'bell'],
   ['orgs', 'building'],
+  ['lists', 'check'],
 ];
 export const FEATURE_GROUPS = [
   ['time', 'clock'],
@@ -40,6 +41,7 @@ export const FEATURE_GROUPS = [
   ['importexport', 'sync'],
   ['requests', 'chat'],
   ['documents', 'doc'],
+  ['lists', 'check'],
   ['admin', 'sliders'],
   ['tenants', 'building'],
   ['access', 'key'],
@@ -1337,7 +1339,8 @@ const CLUB_BOARD = [
   ['cash', 'scale'], ['mailings', 'mail'], ['helpers', 'clock'],
   ['assembly', 'handshake'], ['trainings', 'calendar'], ['signup', 'check'],
 ];
-const CLUB_ONLINE = [['website', 'globe'], ['library', 'doc'], ['events', 'bell']];
+/** What a club gets besides the club module: the core's website, library, dates and lists (docs/dev/FEATURES.md); true to the app. */
+const CLUB_ONLINE = [['website', 'globe'], ['library', 'doc'], ['events', 'bell'], ['inventory', 'layers'], ['stocktaking', 'check'], ['lists', 'tag']];
 /** The club pages shown in the clubs page's gallery (feature-club-<id>-<lang>.jpg, videos/screens.mjs). */
 const CLUB_SHOTS = ['fees', 'payments', 'cash', 'helpers', 'assembly', 'trainings', 'applications', 'mailings'];
 /** What club software seldom has all of (clubs.edge.*). */
