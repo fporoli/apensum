@@ -1050,10 +1050,12 @@ WHERE m.organization_id = '5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c' AND m.status = 
 ON CONFLICT DO NOTHING;
 
 -- Social's own roles (the core seed's, their template's grants added after the seed by npm run db:templates) open the
--- plan up; only while the template has not reached them yet (no knownDefaults), so an owner's later change stays.
+-- plan and the lists up (the roster grants keep these roles apart from their template, so the template's later grants
+-- do not reach them); only while the template has not reached them yet (no knownDefaults), so an owner's later change
+-- stays.
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, v.perm
-FROM (VALUES ('admin', 'nav.roster:edit:all'), ('member', 'nav.roster:see:all')) AS v(role_name, perm)
+FROM (VALUES ('admin', 'nav.roster:edit:all'), ('member', 'nav.roster:see:all'), ('admin', 'nav.lists:edit:all'), ('member', 'nav.lists:edit:own')) AS v(role_name, perm)
 JOIN roles r ON r.organization_id = '5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c' AND r.name = v.role_name
 WHERE EXISTS (SELECT 1 FROM permissions WHERE id = v.perm)
   AND NOT jsonb_exists(COALESCE(r.settings, '{}'::jsonb), 'knownDefaults')

@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   core:
-    uses: fporoli/afundum/.github/workflows/demo-reset.yml@4eef32435b4f362f90c817b5ccc489371129d432
+    uses: fporoli/afundum/.github/workflows/demo-reset.yml@690ae162e2817b4d1b7f4a5acc4b03f8e06f5913
     with:
-      core_ref: 4eef32435b4f362f90c817b5ccc489371129d432
+      core_ref: 690ae162e2817b4d1b7f4a5acc4b03f8e06f5913
     secrets: inherit
