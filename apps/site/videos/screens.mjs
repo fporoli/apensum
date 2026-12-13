@@ -286,10 +286,60 @@ const SHOTS = {
   } },
   'club-applications': { user: 'admin', domain: 'social.com', hash: '#/club-applications' },
   'club-mailings': { user: 'admin', domain: 'social.com', hash: '#/club-mailings' },
+  // Lists (the core's): Acme's staff market, then its standing desk as its author sees it, with who is interested.
+  'lists-1': { user: 'ueli', hash: '#/lists', async go(p) { await openList(p, 'Staff market'); } },
+  'lists-2': { user: 'admin', hash: '#/lists', dialog: true, async go(p) {
+    await openList(p, 'Staff market');
+    await p.locator('main tbody tr').filter({ hasText: 'Standing desk' }).first().click();
+    await p.getByRole('dialog').waitFor();
+  } },
+  // Social's material as an inventory list, a stocktaking under way (discarded again at the end), the totals for the assembly.
+  'club-inventory': { user: 'admin', domain: 'social.com', hash: '#/lists', async go(p) { await openList(p, 'Material'); } },
+  'club-stocktaking': { user: 'admin', domain: 'social.com', hash: '#/lists', dialog: true, async go(p) {
+    await openList(p, 'Material');
+    await p.locator('main').getByRole('button', { name: /^(Inventur|Inventaire|Inventario|Stocktaking|Inventur fortsetzen|Continuer l’inventaire|Continua inventario|Continue stocktaking)$/ }).first().click();
+    const dialog = p.getByRole('dialog');
+    await dialog.waitFor();
+    const start = dialog.getByRole('button', { name: /^(Inventur beginnen|Commencer l’inventaire|Inizia inventario|Start stocktaking)$/ });
+    if (await start.count()) { await start.click(); await sleep(1500); }
+    const right = dialog.getByRole('button', { name: /^(Stimmt|Correct|Giusto|Right)$/ });
+    for (let i = 0; i < 3; i++) { await right.nth(i).click(); await sleep(500); }
+    const count = dialog.locator('input').nth(4); // the fourth entry's count (the place filter comes first)
+    await count.fill('5');
+    await count.press('Enter');
+    await sleep(800);
+  } },
+  'club-totals': { user: 'admin', domain: 'social.com', hash: '#/lists', dialog: true, async go(p) {
+    await openList(p, 'Material');
+    await p.locator('main').getByRole('button', { name: /^(Mehr|Plus|Altro|More)$/ }).click();
+    await p.getByRole('menuitem', { name: /^(Summen|Totaux|Totali|Totals)$/ }).click();
+    await p.getByRole('dialog').waitFor();
+  } },
   // The login screen itself (nobody signed in): its first tab, then Register.
   'access-1': { signedOut: 0 },
   'access-2': { signedOut: 1 },
 };
+
+/** Opens a list by its name on the Lists page (the page remembers the last one). */
+async function openList(p, name) {
+  await p.locator('main').getByText(name, { exact: true }).first().click();
+  await sleep(1500);
+}
+
+/** The stocktaking `club-stocktaking` started on Social's material, discarded (the quantities stay as they were). */
+async function discardStocktaking() {
+  const r = await api(null, 'POST', '/auth/login', { email: 'admin@social.com', password: 'admin' });
+  if (!r.ok) return;
+  const orgId = r.memberships.find((m) => m.slug === 'social' || m.name === 'Social')?.organizationId ?? r.memberships[0].organizationId;
+  const lists = await api(r.token, 'GET', `/organizations/${orgId}/lists`);
+  const material = (lists.lists ?? []).find((l) => l.name === 'Material');
+  if (!material) return;
+  const one = await api(r.token, 'GET', `/organizations/${orgId}/lists/${material.id}`);
+  if (one.openCount) {
+    const d = await api(r.token, 'DELETE', `/organizations/${orgId}/lists/${material.id}/counts/${one.openCount.id}`);
+    console.log('screens: stocktaking', d.ok ? 'discarded' : d.error);
+  }
+}
 
 const CONTEXT = { viewport: { width: 1320, height: 820 }, deviceScaleFactor: 2, locale: 'de-CH', timezoneId: 'Europe/Zurich' };
 /** An iPhone-sized screen (390 x 844 points) with touch, for the `phone` shots. */
@@ -344,6 +394,10 @@ async function login(browser, user, lang, phone = false, domain = 'acme.com') {
   await page.getByRole('textbox').first().fill(`${user}@${domain}`);
   await page.locator('input[type=password]').first().fill(user);
   await page.keyboard.press('Enter');
+  // Someone in several organizations (Admin: Acme and Globx) chooses: the domain's (acme -> Acme Corp, social -> Social).
+  const choice = page.getByText(new RegExp(`^${domain.split('.')[0]}\\b`, 'i'));
+  await Promise.race([page.locator('header').first().waitFor(), choice.first().waitFor()]);
+  if (await choice.count() && !(await page.locator('header').count())) await choice.first().click();
   await page.locator('header').first().waitFor(); // on a phone the navbar is a hidden drawer
   await sleep(1200);
   return { context, page };
@@ -457,4 +511,5 @@ try {
   }
 } finally {
   await browser.close();
+  if (ids.includes('club-stocktaking')) await discardStocktaking();
 }

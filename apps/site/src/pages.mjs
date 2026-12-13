@@ -65,6 +65,7 @@ export const FEATURE_SHOTS = {
   admin: ['admin-1', 'admin-2'],
   tenants: ['tenants-1'],
   access: ['access-1', 'access-2'],
+  lists: ['lists-1', 'lists-2'],
 };
 const OTHER_LANGS = { de: ['fr', 'it'], fr: ['de', 'it'], it: ['de', 'fr'], en: ['de', 'fr'] };
 const SECURITY = [
@@ -1339,8 +1340,10 @@ const CLUB_BOARD = [
   ['cash', 'scale'], ['mailings', 'mail'], ['helpers', 'clock'],
   ['assembly', 'handshake'], ['trainings', 'calendar'], ['signup', 'check'],
 ];
-/** What a club gets besides the club module: the core's website, library, dates and lists (docs/dev/FEATURES.md); true to the app. */
-const CLUB_ONLINE = [['website', 'globe'], ['library', 'doc'], ['events', 'bell'], ['inventory', 'layers'], ['stocktaking', 'check'], ['lists', 'tag']];
+/** What a club gets besides the club module: the core's website, library and dates (docs/dev/FEATURES.md); true to the app. */
+const CLUB_ONLINE = [['website', 'globe'], ['library', 'doc'], ['events', 'bell']];
+/** The club's inventory (the core's lists, docs/dev/FEATURES.md "Lists"): its pictures (feature-club-<id>-<lang>.jpg, videos/screens.mjs). */
+const CLUB_INVENTORY_SHOTS = ['stocktaking', 'totals'];
 /** The club pages shown in the clubs page's gallery (feature-club-<id>-<lang>.jpg, videos/screens.mjs). */
 const CLUB_SHOTS = ['fees', 'payments', 'cash', 'helpers', 'assembly', 'trainings', 'applications', 'mailings'];
 /** What club software seldom has all of (clubs.edge.*). */
@@ -1355,7 +1358,7 @@ const chf = (n) => `CHF&nbsp;${n}.–`;
 /** The club prices (clubs page, anchor clubs.pricing.anchor; the pricing page links there). */
 function clubPricing(ctx) {
   const { t } = ctx;
-  return `<section class="section" id="${t('clubs.pricing.anchor')}">
+  return `<section class="section band" id="${t('clubs.pricing.anchor')}">
   <div class="wrap">
     <div class="section-head">
       <p class="eyebrow">${icon('tag')}${t('nav.pricing')}</p>
@@ -1398,6 +1401,9 @@ export function clubs(ctx) {
   const shots = first ? `<div class="shots" style="margin-bottom: 48px;">${first}</div>` : '';
   // The gallery: the app's club pages (videos/screens.mjs, the demo's Social), two by two.
   const gallery = CLUB_SHOTS.map((k) => shot(ctx, `club-${k}`, t(`clubs.shot.${k}`))).filter(Boolean);
+  // The inventory: the list, then stocktaking and totals side by side.
+  const inventoryFirst = shot(ctx, 'club-inventory', t('clubs.shot.inventory'));
+  const inventoryShots = CLUB_INVENTORY_SHOTS.map((k) => shot(ctx, `club-${k}`, t(`clubs.shot.${k}`))).filter(Boolean);
   const body = `
 <section class="page-head">
   <div class="wrap">
@@ -1479,6 +1485,19 @@ ${gallery.length ? `<section class="section band">
 </section>
 
 <section class="section band">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">${icon('layers')}${t('clubs.inventory.eyebrow')}</p>
+      <h2>${t('clubs.inventory.title')}</h2>
+      <p class="lead">${t('clubs.inventory.lead')}</p>
+    </div>
+    ${inventoryFirst ? `<div class="shots" style="margin-bottom: 24px;">${inventoryFirst}</div>` : ''}
+    ${inventoryShots.length ? `<div class="shots two" style="margin-bottom: 32px;">${inventoryShots.join('')}</div>` : ''}
+    ${checklist(t.list('clubs.inventory.items'))}
+  </div>
+</section>
+
+<section class="section">
   <div class="wrap split">
     <div>
       <p class="eyebrow">${icon('shield')}${t('clubs.data.eyebrow')}</p>
