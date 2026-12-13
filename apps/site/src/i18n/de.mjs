@@ -1361,7 +1361,7 @@ export default {
   "story.s6.text": "Marta lädt den Schulbericht als PDF hoch. Apensum liest den Text aus; mit diesem Text arbeitet später der Entwurf.",
   "story.s7.title": "Das Gespräch: Aufnahme, Transkript, Zusammenfassung",
   "story.s7.text": "Marta lädt die Aufnahme des Gesprächs mit der Mutter hoch. Apensum schreibt das Transkript und fasst die Kernaussagen zusammen; Marta prüft beides.",
-  "story.s7.points": ["Transkription mit Whisper bei Azure in der Schweiz.", "Eine Aufnahme darf aus mehreren Teilen bestehen."],
+  "story.s7.points": ["Transkription mit Azure Speech in der Schweiz: Schweizerdeutsch wird als Hochdeutsch geschrieben, die Sprecher getrennt.", "Eine Aufnahme darf aus mehreren Teilen bestehen."],
   "story.s8.title": "Der KI-Entwurf, jede Aussage mit Beleg",
   "story.s8.text": "Marta wählt die Vorlage und bestätigt, dass das Material an die KI gehen darf. Der Entwurf füllt jeden Abschnitt, und hinter jeder Aussage steht ein Verweis. Ein Klick darauf zeigt die Stelle in der Akte oder im Transkript.",
   "story.s8.points": ["Was die Akten nicht hergeben, erfindet die KI nicht: Sie markiert es als «[Offen: …]».", "Die Beurteilung bleibt bei der Fachperson."],

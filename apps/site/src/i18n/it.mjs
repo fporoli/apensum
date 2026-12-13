@@ -1361,7 +1361,7 @@ export default {
   "story.s6.text": "Marta carica il rapporto scolastico in PDF. Apensum ne estrae il testo; con questo testo lavorerà poi la bozza.",
   "story.s7.title": "Il colloquio: registrazione, trascrizione, sintesi",
   "story.s7.text": "Marta carica la registrazione del colloquio con la madre. Apensum scrive la trascrizione e ne riassume i punti chiave; Marta controlla entrambi.",
-  "story.s7.points": ["Trascrizione con Whisper presso Azure in Svizzera.", "Una registrazione può essere composta da più parti."],
+  "story.s7.points": ["Trascrizione con Azure Speech in Svizzera: lo svizzero tedesco è scritto in tedesco standard, i parlanti separati.", "Una registrazione può essere composta da più parti."],
   "story.s8.title": "La bozza IA, ogni affermazione con la sua prova",
   "story.s8.text": "Marta sceglie il modello e conferma che il materiale può andare all’IA. La bozza compila ogni sezione e dietro ogni affermazione c’è un rimando. Un clic mostra il passo negli atti o nella trascrizione.",
   "story.s8.points": ["Ciò che gli atti non dicono, l’IA non lo inventa: lo segna come «[Aperto: …]».", "La valutazione resta alla professionista."],

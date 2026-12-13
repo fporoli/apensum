@@ -1362,7 +1362,7 @@ export default {
   "story.s6.text": "Marta uploads the school report as a PDF. Apensum reads out its text; that text is what the draft works with.",
   "story.s7.title": "The interview: recording, transcript, summary",
   "story.s7.text": "Marta uploads the recording of the interview with the mother. Apensum writes the transcript and sums up the key points; Marta checks both.",
-  "story.s7.points": ["Transcription with Whisper at Azure in Switzerland.", "A recording may come in several parts."],
+  "story.s7.points": ["Transcription with Azure Speech in Switzerland: Swiss German is written as Standard German, the speakers apart.", "A recording may come in several parts."],
   "story.s8.title": "The AI draft, every statement with its evidence",
   "story.s8.text": "Marta picks the template and confirms that the material may go to the AI. The draft fills every section, and each statement carries a reference. A click on it shows the passage in the file or the transcript.",
   "story.s8.points": ["What the file does not say, the AI does not make up: it marks it “[Open: …]”.", "The judgement stays with the professional."],

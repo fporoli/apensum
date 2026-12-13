@@ -1362,7 +1362,7 @@ export default {
   "story.s6.text": "Marta téléverse le rapport scolaire en PDF. Apensum en extrait le texte ; c’est avec ce texte que le projet travaillera.",
   "story.s7.title": "L’entretien : enregistrement, transcription, synthèse",
   "story.s7.text": "Marta téléverse l’enregistrement de l’entretien avec la mère. Apensum rédige la transcription et résume les points clés ; Marta vérifie les deux.",
-  "story.s7.points": ["Transcription avec Whisper chez Azure en Suisse.", "Un enregistrement peut se composer de plusieurs parties."],
+  "story.s7.points": ["Transcription avec Azure Speech en Suisse : le suisse allemand est écrit en allemand standard, les locuteurs séparés.", "Un enregistrement peut se composer de plusieurs parties."],
   "story.s8.title": "Le projet IA, chaque affirmation avec sa preuve",
   "story.s8.text": "Marta choisit le modèle et confirme que le matériel peut aller à l’IA. Le projet remplit chaque section, et chaque affirmation porte un renvoi. Un clic dessus montre le passage dans la pièce ou la transcription.",
   "story.s8.points": ["Ce que les pièces ne disent pas, l’IA ne l’invente pas : elle le marque « [Ouvert : …] ».", "L’appréciation reste à la professionnelle."],
