@@ -28,6 +28,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   site:
+    # Never a run of the scheduler app (the core's docs/OPERATIONS.md "Schedules from outside GitHub").
+    if: ${{ vars.SCHEDULER_BOT == '' || github.triggering_actor != vars.SCHEDULER_BOT }}
     runs-on: ubuntu-latest
     # Waiting for another job's lock on the server (up to 20 min) comes on top.
     timeout-minutes: 40
