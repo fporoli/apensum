@@ -10,7 +10,7 @@ permissions:
   actions: write
 jobs:
   core:
-    uses: fporoli/afundum/.github/workflows/monitor.yml@424d17850ab2b5ff4df940f7ed32e4ce5f66fb80
+    uses: fporoli/afundum/.github/workflows/monitor.yml@d5b67479fea46de75a3ee0c6450170179db1794b
     with:
-      core_ref: 424d17850ab2b5ff4df940f7ed32e4ce5f66fb80
+      core_ref: d5b67479fea46de75a3ee0c6450170179db1794b
     secrets: inherit
