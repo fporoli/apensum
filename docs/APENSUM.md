@@ -32,20 +32,16 @@ The core is GNU AGPL-3.0-only; the modules are proprietary.\
 Contributions to the core go to afundum under its Contributor License Agreement; a contribution on behalf of an employer needs the employer's agreement too, through the [contact form](https://apensum.ch/de/kontakt/).\
 The app's About box names © Fabio Poroli, the licenses and the source (`github.com/fporoli/apensum`, at the API's commit when it is known).
 
-## Backup and rollback
+## Backup and restore
 
-The core's concept (`.core/docs/dev/BACKUP.md`, decided 2026-12-13, not built yet) applied to Apensum's offer:
+The core's model (`.core/docs/dev/BACKUP.md`, decided 2026-12-15) applied to Apensum's offer:
 
-- Clubs: their backup holds everything they have (no end-to-end data in the club module).
-- Companies (KMU): everything the server reads, and the confidential HR documents (doctor's notes, personnel file uploads) as ciphertext, which HR opens again after a restore.
-- Assessors (`cases`): only what accounting and projects need of a case (id, reference, customer, subproject, time, expenses); each case file is the assessor's to export (case export) before it is archived and purged.
-- The backup is self-service and free: the owner downloads the passphrase-encrypted file and keeps it; Apensum keeps no copy.
-- A rollback is an extra service on request, priced separately (not decided yet): the file is brought to today's version on a separate machine (replay with the image of its build, then today's migrations), loaded into an organization beside today's, checked by the owner and swapped; on shared hosting there is no way back to an older version of the software itself.\
-  An own instance (dedicated hosting) can instead restore its whole database to a point in time.
-- When one customer's data is damaged (e.g. malware through a member's account), the source is Apensum's instance backup from before the damage, the customer's organization taken from it and loaded beside; mostly only the damaged things are taken over (selective restore). Case files stay out here too.
-- When the server is lost, the whole instance comes back from the instance backup (the core's docs/OPERATIONS.md "Moving an instance to another server"), case files included.
-- What the customer accepts: that end-to-end encrypted data cannot be restored from their backup or by a rollback; in the terms (`apps/site/src/terms.de.mjs`, still to be written) and when they take a module with such data.\
-  Apensum's own instance backups (the core's docs/OPERATIONS.md "Backups") stay for the loss of a server and bring back the ciphertext too.
+- Every organization is backed up on its own every hour (since 2026-12-15), only its rows through Row-Level Security, kept like the instance's backups (48 hours, 7 days, 4 weeks, 12 months); a deleted organization's are gone after the 12 months, as terms 8.3 say.
+- Clubs, companies and assessors alike: everything of theirs is in it, what is encrypted end to end (cases, confidential HR documents) as ciphertext with its wrapped keys, which Apensum cannot read.
+- Taking things back is the customer's: they load a backup's time beside their data and take back single things (a project, a flow, a case, HR data, the club's records) with their old ids, never overwriting; not built yet (the core's steps 2 to 4).\
+  Until then terms 5.3 hold: Apensum restores the whole installation and gives single data from a backup on request, by effort.
+- Apensum answers for the backups, that a time can be loaded within the time the terms will name, and for the loss of the server (the whole instance from the instance backup, the core's docs/OPERATIONS.md "Moving an instance to another server").
+- Open: the time to load and its price, the terms' and the data processing agreement's new wording (when step 3 is built).
 
 ## Instances
 
