@@ -902,6 +902,7 @@ export function pricing(ctx) {
       <a class="btn btn-ghost" href="${ctx.contactLink('pricing')}">${icon('mail')}${t('pricing.custom.cta')}</a>
     </article>
   </div>
+  ${modulePrices(ctx)}
   <div class="wrap"><p class="muted small note-block">${t('pricing.note')}</p><p class="muted small note-block">${t('pricing.mail')}</p></div>
   <div class="wrap">
     <div class="card pricing-teaser">
@@ -1062,7 +1063,7 @@ export function cases(ctx) {
   const body = `
 <section class="page-head">
   <div class="wrap">
-    <p class="eyebrow">${t('cases.hero.eyebrow')} · <span class="chip chip-brand"><b></b>${t('common.onRequestBadge')}</span></p>
+    <p class="eyebrow">${t('cases.hero.eyebrow')} · ${priceChip(ctx, 'cases')}</p>
     <h1>${t('cases.hero.title')}</h1>
     <p class="lead">${t('cases.hero.lead')}</p>
     <div class="actions" style="margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap;">
@@ -1077,14 +1078,7 @@ export function cases(ctx) {
   <div class="wrap">
     ${videoBlock}
     <div class="grid grid-2" style="margin-bottom: 40px;">
-      <div class="card pricing-teaser">
-        <div>
-          <p class="eyebrow">${icon('tag')}${t('nav.cases')}</p>
-          <h2>${t('cases.price.title')}</h2>
-          <p class="lead">${t('cases.price.text')}</p>
-        </div>
-        <div class="price-badge word"><strong>${t('cases.price.badge')}</strong></div>
-      </div>
+      ${modulePriceCard(ctx, 'cases', 'tag').replace(' style="margin-bottom: 40px;"', '')}
       <div class="card">
         <p class="eyebrow">${icon('sparkle')}${t('cta.demo')}</p>
         <h3>${t('cases.demo.title')}</h3>
@@ -1187,7 +1181,7 @@ export function expenses(ctx) {
   const body = `
 <section class="page-head">
   <div class="wrap">
-    <p class="eyebrow">${t('expenses.hero.eyebrow')} · <span class="chip chip-ok"><b></b>${t('common.freeBadge')}</span></p>
+    <p class="eyebrow">${t('expenses.hero.eyebrow')} · ${priceChip(ctx, 'expenses')}</p>
     <h1>${t('expenses.hero.title')}</h1>
     <p class="lead">${t('expenses.hero.lead')}</p>
     <div class="actions" style="margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap;">
@@ -1200,14 +1194,7 @@ export function expenses(ctx) {
 <section class="section tight">
   <div class="wrap">
     ${shotsBlock}
-    <div class="card pricing-teaser" style="margin-bottom: 40px;">
-      <div>
-        <p class="eyebrow">${icon('receipt')}${t('common.includedInFramework')}</p>
-        <h2>${t('expenses.freeBox.title')}</h2>
-        <p class="lead">${t('expenses.freeBox.text')}</p>
-      </div>
-      <div class="price-badge"><strong>CHF&nbsp;0</strong><span>${t('common.freeBadge')}</span></div>
-    </div>
+    ${modulePriceCard(ctx, 'expenses', 'receipt')}
   </div>
 
   <div class="wrap">
@@ -1273,7 +1260,7 @@ export function roster(ctx) {
   const body = `
 <section class="page-head">
   <div class="wrap">
-    <p class="eyebrow">${t('roster.hero.eyebrow')} · <span class="chip chip-ok"><b></b>${t('common.freeBadge')}</span></p>
+    <p class="eyebrow">${t('roster.hero.eyebrow')} · ${priceChip(ctx, 'roster')}</p>
     <h1>${t('roster.hero.title')}</h1>
     <p class="lead">${t('roster.hero.lead')}</p>
     <div class="actions" style="margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap;">
@@ -1286,14 +1273,7 @@ export function roster(ctx) {
 <section class="section tight">
   <div class="wrap">
     ${videoBlock}
-    <div class="card pricing-teaser" style="margin-bottom: 40px;">
-      <div>
-        <p class="eyebrow">${icon('calendar')}${t('common.includedInFramework')}</p>
-        <h2>${t('roster.freeBox.title')}</h2>
-        <p class="lead">${t('roster.freeBox.text')}</p>
-      </div>
-      <div class="price-badge"><strong>CHF&nbsp;0</strong><span>${t('common.freeBadge')}</span></div>
-    </div>
+    ${modulePriceCard(ctx, 'roster', 'calendar')}
   </div>
 
   <div class="wrap">
@@ -1545,6 +1525,98 @@ function homeClub(ctx) {
 }
 
 /**
+ * What the licensed modules cost (CHF per month; the pricing page's table, each module page's card and hero chip):
+ * the introductory price in 2027 (`intro`), the list price from 2028 (`list`); the first 5 customers of each module
+ * use it free in 2027. `unit` names what is counted (`modprice.unit.*`); ERP has tiers by its active vehicles.
+ * The modules counted per person cost together at most PERSON_CAP per person (intro, list). Clubs have their own prices.
+ */
+const MODULE_PRICES = {
+  cases: { unit: 'writer', intro: 49, list: 99, note: 'withBilling' },
+  expenses: { unit: 'person', intro: 1.5, list: 3 },
+  roster: { unit: 'planned', intro: 2, list: 4 },
+  hr: { unit: 'person', intro: 2, list: 4 },
+  hrplus: { unit: 'person', intro: 2, list: 4, note: 'plusHr' },
+  billing: { unit: 'org', intro: 29, list: 59, note: 'fairBilling' },
+  sales: { unit: 'seat', intro: 15, list: 29 },
+  erp: { unit: 'fleet', tiers: [['small', 90, 180], ['medium', 190, 380], ['large', 390, null]], note: 'fairErp' },
+  whistle: { unit: 'org249', intro: 39, list: 79 },
+};
+const PERSON_MODULES = ['expenses', 'roster', 'hr', 'hrplus'];
+const PERSON_CAP = [6, 12];
+
+/** CHF 15.– or CHF 1.50. */
+// A no-break space as a character, not an entity: the texts escape their placeholders.
+const money = (n) => (Number.isInteger(n) ? `CHF\u00a0${n}.–` : `CHF\u00a0${n.toFixed(2)}`);
+/** A module's lowest introductory price (ERP: its smallest tier). */
+const priceFrom = (id) => { const p = MODULE_PRICES[id]; return p.tiers ? p.tiers[0][1] : p.intro; };
+/** The chip in a module page's hero: "ab CHF 2.– im Monat". */
+const priceChip = (ctx, id) => `<span class="chip chip-ok"><b></b>${ctx.t('modprice.chip', { price: money(priceFrom(id)) })}</span>`;
+
+/** A module's price, introductory or list (`which` 1 or 2), as a table cell or a card's lines; ERP by its tiers. */
+function priceText(ctx, id, which) {
+  const { t } = ctx;
+  const p = MODULE_PRICES[id];
+  if (!p.tiers) return money(which === 1 ? p.intro : p.list);
+  return p.tiers.map((tier) => `${t(`modprice.tier.${tier[0]}`)}: ${tier[which] === null ? t('modprice.onRequest') : money(tier[which])}`).join('<br>');
+}
+
+/** What the person modules cost together at most. */
+const capText = (ctx) => ctx.t('modprice.cap', { intro: money(PERSON_CAP[0]), list: money(PERSON_CAP[1]) });
+
+/** A module page's price card: introductory and list price, what is counted, the free start and the cap. */
+function modulePriceCard(ctx, id, ic) {
+  const { t } = ctx;
+  const p = MODULE_PRICES[id];
+  const name = t(`nav.${id}`);
+  const extra = [
+    p.note ? t(`modprice.note.${p.note}`) : null,
+    PERSON_MODULES.includes(id) ? capText(ctx) : null,
+  ].filter(Boolean);
+  return `<div class="card pricing-teaser" style="margin-bottom: 40px;">
+      <div>
+        <p class="eyebrow">${icon(ic)}${t('modprice.eyebrow')}</p>
+        <h2>${t('modprice.title', { name })}</h2>
+        <p class="lead">${t('modprice.text', { name })}</p>
+        ${p.tiers ? `<p>${priceText(ctx, id, 1)}</p>` : ''}
+        <p class="muted">${t('modprice.listLine', { price: p.tiers ? p.tiers.map((x) => (x[2] === null ? t('modprice.onRequest') : money(x[2]))).join(' / ') : money(p.list) })}</p>
+        ${extra.map((x) => `<p class="muted small">${x}</p>`).join('')}
+        <a class="link-arrow" href="${ctx.link('pricing')}#${t('modprice.anchor')}">${t('modprice.allLink')}${icon('arrow')}</a>
+      </div>
+      <div class="price-badge"><strong>${p.tiers ? t('modprice.from', { price: money(priceFrom(id)) }) : money(p.intro)}</strong><span>${t(`modprice.unit.${p.unit}`)}</span><span>${t('modprice.intro')}</span></div>
+    </div>`;
+}
+
+/** The pricing page's table of the modules. */
+function modulePrices(ctx) {
+  const { t } = ctx;
+  const rows = Object.keys(MODULE_PRICES).map((id) => {
+    const p = MODULE_PRICES[id];
+    return `<tr>
+          <th scope="row"><a href="${ctx.link(id)}">${t(`nav.${id}`)}</a>${p.note ? `<span class="muted small">${t(`modprice.note.${p.note}`)}</span>` : ''}</th>
+          <td>${t(`modprice.unit.${p.unit}`)}</td>
+          <td class="num">${priceText(ctx, id, 1)}</td>
+          <td class="num">${priceText(ctx, id, 2)}</td>
+        </tr>`;
+  }).join('\n        ');
+  return `<div class="wrap" id="${t('modprice.anchor')}" style="margin-top: 56px;">
+    <div class="section-head">
+      <p class="eyebrow">${icon('layers')}${t('modprice.section.eyebrow')}</p>
+      <h2>${t('modprice.section.title')}</h2>
+      <p class="lead">${t('modprice.section.lead')}</p>
+    </div>
+    <div class="card price-table">
+      <table>
+        <thead><tr><th>${t('modprice.col.module')}</th><th>${t('modprice.col.unit')}</th><th class="num">${t('modprice.intro')}</th><th class="num">${t('modprice.list')}</th></tr></thead>
+        <tbody>
+        ${rows}
+        </tbody>
+      </table>
+    </div>
+    ${checklist([t('modprice.founding'), capText(ctx), t('modprice.trial'), t('modprice.fairUse')])}
+  </div>`;
+}
+
+/**
  * The licensed modules without a video or guide of their own (private plugins hr, hrplus, billing, sales, erp, whistle): one
  * page each, the same layout, texts `<id>.*` (hero, six cards, a checklist and who sees what). They must stay true
  * to the plugins' READMEs.
@@ -1634,7 +1706,7 @@ function licensedModule(ctx, id) {
   const body = `
 <section class="page-head">
   <div class="wrap">
-    <p class="eyebrow">${t('module.eyebrow')} · <span class="chip chip-ok"><b></b>${t('common.freeBadge')}</span></p>
+    <p class="eyebrow">${t('module.eyebrow')} · ${priceChip(ctx, id)}</p>
     <h1>${t(`${id}.hero.title`)}</h1>
     <p class="lead">${t(`${id}.hero.lead`)}</p>
     <div class="actions" style="margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap;">
@@ -1651,14 +1723,7 @@ ${id === 'hrplus' ? hrCaseReviews(ctx) : ''}
 <section class="section tight">
   <div class="wrap">
     ${moduleShots(ctx, id)}
-    <div class="card pricing-teaser" style="margin-bottom: 40px;">
-      <div>
-        <p class="eyebrow">${icon(mainIcon)}${t('common.includedInFramework')}</p>
-        <h2>${t('module.freeTitle')}</h2>
-        <p class="lead">${t('module.freeText', { name: t(`nav.${id}`) })}</p>
-      </div>
-      <div class="price-badge"><strong>CHF&nbsp;0</strong><span>${t('common.freeBadge')}</span></div>
-    </div>
+    ${modulePriceCard(ctx, id, mainIcon)}
   </div>
 
   <div class="wrap">

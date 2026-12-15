@@ -825,3 +825,15 @@ a.card.feature:hover { border-color: var(--brand, #1a56db); }
 .ai-templates { margin-top: 32px; }
 .ai-templates ul { list-style: none; padding: 0; margin: 8px 0 10px; display: flex; flex-wrap: wrap; gap: 8px; }
 .ai-templates li { font-size: 0.85rem; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); }
+
+/* The modules' prices on the pricing page (pages.mjs modulePrices). */
+.price-table { overflow-x: auto; padding: 8px 16px; margin-bottom: 24px; }
+.price-table table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.price-table th, .price-table td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.price-table thead th { font-size: 0.72rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.price-table tbody tr:last-child th, .price-table tbody tr:last-child td { border-bottom: 0; }
+.price-table tbody th a { font-weight: 600; }
+.price-table tbody th span { display: block; font-weight: 400; margin-top: 2px; }
+.price-table .num { text-align: right; white-space: nowrap; }
+.price-badge span + span { margin-top: 2px; }
+.price-badge span { max-width: 15em; }
