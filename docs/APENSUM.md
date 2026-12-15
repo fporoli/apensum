@@ -29,19 +29,19 @@ A standard build includes the modules (`PRIVATE_PLUGINS`, the same list as `core
 ## Licensing
 
 The core is GNU AGPL-3.0-only; the modules are proprietary.\
-Contributions to the core go to afundum under its Contributor License Agreement; a contribution on behalf of an employer needs the employer's agreement too, through the [contact form](https://apensum.ch/de/kontakt/).\
+Contributions to the core go to afundum under its Contributor License Agreement; a contribution on behalf of an employer needs the employer's agreement too, through afundum's corporate version of the agreement (the core's `CONTRIBUTING.md`: info@afundum.com).\
 The app's About box names © Fabio Poroli, the licenses and the source (`github.com/fporoli/apensum`, at the API's commit when it is known).
 
 ## Backup and restore
 
 The core's model (`.core/docs/dev/BACKUP.md`, decided 2026-12-15) applied to Apensum's offer:
 
-- Every organization is backed up on its own every hour (since 2026-12-15), only its rows through Row-Level Security, kept like the instance's backups (48 hours, 7 days, 4 weeks, 12 months); a deleted organization's are gone after the 12 months, as terms 8.3 say.
+- Every organization is backed up on its own every hour from 5 in the morning to midnight and once at night (with each of the instance's backups, `backup.yml`; since 2026-12-15), only its rows through Row-Level Security, kept like the instance's backups (48 hours, 7 days, 4 weeks, 12 months); a deleted organization's are gone after the 12 months, as terms 8.3 say.
 - Clubs, companies and assessors alike: everything of theirs is in it, what is encrypted end to end (cases, confidential HR documents) as ciphertext with its wrapped keys, which Apensum cannot read.
-- Taking things back is the customer's: they load a backup's time beside their data and take back single things (a project, a flow, a case, HR data, the club's records) with their old ids, never overwriting; not built yet (the core's steps 2 to 4).\
-  Until then terms 5.3 hold: Apensum restores the whole installation and gives single data from a backup on request, by effort: on request `prodcopy` holds the customer's organization alone from a backup of the time they name, for 7 days, and its owners open it from apensum.ch's app (Organization settings, Kopie zum Nachschauen) with a ticket, SSO accounts too (`npm run instance:copy -- org prodcopy --org <id> [--backup <stamp>]`, the core's docs/OPERATIONS.md "A copy of one organization").
+- Taking things back is the customer's: Apensum loads the backup of the time they name beside their data (`backup.yml` `orgload`), and whoever may edit a kind for everyone takes back single things (a project, a flow, a case, HR data, the club's records) under Organization settings, with their old ids, only what is missing today, never overwriting (the core's steps 2 to 4, built).\
+  Not yet taken back this way: a person's times of a period, the documents' files, the roster, expenses and whistle (the core's `docs/dev/BACKUP.md` "Steps"); for these terms 5.3 hold: Apensum restores the whole installation and gives single data from a backup on request, by effort: on request `prodcopy` holds the customer's organization alone from a backup of the time they name, for 7 days, and its owners open it from apensum.ch's app (Organization settings, Kopie zum Nachschauen) with a ticket, SSO accounts too (`npm run instance:copy -- org prodcopy --org <id> [--backup <stamp>]`, the core's docs/OPERATIONS.md "A copy of one organization").
 - Apensum answers for the backups, that a time can be loaded within the time the terms will name, and for the loss of the server (the whole instance from the instance backup, the core's docs/OPERATIONS.md "Moving an instance to another server").
-- Open: the time to load and its price, the terms' and the data processing agreement's new wording (when step 3 is built).
+- Open: the time to load and its price, the terms' and the data processing agreement's new wording (the core's step 5).
 
 ## Instances
 
@@ -52,12 +52,15 @@ The core's model (`.core/docs/dev/BACKUP.md`, decided 2026-12-15) applied to Ape
 | test | | | 5435 |
 | demo | `appdemo.apensum.ch` | `apidemo.apensum.ch` | |
 
-The live demo (`appdemo.apensum.ch`, installable as an app) offers one-click logins on its login page (Admin, Manager Marta, HR User Ulla, User Ueli, Team Lead Marco, Finance Fido, Super, Verein Social) and is reset on a schedule (the core's `docs/dev/ENVIRONMENTS.md`).\
+The live demo (`appdemo.apensum.ch`, installable as an app) offers one-click logins on its login page and its start page, by group (instance setting `login.demo_accounts`, from the seeds: the company Acme and Admin of Globx, the club Social, the assessors Assess, the sales team Vendo, the joinery Wohnwerk with the ERP) and is reset on a schedule (the core's `docs/dev/ENVIRONMENTS.md`).\
 A copy of production on another server (its own GitHub Environment and hostnames, refreshed from prod's newest backup, its mail in its own Mailpit) is made with `npm run instance:copy -- setup <copy> ...` and `refresh <copy>` (the core's `docs/OPERATIONS.md` "A copy of an instance").\
 Locally Apensum's stacks are N=1 (dev) and N=2 (local), so afundum's (3, 4) run beside them; Mailpit is on 1025/8025 (dev) and 1026/8026 (local).\
 Every instance's mail to the seeds' made-up addresses (Acme, Globx, Social: `acme.com`, `social.com`, `*.example`) goes to `info+<instance>+<local part>+<company>@apensum.ch` (`MAIL_REDIRECT=info+<instance>+{local}+{company}@apensum.ch`, a GitHub Environment variable per instance, in `.env.dev` and `.env.local` for the local stacks; the core's `docs/OPERATIONS.md`), so `admin@acme.com` on test lands as `info+test+admin+acme@apensum.ch`; the logins stay `admin@acme.com` / `admin`.
 
 UptimeRobot (set up 2026-11-26, on the operator address, alerts by mail and push) checks every 5 minutes by HTTP status: production's `api.apensum.ch/api/v1/health/db` and `app.apensum.ch`, the website `apensum.ch`, the demo's `appdemo.apensum.ch` (its web app only: the demo's API is away for a minute at each scheduled reset) and `apidemo.apensum.ch/api/v1/health/db`, which stands in for preprod's server; test and the website's preview are left to `monitor.yml`.
+
+The documents' keys are in Azure Key Vaults `apensum-{prod,demo,pp,test}-keys` (resource group `apensum-keys`, the core's `docs/OPERATIONS.md` "Azure Key Vault"), whose firewalls admit only the servers' addresses: 82.38.64.196 (every instance since 2026-12-14), and for prod also 82.38.139.17 (the copy `prodcopy` and the scheduler).\
+A move to another server must add its address to every vault, or uploads and PDFs fail with a key-store error.
 
 ## The website and its chatbot
 

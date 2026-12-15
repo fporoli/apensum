@@ -1,7 +1,7 @@
 # Apensum — Modular Swiss Business Framework & Enterprise Suite
 
 **Apensum** is a modular enterprise business framework and application suite engineered specifically for Swiss labor law (ArG) and enterprise requirements.\
-It combines a robust time-tracking and organizational core with an extensible plugin architecture, business modules as plugins (Spesen/Expenses, Gutachten/Assessments and HR processes in private repositories; Notes, an open example plugin, bundled), and a high-performance marketing website.
+It combines a robust time-tracking and organizational core with an extensible plugin architecture, business modules as plugins (Expenses, Assessments, HR, HR plus, Customer invoicing, Reporting office, Shift plan, Sales, Club and ERP in private repositories; Notes, an open example plugin, bundled), and a high-performance marketing website.
 
 Built with **NestJS** (API), **React 18 + MUI + Vite** (Web & PWA), **Postgres**, optional single sign-on through **Dex** or **Keycloak** (OIDC), and **Caddy** (edge reverse proxy).\
 Schema is strictly versioned with **Liquibase** and typed against **Drizzle ORM**.
@@ -12,8 +12,8 @@ Schema is strictly versioned with **Liquibase** and typed against **Drizzle ORM*
   Plugins contribute isolated DB schemas/tables, NestJS controllers, React pages, navigation entries, permission namespaces, and workflow hooks.
 - **Swiss Labor Law (ArG) Compliance**: Automatic holiday calendars for all 26 Swiss cantons, Pensum-prorated vacation calculations, and strict statutory Überzeit tracking (hours exceeding 45/50 h/week) segregated from flextime/overtime.
 - **Swiss Payroll Interfaces**: 1-click monthly payroll export for Abacus (AbaSalary wage types / Lohnarten CSV), Bexio, and formatted Excel (XLSX) / CSV.
-- **Zero-Knowledge Dossier Encryption (`plugins/cases`, private plugin)**: End-to-end envelope encryption (AES-256-GCM + PBKDF2/Argon2id) for sensitive case dossiers, medical/legal assessments, and audio recordings.
-- **Integrated AI Pipeline**: Audio transcription and drafts with Azure OpenAI in Switzerland only (Whisper, GPT), and automated draft synthesis for case interviews and assessments with strict per-instance and per-org monthly budget caps.
+- **Zero-Knowledge Dossier Encryption (`plugins/cases`, private plugin)**: End-to-end envelope encryption (AES-256-GCM + PBKDF2) for sensitive case dossiers, medical/legal assessments, and audio recordings.
+- **Integrated AI Pipeline**: Audio transcription with Azure AI Speech (batch, Swiss German) and drafts with Azure OpenAI, in Switzerland only, and automated draft synthesis for case interviews and assessments with strict per-instance and per-org monthly budget caps.
 - **Multi-Currency Expense Management (`plugins/expenses`, private plugin)**: Multi-currency receipts, OCR capture, approval chains, and payroll debiting.
 - **Absence Calendar Feeds**: RFC 5545 iCalendar / WebCal live feeds for Apple Calendar, Microsoft Outlook, and Google Calendar with scoped capability tokens (`personal`, `team`, `all`).
 - **Bulk Employee Onboarding**: CSV employee onboarding with dry-run validation preview and automatic reporting line resolution.
@@ -25,7 +25,7 @@ Experience Apensum as a native-like Progressive Web App (PWA) on your smartphone
 - **Install on iOS (iPhone / iPad)**: Open [https://appdemo.apensum.ch](https://appdemo.apensum.ch) in Safari, tap the **Share** button (box with upward arrow), and select **"Add to Home Screen"**.
 - **Install on Android**: Open [https://appdemo.apensum.ch](https://appdemo.apensum.ch) in Chrome, tap the menu (three dots) or install prompt, and select **"Install app"** / **"Add to Home screen"**.
 - **Desktop (Chrome / Edge / macOS)**: Click the install icon in the URL address bar to run Apensum in its own dedicated, native-feeling window.
-- **Instant Demo Logins**: The login page provides 1-click logins for **Admin**, **Manager (Marta)**, **HR User (Ulla)**, **User (Ueli)**, **Team Lead (Marco)**, **Finance (Fido)**, **Super**, and **Verein (Social)** with pre-seeded demo hours, absences, and expenses.
+- **Instant Demo Logins**: The login page and the demo's start page provide 1-click logins by group: the company **Acme** (Admin, Manager Marta, HR User Ulla, User Ueli, Team Lead Marco, Finance Fido, Super), the club **Social**, the assessors **Assess**, the sales team **Vendo** and the joinery **Wohnwerk** (ERP), with pre-seeded demo hours, absences, expenses and records.
 
 ## Architecture
 
@@ -47,9 +47,9 @@ directly.
 | --- | --- |
 | `apps/web` | React 18 + MUI + Vite. One PascalCase file per page, registered in `corePages.tsx` like a plugin page; `App.tsx` builds nav drawer, routing and gating from them. |
 | `apps/api` | NestJS API, one controller per resource. |
-| `apps/site` | Static marketing website, showcases (`story`, `fixed`), clubs page, and support docs in 4 languages (de/en/fr/it). Built with zero-dependency generator (`build.mjs`). |
+| `apps/site` | Static marketing website, showcases (`story`, `fixed`, `monthly`, `club`), clubs page, and support docs in 4 languages (de/en/fr/it). Built with zero-dependency generator (`build.mjs`). |
 | `packages/shared` | Code shared by web and API: `permissions.ts` (permission catalogue), `fields.ts` (configurable form fields), `homeLayout.ts` (Home widget layout), `branding.ts`, `worktime.ts` (daily targets, holidays, month summaries, vacation entitlement), and `pluginApi.ts`. |
-| `plugins/<id>` | Optional modules in separate private repositories cloned into `plugins/` (`billing`, `cases`, `expenses`, `hr`, `hrplus`, `roster`, `whistle`). See [docs/PLUGINS.md](https://github.com/fporoli/afundum/blob/main/docs/PLUGINS.md) and [docs/dev/MODULES.md](https://github.com/fporoli/afundum/blob/main/docs/dev/MODULES.md). |
+| `plugins/<id>` | Optional modules in separate private repositories cloned into `plugins/` (`billing`, `cases`, `club`, `erp`, `expenses`, `hr`, `hrplus`, `roster`, `sales`, `whistle`; the website's chatbot `sitechat` is this repository's branch `sitechat`). See [docs/PLUGINS.md](https://github.com/fporoli/afundum/blob/main/docs/PLUGINS.md) and [docs/dev/MODULES.md](https://github.com/fporoli/afundum/blob/main/docs/dev/MODULES.md). |
 | `plugins/notes` | Bundled example plugin: personal and private E2EE notes, the smallest complete plugin to start a new module from (see its README). |
 | `infra/liquibase` | The database schema's source of truth (see below). |
 | `infra/postgres/seeds` | `seed.sql`: demo orgs/users/projects/project times/expenses. Run manually, separate from schema migrations. |
@@ -77,11 +77,11 @@ directly.
 | Projects | `ProjectTime` (hours per project), `ProjectTimesheet` (monthly submission to each project's owner), `Customers` |
 | Organization | `Flows` (`Approvals` embedded, Flow-Designer in Admin), `BalanceReport` (Time balances with alerts), `Management` (teams/projects/subprojects), `Users` (`WorkSchedulePanel`, `Invitations` nested in submenu), `Directory`, `Documents`, `News`, `Reports`, `ImportExport` (Payroll exports, employee CSV onboarding), `OrganizationSettings` (`WorkTimeSettings`, `BrandingSettings`) |
 | Admin & Operator | `AdminSettings` (static-data enums), `RolesPermissions`, `FormDesigner`, `WorkflowSettings`, `AuditLog`, `SuperAdmin` (`SuperAdminJobs`) |
-| Form fields & history | `ConfigField`, `designMode.tsx` (configurable forms, see `docs/FIELD_CONFIG.md`), `RecordHistory` |
+| Form fields & history | `ConfigField`, `designMode.tsx` (configurable forms, see the core's [docs/FIELD_CONFIG.md](https://github.com/fporoli/afundum/blob/main/docs/FIELD_CONFIG.md)), `RecordHistory` |
 | AI | `Assistant` (chat) |
 | Support modules | `auth.ts` (single sign-on: OIDC code flow with PKCE, `oidc-client-ts`), `aggregate.ts` (daily/weekly/monthly bucketing), `i18n.tsx` (en/de/fr/it) |
 
-Plugin pages (such as `Expenses`, `Cases`, `Billing`, `Roster`, `Hr`, `HrPlus`, `Whistle`, `Notes`) live in `plugins/<id>/web/`.
+Plugin pages (such as `Expenses`, `Cases`, `Billing`, `Roster`, `Hr`, `HrPlus`, `Whistle`, `Leads`, `Club`, `Orders`, `Notes`) live in `plugins/<id>/web/`.
 
 #### API (`apps/api/src`)
 
@@ -116,10 +116,10 @@ Plugin controllers (such as `expenses`, `expense-reports`) live in `plugins/<id>
 ### Multi-tenancy and authorization
 
 - Data is partitioned by organization.\
-  A user can belong to several organizations through `organization_memberships`, and the web app re-resolves the user's role whenever the org switcher changes.
+  A user row is one person in one organization (since changeset 178; the same address may have a row in several, each with its own password and membership), and the web app re-resolves the user's roles whenever the org switcher changes.
 - Roles are per organization, and a membership can hold several (`membership_roles`).\
   Access is decided by **permissions**, not role names: ids of the form `<object>:<action>:<scope>` (`nav.balances:see:reports`, `section.basicdata.personalien:edit:all`), catalogued in `packages/shared/src/permissions.ts` and granted to roles through `role_permissions`.\
-  Global roles carry the defaults; an organization can customize a role (it gets its own copy) or create its own, under Admin settings -> Roles & permissions.
+  Every role is the organization's own: each organization gets a copy of the template roles (`apps/api/templates/roles.json` plus the modules' grants and roles), changes them or creates its own under Admin settings -> Roles & permissions; there are no global roles (171).
 - Authorization helpers in `access.ts`:
 
   | Helper | Passes for |
@@ -180,8 +180,8 @@ No list polls for this; one API process holds the sockets (a second one would ne
   - **Abacus (AbaSalary)**: Semicolon-delimited CSV mapped to Swiss wage types (`1000` Normalarbeitszeit, `1200` Ueberstunden Auszahlung, `1250` Ueberzeit Art. 13 ArG, `2000` Unbezahlter Urlaub, `2050` Krankheit / Unfall, plus plugin `PAYROLL_ITEMS` such as `3000` expenses and `3010` flat-rate allowances).
   - **Bexio**: Compatible CSV export format for Swiss SME accounting.
   - **Generic Excel (XLSX) & CSV**: Full monthly payroll summaries with totals.
-- **No organization ZIP**: there is no export or restore of a whole organization.\
-  Recovery, and a leaving customer's data, are the operator's: a database dump, the documents volume, `DOCUMENTS_KEY`, and Azure Key Vault (`KEY_VAULT_*`, for sealed fields).
+- **Organization backups**: every organization is backed up on its own, hourly through the day, only its rows through Row-Level Security; whoever may edit a kind for everyone takes single things back from a loaded backup under Organization settings, and an owner can move the whole organization to another installation ([docs/dev/BACKUP.md](https://github.com/fporoli/afundum/blob/main/docs/dev/BACKUP.md), [docs/dev/FEATURES.md](https://github.com/fporoli/afundum/blob/main/docs/dev/FEATURES.md) "Moving an organization").\
+  The whole instance is the operator's: a database dump, the documents volume, `DOCUMENTS_KEY`, and Azure Key Vault (`KEY_VAULT_*`, for sealed fields).
 - **Bulk Employee Onboarding**:
   - CSV import with automatic column alias detection (English, German, French, Italian).
   - Interactive dry-run validation preview highlighting errors (malformed dates, unknown managers, invalid workloads) before database commit.
@@ -330,9 +330,10 @@ npm run local:seed
 
 ### Demo accounts
 
-The live demo at [https://appdemo.apensum.ch](https://appdemo.apensum.ch) as well as local dev builds show a demo-account dropdown on the login screen with Admin, Manager (Marta), HR User (Ulla), User (Ueli), Team Lead (Marco), Finance (Fido), Super (all roles in Acme), and Verein (Admin S in Social); picking one signs in.\
+The live demo at [https://appdemo.apensum.ch](https://appdemo.apensum.ch) as well as local dev builds show demo accounts on the login screen and the demo's start page, by group; picking one signs in:\
+the company Acme (`sme`: Admin, Manager Marta, HR User Ulla, User Ueli, Team Lead Marco, Finance Fido, Super with all roles, and Admin of Globx), the club Social (`club`: `admin@social.com` as owner, Uma as HR, Ueli and Urs as members), the assessors Assess (`assessment`, `plugins/cases/seed.sql`), the sales team Vendo (`crm`, `plugins/sales/seed.sql`) and the joinery Wohnwerk with the ERP (`erp`, `plugins/erp/seed.sql`).\
 Each seeded `<name>@acme.com` user's password is `<name>` (e.g. `admin@acme.com` / `admin`).\
-Its entries are global static data (entity `login`, enum `demo_accounts`; each value a JSON string `{"name","user","password"}`), served by the public `GET /api/v1/auth/demo-accounts`.\
+Its entries are the instance setting `login.demo_accounts` (`instance_settings`, since changeset 168; each value a JSON string `{"name","user","password","group"}`), served by the public `GET /api/v1/auth/demo-accounts`.\
 On the VPS the dropdown is controlled per instance by the `SHOW_DEMO_ACCOUNTS` variable (default `false`); the Azure image always shows them.\
 The accounts exist only after a seed (`reset-seed` on the VPS).\
 Otherwise accounts come from registering, invitations or single sign-on.\
@@ -343,7 +344,7 @@ Invite token `dev-invite-0001` accepts an invitation as `invited@acme.com`.
 
 ## Roles
 
-Default grants of the global roles (organizations can change them, see Multi-tenancy and authorization above):
+Default grants of the template roles, which every organization gets as its own copy (it can change them, see Multi-tenancy and authorization above):
 
 - `guest`: minimal read-only member default (no write grants).
 - `member`: own work time, absences, timesheets, project time and data.
@@ -377,6 +378,6 @@ The core is also available under a commercial license (dual licensing), for thos
 modules of their own that stay confidential while others use them (customers, clients, the companies of a group), Apensum run under another name (white label), or operation for third parties without publishing changes.\
 The commercial license comes with support and commitments on the plugin contract (`PLUGIN_API_VERSION`, [docs/PLUGINS.md](https://github.com/fporoli/afundum/blob/main/docs/PLUGINS.md)); ask through the [contact form](https://apensum.ch/de/kontakt/).
 
-The optional modules (Assessments, Expenses, HR, HR plus, Customer invoicing, Reporting office, Shift plan) are not part of this repository and not open source; they are licensed separately.
+The optional modules (Assessments, Expenses, HR, HR plus, Customer invoicing, Reporting office, Shift plan, Sales, Club, ERP) are not part of this repository and not open source; they are licensed separately.
 
-Contributions to the core are welcome under the [Contributor License Agreement](https://github.com/fporoli/afundum/blob/main/docs/CLA.md), which keeps the dual licensing possible; see [CONTRIBUTING.md](CONTRIBUTING.md).
+Contributions to the core are welcome under the [Contributor License Agreement](https://github.com/fporoli/afundum/blob/main/docs/CLA.md), which keeps the dual licensing possible; see [CONTRIBUTING.md](https://github.com/fporoli/afundum/blob/main/CONTRIBUTING.md).
