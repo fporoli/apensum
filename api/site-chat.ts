@@ -36,7 +36,7 @@ export function cleanHistory(raw: unknown): ChatMessage[] | null {
 }
 
 /** The website's text keys that describe Apensum (pages, modules, prices, security, support); not menus, forms or legal pages. */
-const KNOWLEDGE_KEYS = /^(home|features|cases|expenses|roster|hr|hrplus|billing|whistle|plugins|pricing|security|law|opensource|support|about|references|facts|more|roles)\./;
+const KNOWLEDGE_KEYS = /^(home|features|cases|kesb|expenses|roster|hr|hrplus|billing|whistle|sales|erp|clubs|club|platform|plugins|module|modprice|pricing|monthly|security|law|opensource|support|about|references|facts|more|roles|showcases|story|fixed)\./;
 const SKIP_KEYS = /(\.meta\.|^slug\.|\.cta|shot\.|\.alt$|\.form\.|placeholder|brochure)/;
 
 /** The website's texts of one language as plain lines, `key: text` (lists joined), markup removed. */
@@ -54,12 +54,40 @@ export function siteKnowledge(dict: Record<string, unknown>): string {
   return lines.join('\n');
 }
 
+/** The website's module prices (Apensum's `prices.mjs` beside the texts): per module, a unit and an introductory (2027) and list price (from 2028), or the ERP's tiers. */
+export interface SitePrices {
+  modules: Record<string, { unit: string; intro?: number; list?: number | null; tiers?: [string, number, number | null][]; note?: string }>;
+  personModules?: string[];
+  personCap?: [number, number];
+}
+
+const chf = (n: number | null | undefined, onRequest: string) => (n == null ? onRequest : Number.isInteger(n) ? `CHF ${n}.–` : `CHF ${n.toFixed(2)}`);
+
+/** The module prices as plain lines in the website's words (`nav.<id>`, `modprice.*`), so the chatbot quotes the website's numbers. */
+export function priceKnowledge(dict: Record<string, unknown>, prices: SitePrices | undefined): string {
+  if (!prices?.modules) return '';
+  const text = (key: string) => (typeof dict[key] === 'string' ? (dict[key] as string).replace(/<[^>]+>/g, '') : '');
+  const intro = text('modprice.intro') || 'introductory price 2027';
+  const list = text('modprice.list') || 'from 2028';
+  const onRequest = text('modprice.onRequest') || 'on request';
+  const lines = Object.entries(prices.modules).map(([id, p]) => {
+    const price = p.tiers
+      ? p.tiers.map(([tier, a, b]) => `${text(`modprice.tier.${tier}`) || tier}: ${chf(a, onRequest)} (${intro}), ${chf(b, onRequest)} (${list})`).join('; ')
+      : `${chf(p.intro, onRequest)} (${intro}), ${chf(p.list, onRequest)} (${list})`;
+    return `price.${id}: ${text(`nav.${id}`) || id}: ${price}, ${text(`modprice.unit.${p.unit}`) || p.unit}. ${p.note ? text(`modprice.note.${p.note}`) : ''}`.trim();
+  });
+  if (prices.personCap) {
+    lines.push(`price.cap: ${text('modprice.cap').replace('{{intro}}', chf(prices.personCap[0], onRequest)).replace('{{list}}', chf(prices.personCap[1], onRequest))}`);
+  }
+  return lines.join('\n');
+}
+
 const LANGUAGE: Record<ChatLang, string> = { de: 'German as written in Switzerland (ss instead of ß, but always with the umlauts ä, ö, ü)', fr: 'French', it: 'Italian', en: 'English' };
 
 /** The system prompt: who it is, what it may say, and the website's texts it answers from. */
 export function chatSystemPrompt(lang: ChatLang, knowledge: string, contact: { email: string; demoUrl: string }, docs = false): string {
   return [
-    "You are the chatbot on the website of Apensum, a Swiss business application (time recording by the Working Hours Act, absences, flows, expenses, HR modules). You are an AI; say so if asked.",
+    "You are the chatbot on the website of Apensum, a Swiss business application (time recording by the Working Hours Act, absences, flows, and modules for expenses, rosters, HR, assessments, customer invoices, a whistleblowing channel, sales (CRM), stock and delivery tours (ERP) and clubs). You are an AI; say so if asked.",
     `Always answer in the language of the visitor's last message (German, French, Italian or English); when that is unclear, in ${LANGUAGE[lang]}. Write German with the umlauts ä, ö, ü and ss instead of ß. Be brief: two to five sentences, plain text, no Markdown tables.`,
     'Answer ONLY from the WEBSITE TEXTS below. Never invent features, prices, dates, customers, certifications or promises that are not there. If the texts do not answer the question, say that you do not know and offer: "Shall I pass your question on to Apensum? Then someone will answer you here in the chat or by e-mail."',
     `For a demo, point to ${contact.demoUrl}. For anything personal, a quote or a contract, offer to pass the question on (the button "Talk to a person" below the chat), or the address ${contact.email}.`,

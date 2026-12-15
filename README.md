@@ -11,13 +11,14 @@ It lives in this repository (`.gitignore` keeps `plugins/sitechat`), not in a re
 | `api/index.ts` | `defineApiPlugin`: the controller. |
 | `api/site-chat.controller.ts` | `public/chat` (a question), `public/chat/handover` (to a person, kept as a support conversation), `public/chat/support` and `public/chat/support/message` (the visitor's side of that conversation). Only from the website's origins (`CONTACT_SITE_ORIGINS`), rate-limited per IP and per day, every model call through `AiBudgetService` (kind `site_chat`, on the operators' organization). |
 | `api/site-chat.ts` | The system prompt, the website's texts as knowledge, the cleaning of the conversation, the hand-over mail (pure, tested). |
-| `api/site-chat-docs.ts` | The documentation search (`search_docs`): BM25 over README and the public docs (`CHAT_DOCS`). |
+| `api/site-chat-docs.ts` | The documentation search (`search_docs`): BM25 over README and the public docs of the core (`CHAT_DOCS`, the backups' docs/dev/BACKUP.md too; never a private module's docs). |
 | `test/site-chat.test.ts` | The tests. |
 
 ## Where it reads from
 
 The website's texts and the docs are read from the checkout the API runs in: the folder above the plugin that holds `apps/api` (the image's `/app`), or `SITE_CHAT_ROOT`.\
 The texts are Apensum's `apps/site/src/i18n/<lang>.mjs`, which Apensum's product folder brings into the core's checkout as `product/site/i18n` (the core's `scripts/product.mjs`); in dev `.env.dev` points `SITE_CHAT_TEXTS` at Apensum's own (`../apps/site/src/i18n`), so a changed text counts at once.\
+The knowledge is the texts of the pages about Apensum and its modules (`KNOWLEDGE_KEYS` in `site-chat.ts`: ERP, CRM, clubs, the showcases, security with the backups, pricing; not menus, forms or legal pages), and the modules' prices from `prices.mjs` in the same folder, written as lines in the website's words (`priceKnowledge`: `nav.<id>`, `modprice.*`), so the chatbot quotes the website's numbers.\
 `SITE_CHAT_TEXTS` names another folder for the texts, relative to that root.\
 Without the texts the chatbot is off (logged as a warning); without the docs it answers from the website only.
 

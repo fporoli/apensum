@@ -1,8 +1,9 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { chatLang, chatSystemPrompt, cleanHistory, cleanPhone, handoverMail, siteKnowledge } from '../api/site-chat';
+import { chatLang, chatSystemPrompt, cleanHistory, cleanPhone, handoverMail, priceKnowledge, siteKnowledge } from '../api/site-chat';
 import { SiteChatController, CHAT_PER_IP_HOUR } from '../api/site-chat.controller';
 import de from '../../../product/site/i18n/de.mjs';
+import prices from '../../../product/site/i18n/prices.mjs';
 
 const AZURE = {
   AZURE_OPENAI_ENDPOINT: 'https://apensum-test.openai.azure.com', AZURE_OPENAI_KEY: 'k', AZURE_OPENAI_DEPLOYMENT: 'gpt',
@@ -36,6 +37,21 @@ test('it knows the website\'s pages about Apensum, not its menus, forms or legal
   const prompt = chatSystemPrompt('de', k, { email: 'info@apensum.ch', demoUrl: 'https://appdemo.apensum.ch' });
   assert.match(prompt, /Answer ONLY from the WEBSITE TEXTS/);
   assert.match(prompt, /umlauts ä, ö, ü/);
+});
+
+test('it knows the modules (ERP, CRM, clubs), the backups and each module\'s price in the website\'s words', () => {
+  const k = siteKnowledge(de as Record<string, unknown>);
+  assert.match(k, /^erp\./m);
+  assert.match(k, /^sales\./m);
+  assert.match(k, /^clubs\./m);
+  assert.match(k, /security\.backup\.text: Jede Organisation wird einzeln gesichert/);
+  const p = priceKnowledge(de as Record<string, unknown>, prices);
+  assert.match(p, /price\.expenses: Spesen: CHF 1\.50 \(Einführungspreis 2027\), CHF 3\.– \(Ab 2028\), pro Person und Monat/);
+  assert.match(p, /price\.erp: ERP \(Lager und Touren\): bis 3 Fahrzeuge: CHF 90\.– .*mehr als 10 Fahrzeuge: CHF 390\.– \(Einführungspreis 2027\), auf Anfrage \(Ab 2028\)/);
+  assert.match(p, /price\.cases: Gutachten: .*Inklusive Kundenrechnungen\./);
+  assert.match(p, /price\.cap: .*höchstens CHF 6\.– .*höchstens CHF 12\.–/);
+  assert.doesNotMatch(p, /\{\{|undefined/);
+  assert.equal(priceKnowledge(de as Record<string, unknown>, undefined), '');
 });
 
 test('the hand-over mail: Reply-To the visitor, the message and the conversation', () => {

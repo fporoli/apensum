@@ -11,7 +11,7 @@ import {
   type MailOptions, type OperatorPush,
 } from '@apensum/api/plugin';
 import { CHAT_DOCS, DocIndex, chunkMarkdown, docsPayload } from './site-chat-docs';
-import { chatLang, chatSystemPrompt, cleanHistory, cleanPhone, handoverMail, siteKnowledge, type ChatLang, type ChatMessage } from './site-chat';
+import { chatLang, chatSystemPrompt, cleanHistory, cleanPhone, handoverMail, priceKnowledge, siteKnowledge, type ChatLang, type SitePrices, type ChatMessage } from './site-chat';
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -117,7 +117,8 @@ export class SiteChatController {
     const cached = this.knowledge.get(lang);
     if (cached !== undefined) return cached;
     const file = resolve(checkoutRoot(), process.env.SITE_CHAT_TEXTS || SITE_TEXTS, `${lang}.mjs`);
-    const text = await importModule(pathToFileURL(file).href).then((m) => siteKnowledge(m.default), () => '');
+    const prices = await importModule(pathToFileURL(resolve(file, '..', 'prices.mjs')).href).then((m) => m.default as unknown as SitePrices, () => undefined);
+    const text = await importModule(pathToFileURL(file).href).then((m) => [siteKnowledge(m.default), priceKnowledge(m.default, prices)].filter(Boolean).join('\n'), () => '');
     if (!text) this.logger.warn(`The website's texts (${lang}) were not found at ${file}: the chatbot is off.`);
     this.knowledge.set(lang, text);
     return text;
