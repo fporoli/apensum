@@ -1545,7 +1545,7 @@ function homeClub(ctx) {
 }
 
 /**
- * The licensed modules without a video or guide of their own (private plugins hr, hrplus, billing, whistle): one
+ * The licensed modules without a video or guide of their own (private plugins hr, hrplus, billing, sales, erp, whistle): one
  * page each, the same layout, texts `<id>.*` (hero, six cards, a checklist and who sees what). They must stay true
  * to the plugins' READMEs.
  */
@@ -1554,11 +1554,12 @@ const LICENSED_MODULES = {
   hrplus: ['users', [['cases', 'sparkle'], ['certificates', 'tag'], ['reminders', 'bell'], ['inventory', 'briefcase'], ['loans', 'sync'], ['returns', 'key']]],
   billing: ['receipt', [['customers', 'building'], ['hours', 'clock'], ['draft', 'sliders'], ['qr', 'receipt'], ['export', 'sync'], ['once', 'lock']]],
   sales: ['phone', [['leads', 'building'], ['calls', 'phone'], ['reminders', 'bell'], ['mail', 'mail'], ['templates', 'doc'], ['history', 'history']]],
+  erp: ['truck', [['orders', 'check'], ['stock', 'layers'], ['suppliers', 'handshake'], ['dispo', 'truck'], ['react', 'sync'], ['games', 'sliders']]],
   whistle: ['shield', [['public', 'globe'], ['anonymous', 'lock'], ['confidential', 'user'], ['deadlines', 'clock'], ['conversation', 'chat'], ['privacy', 'shield']]],
 };
 
 /** The screenshots a module page shows under its hero (media/feature-<id>-<lang>.jpg; the page goes without them). */
-const MODULE_SHOTS = { sales: ['sales-leads', 'sales-call', 'sales-template'] };
+const MODULE_SHOTS = { sales: ['sales-leads', 'sales-call', 'sales-template'], erp: ['erp-week', 'erp-map', 'erp-variants', 'erp-orders', 'erp-games'] };
 
 /** HR Plus's case reviews (Fallabklärung), its own section under the hero; true to plugins/hrplus/README.md "Case reviews". */
 const HR_AI_STEPS = [['facts', 'user'], ['draft', 'sparkle'], ['sources', 'doc'], ['decide', 'lock'], ['follow', 'sync']];
@@ -1698,6 +1699,7 @@ export const hr = (ctx) => licensedModule(ctx, 'hr');
 export const hrplus = (ctx) => licensedModule(ctx, 'hrplus');
 export const billing = (ctx) => licensedModule(ctx, 'billing');
 export const sales = (ctx) => licensedModule(ctx, 'sales');
+export const erp = (ctx) => licensedModule(ctx, 'erp');
 export const whistle = (ctx) => licensedModule(ctx, 'whistle');
 
 /**
@@ -2340,4 +2342,4 @@ ${ctaBand(ctx)}`;
   return layout(ctx, { title: t('kesb.meta.title'), description: t('kesb.meta.description'), body, faq });
 }
 
-export const RENDER = { home, showcases, features, platform, opensource, cases, kesb, story, fixed, monthly, club, expenses, roster, clubs, hr, hrplus, billing, sales, whistle, plugins, brochures: brochuresPage, support, pricing, security, law, about, references, contact, news, impressum, privacy, terms };
+export const RENDER = { home, showcases, features, platform, opensource, cases, kesb, story, fixed, monthly, club, expenses, roster, clubs, hr, hrplus, billing, sales, erp, whistle, plugins, brochures: brochuresPage, support, pricing, security, law, about, references, contact, news, impressum, privacy, terms };
