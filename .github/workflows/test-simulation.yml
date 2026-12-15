@@ -34,9 +34,9 @@ permissions:
 jobs:
   core:
     if: ${{ vars.SCHEDULER_BOT == '' || github.triggering_actor != vars.SCHEDULER_BOT }}
-    uses: fporoli/afundum/.github/workflows/test-simulation.yml@d5b67479fea46de75a3ee0c6450170179db1794b
+    uses: fporoli/afundum/.github/workflows/test-simulation.yml@a8310611b809bf9c0471befbabd4402ed0df55c7
     with:
-      core_ref: d5b67479fea46de75a3ee0c6450170179db1794b
+      core_ref: a8310611b809bf9c0471befbabd4402ed0df55c7
       environment: ${{ inputs.environment }}
       confirmation: ${{ inputs.confirmation }}
       founded: ${{ inputs.founded }}
