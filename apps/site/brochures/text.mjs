@@ -25,7 +25,14 @@ const de = {
       ['Open-Source-Kern.', 'Quellcode offen auf GitHub (AGPL-3.0) – kein Blackbox-Risiko.'],
     ],
   },
-  price: { label: 'Preis', value: '0.- für 2027', lines: ['Für die ersten 5 Kunden, ohne Module.', 'Sonst bis 2 Personen gratis.'] },
+  price: { label: 'Preis', value: '0.- für 2027', lines: ['Für die ersten 5 Kunden – auch jedes Modul.', 'Sonst bis 2 Personen gratis.'] },
+  // The modules' prices (template.mjs fills them in from ../src/i18n/prices.mjs, as the website's pricing page does).
+  modPrices: {
+    title: 'Module dazu buchen', lead: 'Preise pro Monat, Einführungspreis 2027', from: 'ab', pricingPath: 'de/preise', anchor: 'module',
+    names: { cases: 'Gutachten', expenses: 'Spesen', roster: 'Dienstplan', hr: 'HR-Prozesse', hrplus: 'HR plus', billing: 'Kundenrechnungen', sales: 'Vertrieb (CRM)', erp: 'ERP', whistle: 'Meldestelle' },
+    units: { writer: 'pro schreibende Person', person: 'pro Person', planned: 'pro Person im Plan', org: 'pro Organisation', seat: 'pro Person im Vertrieb', fleet: 'nach Fahrzeugen', org249: 'pro Organisation' },
+    foot: 'Die ersten 5 Kunden jedes Moduls nutzen es 2027 gratis. Gutachten inkl. Kundenrechnungen; Spesen, Dienstplan, HR und HR plus zusammen höchstens {{cap}} pro Person. Ab 2028 Listenpreise:',
+  },
   who: { label: 'Wer dahinter steht', text: ', Dipl. Informatik-Ing. ETH, über 30 Jahre in der IT. Apensum entsteht aus Leidenschaft für gute Software – in Stein am Rhein, für die ganze Schweiz.' },
   contact: 'Kontakt',
   demo: 'Demo',
@@ -49,17 +56,6 @@ const de = {
       ['26 Kantone', 'Alle kantonalen Feiertage, plus eigene Firmenfeiertage.'],
       ['Vier Sprachen', 'DE, FR, IT, EN – jede Person wählt selbst, auch für PDFs.'],
       ['KI-Assistent', 'Beantwortet Fragen und erledigt Routinearbeit – nur im Rahmen der Berechtigungen.'],
-    ],
-    modulesTitle: 'Erweiterbar mit Modulen',
-    modules: [
-      ['Kundenrechnungen', 'Stunden und Spesen verrechnen, mit Schweizer QR-Rechnung.'],
-      ['Spesen & Belege', 'Mehrwährung, Kilometer, Export nach Abacus und Bexio.'],
-      ['HR-Prozesse', 'Anstellungsverlauf, Personalien, vertrauliches Dossier.'],
-      ['HR plus', 'Checklisten für Ein- und Austritt, Zertifikate, Inventar.'],
-      ['Dienstplan', 'Einsätze und Schichten im Team planen.'],
-      ['Meldestelle', 'Anonymer Meldekanal mit Fallcode, Fristen im Blick.'],
-      ['Gutachten', 'Verschlüsselte Fallakten, Interviews und Berichte.'],
-      ['Eigene Module', 'Apensum ist auch ein Framework für Ihre Abläufe.'],
     ],
     together: {
       eyebrow: 'Für Treuhänder',
@@ -95,7 +91,7 @@ const de = {
     ],
     rolesTitle: 'Für jede Rolle das Richtige',
     roles: [
-      ['Mitarbeitende', 'Zeit erfassen, Absenzen beantragen, Spesen einreichen, Dokumente abrufen.'],
+      ['Mitarbeitende', 'Zeit und Absenzen erfassen, Spesen einreichen, Dokumente abrufen.'],
       ['Vorgesetzte', 'Präsenz, Absenzen und Saldi des Teams sehen und freigeben.'],
       ['HR', 'Arbeitszeitmodelle, Anstellungsverlauf und Personaldossier verwalten.'],
       ['Administration', 'Module, Standorte, Formulare, eigene Abläufe, Logo und Farben.'],
@@ -145,7 +141,7 @@ const de = {
     openTitle: 'Open Core: klar geregelt',
     open: [
       ['Kern – Open Source', 'Zeit, Absenzen, Saldi, Flows mit Flow-Designer, Feiertage. GNU AGPL-3.0: Änderungen, die als Dienst angeboten werden, bleiben offen.'],
-      ['Module – kommerziell', 'HR-Prozesse, Spesen & Belege, Kundenrechnungen, Meldestelle, Gutachten (z. B. KESB, Forensik). Hier liegt das gemeinsame Geschäft.'],
+      ['Module – kommerziell', 'HR-Prozesse, Spesen & Belege, Kundenrechnungen, Vertrieb (CRM), ERP, Meldestelle, Gutachten (z. B. KESB, Forensik); 2027 zum Einführungspreis, z. B. Spesen {{expenses}} pro Person und Monat. Hier liegt das gemeinsame Geschäft.'],
     ],
     now: {
       eyebrow: 'Warum jetzt',
@@ -153,7 +149,7 @@ const de = {
       items: [
         ['Roadmap mitbestimmen', 'Die Bedürfnisse Ihrer Kunden fliessen direkt ins Produkt.'],
         ['Kurze Wege', 'Direkter Draht zum Entwickler, ohne Konzern dazwischen.'],
-        ['Kunden testen gratis', '0.- für 2027 für die ersten 5 Kunden, ohne Module.'],
+        ['Kunden testen gratis', '0.- für 2027 für die ersten 5 Kunden, auch für jedes Modul.'],
       ],
     },
     who: ', Dipl. Informatik-Ing. ETH, über 30 Jahre in der IT – von Grossbank-CRM bis TWINT-Rollout. Apensum entsteht aus Leidenschaft für gute Software – in Stein am Rhein.',
@@ -183,7 +179,13 @@ const fr = {
       ['Cœur open source.', 'Code source ouvert sur GitHub (AGPL-3.0) – pas de boîte noire.'],
     ],
   },
-  price: { label: 'Prix', value: '0.- pour 2027', lines: ['Pour les 5 premiers clients, sans modules.', 'Sinon gratuit jusqu’à 2 personnes.'] },
+  price: { label: 'Prix', value: '0.- pour 2027', lines: ['Pour les 5 premiers clients – chaque module aussi.', 'Sinon gratuit jusqu’à 2 personnes.'] },
+  modPrices: {
+    title: 'Ajouter des modules', lead: 'Prix par mois, prix de lancement 2027', from: 'dès', pricingPath: 'fr/tarifs', anchor: 'modules',
+    names: { cases: 'Expertises', expenses: 'Frais', roster: 'Planning des services', hr: 'Processus RH', hrplus: 'HR plus', billing: 'Facturation clients', sales: 'Vente (CRM)', erp: 'ERP', whistle: 'Service de signalement' },
+    units: { writer: 'par personne qui rédige', person: 'par personne', planned: 'par personne planifiée', org: 'par organisation', seat: 'par personne en vente', fleet: 'selon les véhicules', org249: 'par organisation' },
+    foot: 'Les 5 premiers clients de chaque module l’utilisent gratuitement en 2027. Expertises avec facturation clients ; frais, planning, RH et HR plus ensemble au plus {{cap}} par personne. Dès 2028 prix catalogue :',
+  },
   who: { label: 'Qui est derrière', text: ', ing. informaticien dipl. EPF, plus de 30 ans dans l’informatique. Apensum naît d’une passion pour les bons logiciels – à Stein am Rhein, pour toute la Suisse.' },
   contact: 'Contact',
   demo: 'Démo',
@@ -207,17 +209,6 @@ const fr = {
       ['26 cantons', 'Tous les jours fériés cantonaux, plus ceux de l’entreprise.'],
       ['Quatre langues', 'DE, FR, IT, EN – chacun choisit, PDF compris.'],
       ['Assistant IA', 'Répond aux questions et fait le travail de routine – dans le cadre des autorisations.'],
-    ],
-    modulesTitle: 'Extensible par des modules',
-    modules: [
-      ['Facturation clients', 'Facturer heures et frais, avec la facture QR suisse.'],
-      ['Frais & Justificatifs', 'Multidevise, kilomètres, export Abacus et Bexio.'],
-      ['Processus RH', 'Engagement, données personnelles, dossier confidentiel.'],
-      ['HR plus', 'Check-lists d’entrée et de sortie, certificats, inventaire.'],
-      ['Planning des services', 'Planifier les services de l’équipe.'],
-      ['Service de signalement', 'Canal anonyme avec code, délais suivis.'],
-      ['Expertises', 'Dossiers chiffrés, entretiens et rapports.'],
-      ['Vos modules', 'Apensum est aussi un framework pour vos processus.'],
     ],
     together: {
       eyebrow: 'Pour les fiduciaires',
@@ -253,7 +244,7 @@ const fr = {
     ],
     rolesTitle: 'Le bon outil pour chaque rôle',
     roles: [
-      ['Collaborateurs', 'Saisir le temps, demander des absences, remettre des frais, consulter des documents.'],
+      ['Collaborateurs', 'Saisir temps et absences, remettre des frais, consulter des documents.'],
       ['Responsables', 'Voir et valider présences, absences et soldes de l’équipe.'],
       ['RH', 'Gérer horaires de travail, historique d’engagement et dossier du personnel.'],
       ['Administration', 'Modules, sites, formulaires, processus, logo et couleurs.'],
@@ -303,7 +294,7 @@ const fr = {
     openTitle: 'Open core : des règles claires',
     open: [
       ['Cœur – open source', 'Temps, absences, soldes, flows avec Flow-Designer, jours fériés. GNU AGPL-3.0 : les modifications offertes en tant que service restent ouvertes.'],
-      ['Modules – commerciaux', 'Processus RH, frais & justificatifs, facturation clients, service de signalement, expertises (p. ex. APEA, forensique). C’est là que se trouve l’affaire commune.'],
+      ['Modules – commerciaux', 'Processus RH, frais & justificatifs, facturation clients, vente (CRM), ERP, service de signalement, expertises (p. ex. APEA, forensique) ; en 2027 au prix de lancement, p. ex. frais {{expenses}} par personne et mois. C’est là que se trouve l’affaire commune.'],
     ],
     now: {
       eyebrow: 'Pourquoi maintenant',
@@ -311,7 +302,7 @@ const fr = {
       items: [
         ['Influencer la feuille de route', 'Les besoins de vos clients entrent directement dans le produit.'],
         ['Des voies courtes', 'Un lien direct avec le développeur, sans groupe entre les deux.'],
-        ['Les clients testent gratuitement', '0.- pour 2027 pour les 5 premiers clients, sans modules.'],
+        ['Les clients testent gratuitement', '0.- pour 2027 pour les 5 premiers clients, chaque module aussi.'],
       ],
     },
     who: ', ingénieur informaticien diplômé EPF, plus de 30 ans dans l’informatique – du CRM d’une grande banque au déploiement de TWINT. Apensum naît de la passion pour les bons logiciels – à Stein am Rhein.',
@@ -341,7 +332,13 @@ const it = {
       ['Nucleo open source.', 'Codice sorgente aperto su GitHub (AGPL-3.0) – nessuna scatola nera.'],
     ],
   },
-  price: { label: 'Prezzo', value: '0.- per il 2027', lines: ['Per i primi 5 clienti, senza moduli.', 'Altrimenti gratis fino a 2 persone.'] },
+  price: { label: 'Prezzo', value: '0.- per il 2027', lines: ['Per i primi 5 clienti – anche ogni modulo.', 'Altrimenti gratis fino a 2 persone.'] },
+  modPrices: {
+    title: 'Aggiungere moduli', lead: 'Prezzi al mese, prezzo di lancio 2027', from: 'da', pricingPath: 'it/prezzi', anchor: 'moduli',
+    names: { cases: 'Perizie', expenses: 'Spese', roster: 'Piano turni', hr: 'Processi HR', hrplus: 'HR plus', billing: 'Fatturazione clienti', sales: 'Vendite (CRM)', erp: 'ERP', whistle: 'Servizio di segnalazione' },
+    units: { writer: 'per persona che redige', person: 'per persona', planned: 'per persona pianificata', org: 'per organizzazione', seat: 'per persona in vendita', fleet: 'secondo i veicoli', org249: 'per organizzazione' },
+    foot: 'I primi 5 clienti di ogni modulo lo usano gratis nel 2027. Perizie con fatturazione clienti; spese, piano turni, HR e HR plus insieme al massimo {{cap}} per persona. Dal 2028 prezzi di listino:',
+  },
   who: { label: 'Chi c’è dietro', text: ', ing. informatico dipl. ETH, oltre 30 anni nell’informatica. Apensum nasce dalla passione per il buon software – a Stein am Rhein, per tutta la Svizzera.' },
   contact: 'Contatto',
   demo: 'Demo',
@@ -365,17 +362,6 @@ const it = {
       ['26 cantoni', 'Tutti i giorni festivi cantonali, più quelli aziendali.'],
       ['Quattro lingue', 'DE, FR, IT, EN – ognuno sceglie, anche per i PDF.'],
       ['Assistente IA', 'Risponde alle domande e svolge il lavoro di routine – entro le autorizzazioni.'],
-    ],
-    modulesTitle: 'Estendibile con moduli',
-    modules: [
-      ['Fatturazione clienti', 'Fatturare ore e spese, con la fattura QR svizzera.'],
-      ['Spese & Giustificativi', 'Multivaluta, chilometri, export Abacus e Bexio.'],
-      ['Processi HR', 'Impiego, dati personali, dossier riservato.'],
-      ['HR plus', 'Checklist per entrata e uscita, certificati, inventario.'],
-      ['Piano turni', 'Pianificare interventi e turni del team.'],
-      ['Servizio di segnalazione', 'Canale anonimo con codice e scadenze.'],
-      ['Perizie', 'Dossier cifrati, colloqui e rapporti.'],
-      ['Moduli propri', 'Apensum è anche un framework per i vostri processi.'],
     ],
     together: {
       eyebrow: 'Per le fiduciarie',
@@ -411,9 +397,9 @@ const it = {
     ],
     rolesTitle: 'Per ogni ruolo lo strumento giusto',
     roles: [
-      ['Collaboratori', 'Registrare il tempo, chiedere assenze, inoltrare spese, consultare documenti.'],
+      ['Collaboratori', 'Registrare tempo e assenze, inoltrare spese, consultare documenti.'],
       ['Superiori', 'Vedere e approvare presenze, assenze e saldi del team.'],
-      ['Risorse umane', 'Gestire orari di lavoro, storico dell’impiego e dossier del personale.'],
+      ['Risorse umane', 'Orari di lavoro, storico dell’impiego e dossier del personale.'],
       ['Amministrazione', 'Moduli, sedi, formulari, processi propri, logo e colori.'],
     ],
     start: {
@@ -461,7 +447,7 @@ const it = {
     openTitle: 'Open core: regole chiare',
     open: [
       ['Nucleo – open source', 'Tempo, assenze, saldi, flow con Flow-Designer, giorni festivi. GNU AGPL-3.0: le modifiche offerte come servizio restano aperte.'],
-      ['Moduli – commerciali', 'Processi HR, spese & giustificativi, fatturazione clienti, servizio di segnalazione, perizie (p. es. ARP, forense). È qui l’affare comune.'],
+      ['Moduli – commerciali', 'Processi HR, spese & giustificativi, fatturazione clienti, vendite (CRM), ERP, servizio di segnalazione, perizie (p. es. ARP, forense); nel 2027 al prezzo di lancio, p. es. spese {{expenses}} per persona e mese. È qui l’affare comune.'],
     ],
     now: {
       eyebrow: 'Perché ora',
@@ -469,7 +455,7 @@ const it = {
       items: [
         ['Decidere la roadmap', 'Le esigenze dei vostri clienti entrano direttamente nel prodotto.'],
         ['Vie brevi', 'Filo diretto con lo sviluppatore, senza un gruppo in mezzo.'],
-        ['I clienti provano gratis', '0.- per il 2027 per i primi 5 clienti, senza moduli.'],
+        ['I clienti provano gratis', '0.- per il 2027 per i primi 5 clienti, anche per ogni modulo.'],
       ],
     },
     who: ', ingegnere informatico dipl. ETH, oltre 30 anni nell’informatica – dal CRM di una grande banca al rollout di TWINT. Apensum nasce dalla passione per il buon software – a Stein am Rhein.',
@@ -499,7 +485,13 @@ const en = {
       ['Open-source core.', 'Source code open on GitHub (AGPL-3.0) – no black box.'],
     ],
   },
-  price: { label: 'Price', value: '0.- for 2027', lines: ['For the first 5 customers, without modules.', 'Otherwise free for up to 2 people.'] },
+  price: { label: 'Price', value: '0.- for 2027', lines: ['For the first 5 customers – each module too.', 'Otherwise free for up to 2 people.'] },
+  modPrices: {
+    title: 'Add modules', lead: 'Prices per month, introductory price 2027', from: 'from', pricingPath: 'en/pricing', anchor: 'modules',
+    names: { cases: 'Assessments', expenses: 'Expenses', roster: 'Shift planning', hr: 'HR processes', hrplus: 'HR plus', billing: 'Customer invoicing', sales: 'Sales (CRM)', erp: 'ERP', whistle: 'Reporting office' },
+    units: { writer: 'per person writing', person: 'per person', planned: 'per scheduled person', org: 'per organisation', seat: 'per sales person', fleet: 'by vehicles', org249: 'per organisation' },
+    foot: 'The first 5 customers of each module use it free in 2027. Assessments include customer invoicing; expenses, shift planning, HR and HR plus together at most {{cap}} per person. List prices from 2028:',
+  },
   who: { label: 'Who is behind it', text: ', computer engineer (Dipl. Informatik-Ing. ETH), more than 30 years in IT. Apensum comes from a passion for good software – in Stein am Rhein, for all of Switzerland.' },
   contact: 'Contact',
   demo: 'Demo',
@@ -523,17 +515,6 @@ const en = {
       ['26 cantons', 'Every cantonal holiday, plus your company’s own.'],
       ['Four languages', 'DE, FR, IT, EN – each person chooses, PDFs too.'],
       ['AI assistant', 'Answers questions and does routine work – within the permissions.'],
-    ],
-    modulesTitle: 'Extensible with modules',
-    modules: [
-      ['Customer invoicing', 'Bill hours and expenses, with the Swiss QR bill.'],
-      ['Expenses & Receipts', 'Multi-currency, mileage, export to Abacus and Bexio.'],
-      ['HR processes', 'Employment history, personal data, confidential file.'],
-      ['HR plus', 'Checklists for joining and leaving, certificates, inventory.'],
-      ['Shift planning', 'Plan the team’s assignments and shifts.'],
-      ['Reporting office', 'Anonymous reporting channel with a case code, deadlines in view.'],
-      ['Assessments', 'Encrypted case files, interviews and reports.'],
-      ['Your own modules', 'Apensum is also a framework for your processes.'],
     ],
     together: {
       eyebrow: 'For fiduciaries',
@@ -569,9 +550,9 @@ const en = {
     ],
     rolesTitle: 'The right tools for every role',
     roles: [
-      ['Employees', 'Record time, request absences, submit expenses, fetch documents.'],
+      ['Employees', 'Record time and absences, submit expenses, fetch documents.'],
       ['Managers', 'See and approve the team’s attendance, absences and balances.'],
-      ['HR', 'Manage work schedules, employment history and the personnel file.'],
+      ['HR', 'Work schedules, employment history and the personnel file.'],
       ['Administrators', 'Modules, locations, forms, your own processes, logo and colors.'],
     ],
     start: {
@@ -619,7 +600,7 @@ const en = {
     openTitle: 'Open core: clear rules',
     open: [
       ['Core – open source', 'Time, absences, balances, flows with the Flow designer, holidays. GNU AGPL-3.0: changes offered as a service stay open.'],
-      ['Modules – commercial', 'HR processes, expenses & receipts, customer invoicing, reporting office, assessments (e.g. KESB, forensics). This is where the shared business lies.'],
+      ['Modules – commercial', 'HR processes, expenses & receipts, customer invoicing, sales (CRM), ERP, reporting office, assessments (e.g. KESB, forensics); in 2027 at the introductory price, e.g. expenses {{expenses}} per person and month. This is where the shared business lies.'],
     ],
     now: {
       eyebrow: 'Why now',
@@ -627,7 +608,7 @@ const en = {
       items: [
         ['Shape the roadmap', 'Your customers’ needs flow straight into the product.'],
         ['Short paths', 'A direct line to the developer, no corporation in between.'],
-        ['Customers try it free', '0.- for 2027 for the first 5 customers, without modules.'],
+        ['Customers try it free', '0.- for 2027 for the first 5 customers, each module too.'],
       ],
     },
     who: ', computer engineer (Dipl. Informatik-Ing. ETH), more than 30 years in IT – from a major bank’s CRM to the TWINT rollout. Apensum comes from a passion for good software – in Stein am Rhein.',

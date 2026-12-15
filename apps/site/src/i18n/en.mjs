@@ -366,6 +366,8 @@ export default {
     'The assistant is optional. When it is switched on, it answers with exactly the permissions of the person asking and never sees more than they can. Questions are processed by an external AI provider.',
   'security.website.title': 'A website without tracking',
   'security.website.text': 'This website sets no cookies, uses no analytics and loads nothing from third parties.',
+  "security.backup.title": "Hourly backups you take back yourself",
+  "security.backup.text": "Every organization is backed up on its own, every hour from 5 a.m. to midnight and once at night, encrypted and kept in Switzerland: every backup for 48 hours, then 7 days, 4 weeks and 12 months. When something is missing, we load a backup beside your data at the owners’ request; under “Organization settings” → “Take back from a backup” you see what is missing today and take it back, without overwriting anything. What is encrypted end to end stays so in the backup too.",
   'security.opensource.title': "Open source code",
   'security.opensource.text': "Apensum is built on afundum, whose source code is public on GitHub under the GNU AGPL-3.0. Anyone can check how Apensum stores and protects your data. The HR processes, Assessments and Expenses modules are proprietary.",
   'security.note': 'Questions about security or data protection? Get in touch – we are happy to answer them in detail.',

@@ -365,6 +365,8 @@ export default {
     'Der Assistent ist optional. Ist er eingeschaltet, antwortet er mit genau den Berechtigungen der fragenden Person und sieht nie mehr als sie. Die Fragen werden von einem externen KI-Anbieter verarbeitet.',
   'security.website.title': 'Eine Website ohne Tracking',
   'security.website.text': 'Diese Website setzt keine Cookies, nutzt keine Analyse-Tools und lädt nichts von Drittanbietern.',
+  "security.backup.title": "Stündliche Backups, die Sie selbst zurückholen",
+  "security.backup.text": "Jede Organisation wird einzeln gesichert, von 5 Uhr bis Mitternacht jede Stunde und nachts einmal, verschlüsselt und in der Schweiz aufbewahrt: 48 Stunden lang jede Sicherung, dann 7 Tage, 4 Wochen und 12 Monate. Fehlt etwas, laden wir auf Wunsch der Inhaber eine Sicherung neben Ihre Daten; unter «Organisationseinstellungen» → «Aus Sicherung zurückholen» sehen Sie, was heute fehlt, und holen es zurück, ohne Bestehendes zu überschreiben. Was Ende-zu-Ende verschlüsselt ist, bleibt es auch in der Sicherung.",
   'security.opensource.title': "Offener Quellcode",
   'security.opensource.text': "Apensum ist auf afundum gebaut, dessen Quellcode unter der GNU AGPL-3.0 öffentlich auf GitHub liegt. Alle können nachprüfen, wie Apensum Ihre Daten speichert und schützt. Die Module HR-Prozesse, Gutachten und Spesen sind proprietär.",
   'security.note': 'Fragen zu Sicherheit oder Datenschutz? Melden Sie sich – wir beantworten sie gerne im Detail.',

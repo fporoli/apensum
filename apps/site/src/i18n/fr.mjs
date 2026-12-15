@@ -366,6 +366,8 @@ export default {
     'L’assistant est facultatif. Activé, il répond avec exactement les autorisations de la personne qui pose la question et n’en voit jamais plus qu’elle. Les questions sont traitées par un fournisseur d’IA externe.',
   'security.website.title': 'Un site sans pistage',
   'security.website.text': 'Ce site ne dépose aucun cookie, n’utilise aucun outil d’analyse et ne charge rien de tiers.',
+  "security.backup.title": "Des sauvegardes toutes les heures, que vous reprenez vous-même",
+  "security.backup.text": "Chaque organisation est sauvegardée seule, toutes les heures de 5 h à minuit et une fois la nuit, chiffrée et conservée en Suisse : 48 heures chaque sauvegarde, puis 7 jours, 4 semaines et 12 mois. S’il manque quelque chose, nous chargeons à la demande des propriétaires une sauvegarde à côté de vos données ; sous « Paramètres de l’organisation » → « Reprendre d’une sauvegarde », vous voyez ce qui manque aujourd’hui et le reprenez, sans rien écraser. Ce qui est chiffré de bout en bout le reste aussi dans la sauvegarde.",
   'security.opensource.title': "Code source ouvert",
   'security.opensource.text': "Apensum est construit sur afundum, dont le code source est public sur GitHub sous licence GNU AGPL-3.0. Chacun peut vérifier comment Apensum enregistre et protège vos données. Les modules Processus RH, Expertises et Frais sont propriétaires.",
   'security.note': 'Des questions sur la sécurité ou la protection des données ? Contactez-nous – nous y répondons volontiers en détail.',

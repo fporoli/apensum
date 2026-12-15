@@ -3,13 +3,21 @@
 // is the online version: without the box on becoming a co-owner and without the phone number (both only in print);
 // the logo, the contact page, the e-mail address, the demo and GitHub are links.
 import { BROCHURE_TEXT } from './text.mjs';
+import PRICES from '../src/i18n/prices.mjs';
 
 const ACCENT = '#1E3A8A';
 const RED = '#D52B1E';
 const SOFT = '#F2B8B2';
 const ON_ACCENT = '#DBE4F5';
 
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/** CHF as the website writes it (src/pages.mjs `money`): `CHF 2.–`, `CHF 1.50`, with a no-break space. */
+const money = (n) => (Number.isInteger(n) ? `CHF\u00a0${n}.–` : `CHF\u00a0${n.toFixed(2)}`);
+/** A module's introductory price, or its smallest tier's (ERP). */
+const introPrice = (id) => { const p = PRICES.modules[id]; return p.tiers ? p.tiers[0][1] : p.intro; };
+/** `{{cap}}` (the person modules' cap) and `{{<module>}}` (its introductory price) in a text, from prices.mjs. */
+const fillPrices = (s) => s.replace(/\{\{(\w+)\}\}/g, (all, key) => (key === 'cap' ? money(PRICES.personCap[0]) : PRICES.modules[key] ? money(introPrice(key)) : all));
+
+const esc = (s) => fillPrices(String(s)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const link = (href, text, style = '') => `<a href="${esc(href)}" style="color: inherit; text-decoration: none; ${style}">${esc(text)}</a>`;
 
@@ -161,16 +169,24 @@ function footer(t) {
   </div>`;
 }
 
+/** The modules and their introductory prices (prices.mjs, as the website's pricing page), the free first customers, the cap and a link to the list prices. */
+function modulePrices(t) {
+  const m = t.modPrices;
+  const pricing = `https://apensum.ch/${m.pricingPath}/#${m.anchor}`;
+  const cells = Object.entries(PRICES.modules).map(([id, p]) => `<div style="display: flex; flex-direction: column; gap: 1px"><h3 style="font-size: 13.5px; font-weight: 600">${esc(m.names[id])}</h3><p style="font-size: 12.5px; line-height: 1.35; color: #475569"><b style="color: ${ACCENT}">${p.tiers ? `${esc(m.from)} ` : ''}${money(introPrice(id))}</b> ${esc(m.units[p.unit])}</p></div>`);
+  return `<div style="display: flex; flex-direction: column; gap: 8px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline">${sectionLabel(m.title)}<span style="font-size: 12.5px; color: #475569">${esc(m.lead)}</span></div>
+    <div style="border-top: 2px solid ${ACCENT}; padding-top: 10px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 24px; row-gap: 6px">
+      ${cells.join('\n      ')}
+    </div>
+    <p style="font-size: 12.5px; line-height: 1.4; color: #475569">${esc(m.foot)} ${link(pricing, `apensum.ch/${m.pricingPath}`, `font-weight: 600; color: ${ACCENT}`)}</p>
+  </div>`;
+}
+
 function trustees(t) {
   const a = t.trustees;
   const front = [frontHeader(a.tagline), hero(t, t.eyebrow, a.title, a.lead), threeCards(a.whyTitle, a.why), ruledGrid(t.canTitle, a.can, 3), demoBand(t.tryIt.title, esc(t.tryIt.text))].join('\n\n  ');
-  const modules = `<div style="display: flex; flex-direction: column; gap: 12px">
-    ${sectionLabel(a.modulesTitle)}
-    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
-      ${a.modules.map(([h, p]) => `<div style="border: 1px solid #D6DCE8; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 6px"><h3 style="font-size: 15px; font-weight: 600">${esc(h)}</h3><p style="font-size: 13px; line-height: 1.4; color: #475569">${esc(p)}</p></div>`).join('\n      ')}
-    </div>
-  </div>`;
-  const back = [backHeader(t), dots(t.secure.title, t.secure.items), modules, blueBox(a.together.eyebrow, a.together.title, a.together.steps, 2), footer(t)].join('\n\n  ');
+  const back = [backHeader(t), dots(t.secure.title, t.secure.items), modulePrices(t), blueBox(a.together.eyebrow, a.together.title, a.together.steps, 2), footer(t)].join('\n\n  ');
   return [page(front), page(back)];
 }
 
@@ -183,7 +199,7 @@ function customers(t) {
       ${a.roles.map(([h, p]) => `<div style="background: #F3F5FA; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 6px"><h3 style="font-size: 15px; font-weight: 600">${esc(h)}</h3><p style="font-size: 13px; line-height: 1.4; color: #334155">${esc(p)}</p></div>`).join('\n      ')}
     </div>
   </div>`;
-  const back = [backHeader(t), roles, dots(t.secure.title, t.secure.items), blueBox(a.start.eyebrow, a.start.title, a.start.steps, 3), footer(t)].join('\n\n  ');
+  const back = [backHeader(t), roles, dots(t.secure.title, t.secure.items), modulePrices(t), blueBox(a.start.eyebrow, a.start.title, a.start.steps, 3), footer(t)].join('\n\n  ');
   return [page(front), page(back)];
 }
 

@@ -1,3 +1,4 @@
+import PRICES from './i18n/prices.mjs';
 import { BROCHURE_AUDIENCES, BROCHURE_FILES } from '../brochures/files.mjs';
 import { CANTONS, HOLIDAY_NAMES, cantonHolidays } from '../../../.core/packages/shared/src/worktime.ts';
 import { githubMark, icon } from './icons.mjs';
@@ -79,6 +80,7 @@ const SECURITY = [
   ['hosting', 'cross'],
   ['assistant', 'sparkle'],
   ['website', 'globe'],
+  ['backup', 'sync'],
   ['opensource', 'code'],
 ];
 
@@ -1526,23 +1528,9 @@ function homeClub(ctx) {
 
 /**
  * What the licensed modules cost (CHF per month; the pricing page's table, each module page's card and hero chip):
- * the introductory price in 2027 (`intro`), the list price from 2028 (`list`); the first 5 customers of each module
- * use it free in 2027. `unit` names what is counted (`modprice.unit.*`); ERP has tiers by its active vehicles.
- * The modules counted per person cost together at most PERSON_CAP per person (intro, list). Clubs have their own prices.
+ * written once in src/i18n/prices.mjs (beside the texts, so the website's chatbot reads them too).
  */
-const MODULE_PRICES = {
-  cases: { unit: 'writer', intro: 49, list: 99, note: 'withBilling' },
-  expenses: { unit: 'person', intro: 1.5, list: 3 },
-  roster: { unit: 'planned', intro: 2, list: 4 },
-  hr: { unit: 'person', intro: 2, list: 4 },
-  hrplus: { unit: 'person', intro: 2, list: 4, note: 'plusHr' },
-  billing: { unit: 'org', intro: 29, list: 59, note: 'fairBilling' },
-  sales: { unit: 'seat', intro: 15, list: 29 },
-  erp: { unit: 'fleet', tiers: [['small', 90, 180], ['medium', 190, 380], ['large', 390, null]], note: 'fairErp' },
-  whistle: { unit: 'org249', intro: 39, list: 79 },
-};
-const PERSON_MODULES = ['expenses', 'roster', 'hr', 'hrplus'];
-const PERSON_CAP = [6, 12];
+const { modules: MODULE_PRICES, personModules: PERSON_MODULES, personCap: PERSON_CAP } = PRICES;
 
 /** CHF 15.– or CHF 1.50. */
 // A no-break space as a character, not an entity: the texts escape their placeholders.
