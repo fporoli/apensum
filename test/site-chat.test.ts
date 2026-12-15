@@ -37,6 +37,8 @@ test('it knows the website\'s pages about Apensum, not its menus, forms or legal
   const prompt = chatSystemPrompt('de', k, { email: 'info@apensum.ch', demoUrl: 'https://appdemo.apensum.ch' });
   assert.match(prompt, /Answer ONLY from the WEBSITE TEXTS/);
   assert.match(prompt, /umlauts ä, ö, ü/);
+  assert.match(prompt, /quote them word for word/);
+  assert.match(prompt, /Never calculate, round, compare or summarize prices/);
 });
 
 test('it knows the modules (ERP, CRM, clubs), the backups and each module\'s price in the website\'s words', () => {

@@ -18,7 +18,7 @@ It lives in this repository (`.gitignore` keeps `plugins/sitechat`), not in a re
 
 The website's texts and the docs are read from the checkout the API runs in: the folder above the plugin that holds `apps/api` (the image's `/app`), or `SITE_CHAT_ROOT`.\
 The texts are Apensum's `apps/site/src/i18n/<lang>.mjs`, which Apensum's product folder brings into the core's checkout as `product/site/i18n` (the core's `scripts/product.mjs`); in dev `.env.dev` points `SITE_CHAT_TEXTS` at Apensum's own (`../apps/site/src/i18n`), so a changed text counts at once.\
-The knowledge is the texts of the pages about Apensum and its modules (`KNOWLEDGE_KEYS` in `site-chat.ts`: ERP, CRM, clubs, the showcases, security with the backups, pricing; not menus, forms or legal pages), and the modules' prices from `prices.mjs` in the same folder, written as lines in the website's words (`priceKnowledge`: `nav.<id>`, `modprice.*`), so the chatbot quotes the website's numbers.\
+The knowledge is the texts of the pages about Apensum and its modules (`KNOWLEDGE_KEYS` in `site-chat.ts`: ERP, CRM, clubs, the showcases, security with the backups, pricing; not menus, forms or legal pages), and the modules' prices from `prices.mjs` in the same folder, written as lines in the website's words (`priceKnowledge`: `nav.<id>`, `modprice.*`), so the chatbot quotes the website's numbers; the system prompt has it quote prices word for word, with unit and year, never calculated, rounded, compared or summarized.\
 `SITE_CHAT_TEXTS` names another folder for the texts, relative to that root.\
 Without the texts the chatbot is off (logged as a warning); without the docs it answers from the website only.
 
