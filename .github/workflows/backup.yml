@@ -13,22 +13,26 @@ on:
         description: 'What to run'
         required: true
         type: choice
-        options: [backup, verify, restore]
+        options: [backup, verify, restore, orgload, orgcopy, orgclose]
       environment: { description: 'GitHub Environment = instance', default: 'prod' }
       backup: { description: 'verify/restore: the stamp of the backup (empty = the newest)', default: '' }
       confirmation: { description: 'restore: type RESTORE <environment name> (with source: RESTORE <environment> FROM <source>)' }
       source: { description: 'verify/restore: the environment whose backups to use (empty = this one)', default: '' }
+      organization: { description: 'orgload/orgcopy: the organization id', default: '' }
+      days: { description: 'orgload/orgcopy: how many days it stays (1-30)', default: '7' }
 permissions:
   contents: read
 jobs:
   core:
     if: ${{ vars.SCHEDULER_BOT == '' || github.triggering_actor != vars.SCHEDULER_BOT || (inputs.action == 'backup' || inputs.action == 'verify') }}
-    uses: fporoli/afundum/.github/workflows/backup.yml@7443af3b3e9d5acfa10b5f399af89b52f4a59ec8
+    uses: fporoli/afundum/.github/workflows/backup.yml@c4aefd3ed1ea42cae17fc044b182759a231be617
     with:
-      core_ref: 7443af3b3e9d5acfa10b5f399af89b52f4a59ec8
+      core_ref: c4aefd3ed1ea42cae17fc044b182759a231be617
       action: ${{ inputs.action }}
       environment: ${{ inputs.environment }}
       backup: ${{ inputs.backup }}
       confirmation: ${{ inputs.confirmation }}
       source: ${{ inputs.source }}
+      organization: ${{ inputs.organization }}
+      days: ${{ inputs.days }}
     secrets: inherit
