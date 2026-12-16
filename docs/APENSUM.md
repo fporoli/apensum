@@ -45,12 +45,15 @@ The core's model (`.core/docs/dev/BACKUP.md`, decided 2026-12-15) applied to Ape
 
 ## Instances
 
-| Instance | Web | API | Database (`PG_PORT`, `127.0.0.1` only) |
-| --- | --- | --- | --- |
-| production | `app.apensum.ch` | `api.apensum.ch` | 5433 |
-| preprod | `apppp.apensum.ch` | `apipp.apensum.ch` | 5434 |
-| test | | | 5435 |
-| demo | `appdemo.apensum.ch` | `apidemo.apensum.ch` | |
+| Instance | Server | Web | API | Database (`PG_PORT`, `127.0.0.1` only) |
+| --- | --- | --- | --- | --- |
+| production | 82.38.64.196 | `app.apensum.ch` | `api.apensum.ch` | 5433 |
+| preprod | 82.38.139.17 | `apppp.apensum.ch` | `apipp.apensum.ch` | 5434 |
+| test | 82.38.139.17 | `apptest.apensum.ch` | `apitest.apensum.ch` | 5435 |
+| demo | 82.38.139.17 | `appdemo.apensum.ch` | `apidemo.apensum.ch` | 5437 |
+| prodcopy | 82.38.139.17 | `appcopy.apensum.ch` | `apicopy.apensum.ch` | 5433 |
+
+Production has its server to itself (with the website `apensum.ch` and the organizations' websites at their own domains, `SITES_OWN_DOMAINS=on`); since 2026-12-16 every other instance, the website's preview `wwwpp.apensum.ch` and the scheduler run on 82.38.139.17, whose names have DNS records of their own beside the wildcard `*.apensum.ch` (production's), `*.demo` included.\
 
 The live demo (`appdemo.apensum.ch`, installable as an app) offers one-click logins on its login page and its start page, by group (instance setting `login.demo_accounts`, from the seeds: the company Acme and Admin of Globx, the club Social, the assessors Assess, the sales team Vendo, the joinery Wohnwerk with the ERP) and is reset on a schedule (the core's `docs/dev/ENVIRONMENTS.md`).\
 A copy of production on another server (its own GitHub Environment and hostnames, refreshed from prod's newest backup, its mail in its own Mailpit) is made with `npm run instance:copy -- setup <copy> ...` and `refresh <copy>` (the core's `docs/OPERATIONS.md` "A copy of an instance").\
@@ -59,7 +62,7 @@ Every instance's mail to the seeds' made-up addresses (Acme, Globx, Social: `acm
 
 UptimeRobot (set up 2026-11-26, on the operator address, alerts by mail and push) checks every 5 minutes by HTTP status: production's `api.apensum.ch/api/v1/health/db` and `app.apensum.ch`, the website `apensum.ch`, the demo's `appdemo.apensum.ch` (its web app only: the demo's API is away for a minute at each scheduled reset) and `apidemo.apensum.ch/api/v1/health/db`, which stands in for preprod's server; test and the website's preview are left to `monitor.yml`.
 
-The documents' keys are in Azure Key Vaults `apensum-{prod,demo,pp,test}-keys` (resource group `apensum-keys`, the core's `docs/OPERATIONS.md` "Azure Key Vault"), whose firewalls admit only the servers' addresses: 82.38.64.196 (every instance since 2026-12-14), and for prod also 82.38.139.17 (the copy `prodcopy` and the scheduler).\
+The documents' keys are in Azure Key Vaults `apensum-{prod,demo,pp,test}-keys` (resource group `apensum-keys`, the core's `docs/OPERATIONS.md` "Azure Key Vault"), whose firewalls admit only the servers' addresses: prod's 82.38.64.196 and 82.38.139.17 (the copy `prodcopy` and the scheduler), demo's, pp's and test's only 82.38.139.17.\
 A move to another server must add its address to every vault, or uploads and PDFs fail with a key-store error.
 
 ## The website and its chatbot
