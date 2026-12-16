@@ -28,3 +28,6 @@ package-lock.json
 
 # Local VS Code workspace files.
 *.code-workspace
+
+# Local tools, not published (e.g. tools/vereine: club lists for sales).
+tools/
