@@ -1,6 +1,6 @@
 {
   "repository": "fporoli/afundum",
-  "commit": "262380394dc8a23d0d7da9ccf38eefc2559fe6b9",
+  "commit": "4a462ec6c9518f000592cb64ae24720704ec04e5",
   "modules": {
     "hr": "fporoli/apensum-hr",
     "cases": "fporoli/apensum-assessment",
