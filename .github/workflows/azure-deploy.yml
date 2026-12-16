@@ -12,8 +12,8 @@ permissions:
 jobs:
   core:
     if: ${{ vars.SCHEDULER_BOT == '' || github.triggering_actor != vars.SCHEDULER_BOT }}
-    uses: fporoli/afundum/.github/workflows/azure-deploy.yml@766d797c6846f7d9204f461ec246c80bd79e607a
+    uses: fporoli/afundum/.github/workflows/azure-deploy.yml@5feeae3f5ba84ab28e1a0338ca007d232673ee83
     with:
-      core_ref: 766d797c6846f7d9204f461ec246c80bd79e607a
+      core_ref: 5feeae3f5ba84ab28e1a0338ca007d232673ee83
       image_tag: ${{ inputs.image_tag }}
     secrets: inherit
