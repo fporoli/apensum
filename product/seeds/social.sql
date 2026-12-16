@@ -267,7 +267,7 @@ WHERE e.organization_id = '5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c'
 ON CONFLICT (event_id, user_id) DO NOTHING;
 
 -- Social's website (183, module "website"), at social.<SITES_DOMAIN> (dev: http://social.localhost:8001/api/v1/public/site/):
--- a home page with the dates for the website, the sign-up button and the public documents, and a page about the club.
+-- a home page with the dates for the website, the sign-up form, the helper shifts open to sign up and the public documents, and a page about the club.
 -- Its dates go on the website once, with the site (a database seeded before keeps what its people chose since).
 UPDATE events SET on_website = true
 WHERE organization_id = '5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c' AND title IN ('Training', 'Vereinsversammlung', 'Weihnachtsessen')
@@ -277,12 +277,16 @@ VALUES ('5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c', 'social', 'Verein Social', true,
 ON CONFLICT DO NOTHING;
 INSERT INTO website_pages (id, organization_id, path, title, body, in_menu, sort_order)
 VALUES (pg_temp.seed_id('social:site:home'), '5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c', '', 'Willkommen',
-        E'Wir sind **Social**, ein kleiner Verein mit Training jeden Dienstag auf dem Sportplatz Allmend. Neue Gesichter sind immer willkommen.\n\n## Nächste Termine\n\n[[events]]\n\n## Mitmachen\n\nKomm unverbindlich an ein Training oder melde dich gleich an.\n\n[[club_join]]\n\n[[library]]',
+        E'Wir sind **Social**, ein kleiner Verein mit Training jeden Dienstag auf dem Sportplatz Allmend. Neue Gesichter sind immer willkommen.\n\n## Nächste Termine\n\n[[events]]\n\n## Mitmachen\n\nKomm unverbindlich an ein Training oder melde dich gleich an.\n\n[[club_join]]\n\n## Mithelfen\n\nFür unsere Anlässe brauchen wir Helferinnen und Helfer. Hier siehst du, wo noch Plätze frei sind; als Mitglied bekommst du deinen Link zum Eintragen per Mail.\n\n[[club_helpers]]\n\n[[library]]',
         true, 0),
        (pg_temp.seed_id('social:site:about'), '5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c', 'ueber-uns', 'Über uns',
         E'[[columns]]\n\n## Wer wir sind\n\nEin kleiner Sportverein aus dem Quartier: Training jeden Dienstag, im Sommer ein Fest, im Winter ein Essen.\n\n[[next]]\n\n## Vorstand\n\n[[club_board]]\n\n[[end]]\n\n## Kontakt\n\n[[contact]]',
         true, 1)
 ON CONFLICT DO NOTHING;
+
+-- A home page seeded before the helper shifts came gets them, as long as nobody changed it since.
+UPDATE website_pages SET body = E'Wir sind **Social**, ein kleiner Verein mit Training jeden Dienstag auf dem Sportplatz Allmend. Neue Gesichter sind immer willkommen.\n\n## Nächste Termine\n\n[[events]]\n\n## Mitmachen\n\nKomm unverbindlich an ein Training oder melde dich gleich an.\n\n[[club_join]]\n\n## Mithelfen\n\nFür unsere Anlässe brauchen wir Helferinnen und Helfer. Hier siehst du, wo noch Plätze frei sind; als Mitglied bekommst du deinen Link zum Eintragen per Mail.\n\n[[club_helpers]]\n\n[[library]]'
+WHERE id = pg_temp.seed_id('social:site:home') AND body = E'Wir sind **Social**, ein kleiner Verein mit Training jeden Dienstag auf dem Sportplatz Allmend. Neue Gesichter sind immer willkommen.\n\n## Nächste Termine\n\n[[events]]\n\n## Mitmachen\n\nKomm unverbindlich an ein Training oder melde dich gleich an.\n\n[[club_join]]\n\n[[library]]';
 
 -- Narrowed to Social: whoever is someone's manager holds the manager role, and every person belongs to the
 -- organization of their membership (the seed's last steps, which run over all organizations).

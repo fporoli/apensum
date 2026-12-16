@@ -20,9 +20,9 @@ permissions:
 jobs:
   core:
     if: ${{ vars.SCHEDULER_BOT == '' || github.triggering_actor != vars.SCHEDULER_BOT }}
-    uses: fporoli/afundum/.github/workflows/vps.yml@2a3780da22aeb03b517a73654da21f03d856b1a0
+    uses: fporoli/afundum/.github/workflows/vps.yml@30ba161505f6528ca6e6410602c402b9ba5d8277
     with:
-      core_ref: 2a3780da22aeb03b517a73654da21f03d856b1a0
+      core_ref: 30ba161505f6528ca6e6410602c402b9ba5d8277
       action: ${{ inputs.action }}
       environment: ${{ inputs.environment }}
       image_tag: ${{ inputs.image_tag }}
