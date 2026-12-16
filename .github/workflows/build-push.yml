@@ -15,9 +15,9 @@ permissions:
 jobs:
   core:
     if: ${{ vars.SCHEDULER_BOT == '' || github.triggering_actor != vars.SCHEDULER_BOT }}
-    uses: fporoli/afundum/.github/workflows/build-push.yml@4a462ec6c9518f000592cb64ae24720704ec04e5
+    uses: fporoli/afundum/.github/workflows/build-push.yml@2a3780da22aeb03b517a73654da21f03d856b1a0
     with:
-      core_ref: 4a462ec6c9518f000592cb64ae24720704ec04e5
+      core_ref: 2a3780da22aeb03b517a73654da21f03d856b1a0
       image_tag: ${{ inputs.image_tag }}
       include_azure_images: ${{ inputs.include_azure_images || false }}
     secrets: inherit
