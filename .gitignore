@@ -31,3 +31,6 @@ package-lock.json
 
 # A local tool, not published (club lists for sales).
 tools/vereine/
+
+# The showcase's passwords (scripts/showcase.mjs): never in git.
+product/seeds/*-passwords.txt

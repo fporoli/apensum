@@ -1,80 +1,164 @@
 #!/usr/bin/env node
-// Apensum's showcase club Social for any instance, prod included (the core's docs/dev/PRODUCT.md "Showcase seeds"):
-// cuts Social out of the core's seed and the club, expenses and roster seeds (.core, as core:setup left it) into
-// product/seeds/social.sql, loaded by the VPS action `showcase` (confirmation SHOWCASE <environment>).
+// Apensum's showcase organizations for any instance, prod included (the core's docs/dev/PRODUCT.md "Showcase seeds"):
+// the demo seed's Acme, Globx, Social, Assess and Vendo, made from the core's seed and the modules' seeds (.core, as
+// core:setup left it) into product/seeds/showcase.sql, loaded by the VPS action `showcase` (confirmation SHOWCASE <environment>).
 //
-//   node scripts/showcase.mjs        # writes the file and prints the four accounts' new passwords (once: keep them)
+//   node scripts/showcase.mjs [--audit]   # writes the file and product/seeds/showcase-passwords.txt (ignored: keep it
+//                                         # elsewhere, then delete it); --audit lists the statements that change existing rows
 //
-// What changes on the way: every address goes to the reserved domain social.example (its mail only to MAIL_REDIRECT), the passwords
-// are new random ones (only their bcrypt hashes go into the file; an instance keeps the first it got), the login
-// screen's demo accounts stay out, and the seed's last steps (over all organizations) are narrowed to Social.
+// What changes on the way:
+// - Own ids: every id the seeds make gets other first eight hex digits (one fixed mapping, so ids put together from a
+//   prefix still match), so the demo's own clean-up (`drop-seed-demo`, by the seed's fixed ids) never takes them; ids
+//   the migrations make (reference data) stay.
+// - Every address goes to a reserved domain (`acme.com` -> `acme.example`; their mail only to MAIL_REDIRECT).
+// - New random passwords (only their bcrypt hashes go into the file; an instance keeps the first it got).
+// - Out: the login screen's demo accounts, the demo invitation (its token is published), and the ERP's Wohnwerk.
+// - The seed's steps over every organization are narrowed to these.
 import { createRequire } from 'node:module';
-import { randomBytes } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash, randomBytes } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const core = join(root, '.core');
 const bcrypt = createRequire(join(core, 'package.json'))('bcryptjs');
-const ORG = '5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c';
-const DOMAIN = 'social.example';
+const audit = process.argv.includes('--audit');
 
-const read = (p) => readFileSync(join(core, p), 'utf8');
-/** The lines from the first that starts with `from` up to (not including) the first after it that starts with `to`. */
-function cut(text, from, to, name) {
-  const lines = text.split('\n');
-  const a = lines.findIndex((l) => l.startsWith(from));
-  if (a < 0) throw new Error(`${name}: no line starting with ${JSON.stringify(from)}`);
-  const b = to == null ? lines.length : lines.findIndex((l, i) => i > a && l.startsWith(to));
-  if (b < 0) throw new Error(`${name}: no line starting with ${JSON.stringify(to)} after ${JSON.stringify(from)}`);
-  return lines.slice(a, b).join('\n').trimEnd();
+// The seeds in the order db:seed runs them (infra/postgres/run-seed.mjs: plugins after those they require); the ERP's
+// is only Wohnwerk, the notes example is not one of Apensum's modules.
+const LEAVE_OUT = new Set(['erp', 'notes', 'sitechat']);
+const { inPluginOrder } = await import(join(core, 'packages/shared/src/pluginApi.ts'));
+const plugins = inPluginOrder(readdirSync(join(core, 'plugins'))
+  .filter((id) => !LEAVE_OUT.has(id) && existsSync(join(core, 'plugins', id, 'package.json')))
+  .map((id) => ({ id, manifest: JSON.parse(readFileSync(join(core, 'plugins', id, 'package.json'), 'utf8')).apensum }))
+  .filter((p) => p.manifest)).map((p) => p.id).filter((id) => existsSync(join(core, 'plugins', id, 'seed.sql')));
+const files = [['core', 'infra/postgres/seeds/seed.sql'], ...plugins.map((id) => [id, `plugins/${id}/seed.sql`])];
+
+// ---------------------------------------------------------------- statements
+/** The statements of a file, each with the comments before it: split at `;` outside quotes, dollar quotes and comments. */
+function statements(text) {
+  const out = [];
+  let start = 0, i = 0, dollar = null;
+  while (i < text.length) {
+    if (dollar) { if (text.startsWith(dollar, i)) { i += dollar.length; dollar = null; } else i++; continue; }
+    const c = text[i];
+    if (c === '-' && text[i + 1] === '-') { const e = text.indexOf('\n', i); i = e < 0 ? text.length : e; continue; }
+    if (c === "'") { i++; while (i < text.length) { if (text[i] === "'" && text[i + 1] === "'") i += 2; else if (text[i] === "'") break; else i++; } i++; continue; }
+    if (c === '"') { const e = text.indexOf('"', i + 1); i = e + 1; continue; }
+    if (c === '$') { const m = /^\$[A-Za-z_]*\$/.exec(text.slice(i, i + 40)); if (m) { dollar = m[0]; i += m[0].length; continue; } }
+    if (c === ';') { out.push(text.slice(start, i + 1)); start = i + 1; }
+    i++;
+  }
+  const rest = text.slice(start);
+  if (rest.trim()) out.push(rest);
+  return out;
+}
+/** A statement without its comments, for the checks. */
+const code = (s) => s.split('\n').filter((l) => !/^\s*--/.test(l)).join('\n').trim();
+
+// ---------------------------------------------------------------- ids
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
+const changelogs = [join(core, 'infra/liquibase/changelog'), ...readdirSync(join(core, 'plugins')).map((id) => join(core, 'plugins', id, 'changelog'))]
+  .filter(existsSync).flatMap((d) => readdirSync(d).map((f) => readFileSync(join(d, f), 'utf8')));
+const fixed = new Set(changelogs.flatMap((t) => t.toLowerCase().match(UUID) ?? []));
+const heads = new Map();
+const head = (h) => {
+  if (!heads.has(h)) {
+    let n = 0, next;
+    do next = createHash('sha256').update(`apensum-showcase:${h}:${n++}`).digest('hex').slice(0, 8);
+    while ([...heads.values()].includes(next) || next === h);
+    heads.set(h, next);
+  }
+  return heads.get(h);
+};
+/** Every id the seed makes with other first eight hex digits: whole ids (not the migrations') and prefixes put together with `||`. */
+function ownIds(text) {
+  return text
+    .replace(UUID, (u) => (fixed.has(u) ? u : head(u.slice(0, 8)) + u.slice(8)))
+    .replace(/'([0-9a-f]{8})(-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{0,11})'(\s*\|\|)/g, (_m, h, rest, op) => `'${head(h)}${rest}'${op}`);
 }
 
-const seed = read('infra/postgres/seeds/seed.sql');
-const helpers = cut(seed, 'CREATE FUNCTION pg_temp.seed_rnd', 'DO $$', 'seed.sql helpers');
-const social = cut(seed, '-- Social (social.com): a small club', "-- The club on the login screen's demo-account dropdown", 'seed.sql Social');
-const expenses = cut(read('plugins/expenses/seed.sql'), '-- Social (the core seed', null, 'expenses Social');
-const roster = cut(read('plugins/roster/seed.sql'), '-- Social (the core seed', null, 'roster Social');
-const club = read('plugins/club/seed.sql').trimEnd();
+// ---------------------------------------------------------------- the seeds, statement by statement
+const ORGS = ['aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', '5c5c5c5c-5c5c-5c5c-5c5c-5c5c5c5c5c5c',
+  'a55e55a5-0000-4000-8000-000000000000', '5a1e5000-0000-4000-8000-000000000000'];
+const orgList = ORGS.map((o) => `'${o}'`).join(', ');
+/** The seed's steps over every organization, narrowed to these; each must still be found (else the seed changed). */
+const NARROW = [
+  { match: /^UPDATE users u SET organization_id = m\.organization_id\s+FROM organization_memberships m\s+WHERE m\.user_id = u\.id AND u\.organization_id IS NULL;$/,
+    narrow: (t) => t.replace(/AND u\.organization_id IS NULL;/, `AND u.organization_id IS NULL AND m.organization_id IN (${orgList});`), count: 2 },
+  { match: /^UPDATE customers c SET number = n\.next[\s\S]*FROM customers x WHERE x\.number IS NULL\n/,
+    narrow: (t) => t.replace(/FROM customers x WHERE x\.number IS NULL\n/, `FROM customers x WHERE x.number IS NULL AND x.organization_id IN (${orgList})\n`) },
+  { match: /^UPDATE roles SET translations = '\{"de":"\w+"\}'::jsonb \|\| translations WHERE name = '\w+';$/,
+    narrow: (t) => t.replace(/WHERE name = '(\w+)';/, `WHERE name = '$1' AND organization_id IN (${orgList});`), count: 3 },
+].map((n) => ({ count: 1, ...n, used: 0 }));
+const dropped = [];
+const audited = [];
+const parts = [];
+for (const [name, path] of files) {
+  const kept = [];
+  for (const s of statements(readFileSync(join(core, path), 'utf8'))) {
+    const c = code(s);
+    if (/login\.demo_accounts/.test(c) || /dev-invite-/.test(c)) { dropped.push(`${name}: ${c.split('\n')[0].slice(0, 100)}`); continue; }
+    let t = s;
+    for (const n of NARROW) if (n.match.test(c)) { t = n.narrow(t); n.used++; }
+    const after = code(t);
+    if (/^(UPDATE|DELETE)\b/i.test(after)) {
+      audited.push(`-- ${name}\n${after}`);
+      // A statement that changes rows must name what the seed made (an id, a seed_id key, a seed address, these
+      // organizations) or work on the seed's own temporary tables: else it could change a customer's rows.
+      if (!/[0-9a-f]{8}-[0-9a-f]{4}-|seed_id\(|@[\w-]+\.(com|example)|^(UPDATE|DELETE FROM) seed_\w+/i.test(after)) {
+        throw new Error(`${name}: a statement that may change other organizations' rows (narrow it in NARROW):\n${after}`);
+      }
+    }
+    kept.push(t);
+  }
+  parts.push(`-- ---------------------------------------------------------------- ${path}\n${kept.join('').trim()}`);
+}
 
-// New passwords: only their hashes go into the file.
-const people = ['admin', 'ueli', 'uma', 'urs'];
-const passwords = Object.fromEntries(people.map((p) => [p, randomBytes(12).toString('base64url')]));
-let core_ = social;
-const hashes = [...core_.matchAll(/'\$2a\$10\$[^']+'/g)];
-if (hashes.length !== people.length) throw new Error(`seed.sql Social: ${hashes.length} password hashes, expected ${people.length}`);
-hashes.forEach((m, i) => { core_ = core_.replace(m[0], `'${bcrypt.hashSync(passwords[people[i]], 10)}'`); });
+for (const n of NARROW) if (n.used !== n.count) throw new Error(`NARROW ${n.match}: found ${n.used} times, expected ${n.count}`);
 
-const tail = `-- Narrowed to Social: whoever is someone's manager holds the manager role, and every person belongs to the
--- organization of their membership (the seed's last steps, which run over all organizations).
-INSERT INTO membership_roles (membership_id, role_id)
-SELECT m.id, r.id
-FROM organization_memberships m
-JOIN roles r ON r.organization_id = m.organization_id AND r.name = 'manager'
-WHERE m.organization_id = '${ORG}'
-  AND EXISTS (SELECT 1 FROM employee_assignments a WHERE a.organization_id = m.organization_id AND a.manager_user_id = m.user_id)
-ON CONFLICT (membership_id, role_id) DO NOTHING;
-UPDATE users u SET organization_id = m.organization_id
-FROM organization_memberships m
-WHERE m.user_id = u.id AND u.organization_id IS NULL AND m.organization_id = '${ORG}';
--- More than HOSTED_SEAT_LIMIT people (prod: 2) without the license \`core\` would make everything read only: Social has it.
-INSERT INTO organization_licenses (organization_id, module_id) VALUES ('${ORG}', 'core') ON CONFLICT DO NOTHING;`;
+const tail = `-- More than HOSTED_SEAT_LIMIT people (prod: 2) without the license \`core\` would make everything read only.
+INSERT INTO organization_licenses (organization_id, module_id)
+SELECT o.id, 'core' FROM organizations o WHERE o.id IN (${orgList})
+ON CONFLICT DO NOTHING;`;
 
 let sql = [
-  '-- Generated by scripts/showcase.mjs from the core\'s and the plugins\' seeds: do not edit, run it again.',
-  '-- Apensum\'s showcase club Social (the core\'s docs/dev/PRODUCT.md "Showcase seeds"); additive and re-runnable.',
+  "-- Generated by scripts/showcase.mjs from the core's and the modules' seeds: do not edit, run it again.",
+  "-- Apensum's showcase organizations Acme, Globx, Social, Assess and Vendo (the core's docs/dev/PRODUCT.md \"Showcase seeds\");",
+  '-- additive and re-runnable, with ids of their own.',
   '',
-  helpers, '', core_, '', tail, '', club, '', expenses, '', roster, '',
+  ...parts, '', tail, '',
 ].join('\n');
-sql = sql.replace(/@(social\.com|example\.ch|social\.example)\b/g, `@${DOMAIN}`);
-const leftover = sql.match(/[\w.+-]+@(?!social\.example\b)[\w-]+\.[\w.-]+/g);
-if (leftover) throw new Error(`addresses outside ${DOMAIN}: ${[...new Set(leftover)].join(', ')}`);
-if (/login\.demo_accounts/.test(sql)) throw new Error('the demo accounts slipped in');
 
-const out = join(root, 'product/seeds/social.sql');
+// Addresses: every domain that is not reserved becomes <name>.example.
+sql = sql.replace(/@([a-z0-9-]+)\.(com|ch|net|org)\b/gi, (_m, n) => `@${n.toLowerCase()}.example`);
+const leftover = sql.match(/[\w.+-]+@(?![\w-]+\.example\b)[\w-]+\.[a-z][\w.-]*/gi)?.filter((a) => !/\.(png|svg|jpg)$/i.test(a));
+if (leftover?.length) throw new Error(`addresses outside .example: ${[...new Set(leftover)].join(', ')}`);
+
+// Passwords: every bcrypt hash becomes one of a new random password, noted with the id on its line.
+const passwords = [];
+sql = sql.split('\n').map((line) => line.replace(/'\$2a\$10\$[./A-Za-z0-9]{53}'/g, () => {
+  const pw = randomBytes(12).toString('base64url');
+  passwords.push({ id: line.match(UUID)?.[0] ?? '?', pw });
+  return `'${bcrypt.hashSync(pw, 10)}'`;
+})).join('\n');
+
+// Ids last, so the checks above read the seed's own; the ids the seed makes from keys (seed_id) get another prefix too.
+const salt = "md5('worktime3-demo-history:' || key)::uuid";
+if (sql.split(salt).length !== 2) throw new Error('pg_temp.seed_id: its definition changed');
+sql = sql.replace(salt, "md5('apensum-showcase:' || key)::uuid");
+sql = ownIds(sql);
+for (const p of passwords) if (p.id !== '?') p.id = ownIds(p.id);
+for (const o of ORGS) if (sql.includes(o)) throw new Error(`the seed's id ${o} is still in the file`);
+if (/login\.demo_accounts|dev-invite-/.test(sql)) throw new Error('the demo accounts or the demo invitation slipped in');
+
+const out = join(root, 'product/seeds/showcase.sql');
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, sql);
-console.log(`${out}: ${sql.split('\n').length} lines.`);
-console.log('Passwords (shown once; an instance keeps the first it got):');
-for (const p of people) console.log(`  ${p}@${DOMAIN}  ${passwords[p]}`);
+writeFileSync(join(root, 'product/seeds/showcase-passwords.txt'), passwords.map((p) => `${p.id}\t${p.pw}`).join('\n') + '\n');
+console.log(`${out}: ${sql.split('\n').length} lines from ${files.map(([n]) => n).join(', ')}.`);
+console.log(`Left out: ${dropped.length} statements (demo accounts, the demo invitation).`);
+console.log(`Organizations: ${ORGS.map((o) => `${o} -> ${ownIds(o)}`).join(', ')}`);
+console.log(`${passwords.length} passwords in product/seeds/showcase-passwords.txt (by user id; shown once, keep them elsewhere).`);
+if (audit) console.log(`\n${audited.length} statements that change rows:\n\n${audited.join('\n\n')}`);
