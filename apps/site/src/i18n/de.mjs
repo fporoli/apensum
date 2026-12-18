@@ -529,6 +529,12 @@ export default {
   'privacy.app.text': [
     'Für Daten, die in der App Apensum für eine Kundenorganisation bearbeitet werden, gilt die Vereinbarung mit dieser Organisation; sie ist für die Daten ihrer Mitarbeitenden verantwortlich.',
   ],
+  'privacy.signin.title': "Anmeldung mit Google oder Microsoft",
+  'privacy.signin.text': [
+    "Auf der Helferseite eines Vereins in der App können Mitglieder sich mit ihrem Google- oder Microsoft-Konto anmelden statt mit einem Code per E-Mail. Ihr Browser wechselt dafür zu Google oder Microsoft; dort melden Sie sich an und erlauben, dass uns Ihre E-Mail-Adresse mitgeteilt wird.",
+    "Wir erhalten nur Ihre bestätigte E-Mail-Adresse und vergleichen sie mit dem Mitgliederverzeichnis des Vereins. Davon speichern wir nichts ausser der Anmeldung Ihres Geräts; weitere Daten Ihres Kontos fragen wir nicht ab, und wir geben Google oder Microsoft keine Daten über Sie oder den Verein weiter.",
+    "Für die Anmeldung bei Google oder Microsoft selbst gelten deren Datenschutzbestimmungen; diese Anbieter bearbeiten Daten auch ausserhalb der Schweiz. Wer das nicht möchte, meldet sich mit dem Code per E-Mail an.",
+  ],
   'privacy.rights.title': 'Ihre Rechte',
   'privacy.rights.text': [
     'Sie können jederzeit Auskunft darüber verlangen, ob und welche Personendaten wir über Sie bearbeiten, und deren Berichtigung oder Löschung verlangen. Schreiben Sie an {{email}}. Sie können sich zudem an den Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB) wenden.',

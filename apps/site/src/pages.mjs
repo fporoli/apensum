@@ -829,11 +829,11 @@ export function terms(ctx) {
   return layout(ctx, { title: t('terms.meta.title'), description: t('terms.meta.description'), body });
 }
 
-export const PRIVACY_SECTIONS = ['controller', 'visit', 'contact', 'newsletter', 'chat', 'app', 'rights', 'changes'];
+export const PRIVACY_SECTIONS = ['controller', 'visit', 'contact', 'newsletter', 'chat', 'app', 'signin', 'rights', 'changes'];
 
 export function privacy(ctx) {
   const { t, config, locale } = ctx;
-  const updated = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 10, 26)));
+  const updated = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 11, 18)));
   const sections = PRIVACY_SECTIONS.map(
     (s) => `<h2 id="${s}">${t(`privacy.${s}.title`)}</h2>
     ${t.list(`privacy.${s}.text`).map((p) => `<p>${p.replace('{{email}}', ctx.email)}</p>`).join('\n    ')}`,

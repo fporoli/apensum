@@ -530,6 +530,12 @@ export default {
   'privacy.app.text': [
     'Data processed in the Apensum app for a customer organization is governed by the agreement with that organization, which is the controller for its employees’ data.',
   ],
+  'privacy.signin.title': "Signing in with Google or Microsoft",
+  'privacy.signin.text': [
+    "On a club's helper page in the app, members can sign in with their Google or Microsoft account instead of a code by e-mail. Your browser goes to Google or Microsoft for this; you sign in there and allow your e-mail address to be passed on to us.",
+    "We receive only your confirmed e-mail address and compare it with the club's register of members. We keep nothing of it except your device's sign-in; we ask for no other data of your account, and we pass no data about you or the club on to Google or Microsoft.",
+    "Signing in with Google or Microsoft itself is governed by their privacy policies; these providers also process data outside Switzerland. If you prefer not to, sign in with the code by e-mail.",
+  ],
   'privacy.rights.title': 'Your rights',
   'privacy.rights.text': [
     'You may ask us at any time whether and which personal data we process about you, and request its correction or deletion. Write to {{email}}. You can also contact the Federal Data Protection and Information Commissioner (FDPIC).',

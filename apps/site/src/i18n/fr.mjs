@@ -530,6 +530,12 @@ export default {
   'privacy.app.text': [
     'Les données traitées dans l’application Apensum pour une organisation cliente sont régies par l’accord conclu avec celle-ci, qui est responsable des données de ses collaborateurs.',
   ],
+  'privacy.signin.title': "Connexion avec Google ou Microsoft",
+  'privacy.signin.text': [
+    "Sur la page bénévoles d’un club dans l’app, les membres peuvent se connecter avec leur compte Google ou Microsoft au lieu d’un code par e-mail. Votre navigateur passe pour cela chez Google ou Microsoft ; vous vous y connectez et autorisez la transmission de votre adresse e-mail.",
+    "Nous ne recevons que votre adresse e-mail confirmée et la comparons au registre des membres du club. Nous n’en conservons rien hormis la connexion de votre appareil ; nous ne demandons aucune autre donnée de votre compte et ne transmettons à Google ou Microsoft aucune donnée sur vous ou le club.",
+    "La connexion chez Google ou Microsoft est régie par leurs propres règles de protection des données ; ces fournisseurs traitent aussi des données hors de Suisse. Si vous ne le souhaitez pas, connectez-vous avec le code par e-mail.",
+  ],
   'privacy.rights.title': 'Vos droits',
   'privacy.rights.text': [
     'Vous pouvez à tout moment demander si et quelles données personnelles nous traitons à votre sujet, et en demander la rectification ou l’effacement. Écrivez à {{email}}. Vous pouvez aussi vous adresser au Préposé fédéral à la protection des données et à la transparence (PFPDT).',

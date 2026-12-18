@@ -529,6 +529,12 @@ export default {
   'privacy.app.text': [
     'I dati trattati nell’app Apensum per un’organizzazione cliente sono disciplinati dall’accordo con tale organizzazione, che è titolare dei dati dei propri collaboratori.',
   ],
+  'privacy.signin.title': "Accesso con Google o Microsoft",
+  'privacy.signin.text': [
+    "Sulla pagina volontari di un club nell’app, i soci possono accedere con il loro account Google o Microsoft invece che con un codice via e-mail. Il browser passa a tal fine a Google o Microsoft; lì accede e autorizza la trasmissione del suo indirizzo e-mail.",
+    "Riceviamo solo il suo indirizzo e-mail confermato e lo confrontiamo con il registro dei soci del club. Non ne conserviamo nulla tranne l’accesso del suo dispositivo; non chiediamo altri dati del suo account e non trasmettiamo a Google o Microsoft alcun dato su di lei o sul club.",
+    "Per l’accesso presso Google o Microsoft valgono le loro norme sulla protezione dei dati; questi fornitori trattano dati anche fuori dalla Svizzera. Chi non lo desidera accede con il codice via e-mail.",
+  ],
   'privacy.rights.title': 'I vostri diritti',
   'privacy.rights.text': [
     'Potete chiederci in qualsiasi momento se e quali dati personali trattiamo su di voi e chiederne la rettifica o la cancellazione. Scrivete a {{email}}. Potete inoltre rivolgervi all’Incaricato federale della protezione dei dati e della trasparenza (IFPDT).',
