@@ -3,20 +3,22 @@
 // the demo seed's Acme, Globx, Social, Assess and Vendo, made from the core's seed and the modules' seeds (.core, as
 // core:setup left it) into product/seeds/showcase.sql, loaded by the VPS action `showcase` (confirmation SHOWCASE <environment>).
 //
-//   node scripts/showcase.mjs [--audit]   # writes the file and product/seeds/showcase-passwords.txt (ignored: keep it
-//                                         # elsewhere, then delete it); --audit lists the statements that change existing rows
+//   node scripts/showcase.mjs [--audit]   # writes the file, and adds new passwords to product/seeds/showcase-passwords.txt
+//                                         # (ignored: keep it elsewhere, then delete it); --audit lists the statements that
+//                                         # change existing rows
 //
 // What changes on the way:
 // - Own ids: every id the seeds make gets other first eight hex digits (one fixed mapping, so ids put together from a
 //   prefix still match), so the demo's own clean-up (`drop-seed-demo`, by the seed's fixed ids) never takes them; ids
 //   the migrations make (reference data) stay.
 // - Every address goes to a reserved domain (`acme.com` -> `acme.example`; their mail only to MAIL_REDIRECT).
-// - New random passwords (only their bcrypt hashes go into the file; an instance keeps the first it got).
+// - New random passwords (only their bcrypt hashes go into the file; an instance keeps the first it got); a user the
+//   file had before keeps its hash, so a new file after a seed's change gives out no new passwords.
 // - Out: the login screen's demo accounts, the demo invitation (its token is published), and the ERP's Wohnwerk.
 // - The seed's steps over every organization are narrowed to these.
 import { createRequire } from 'node:module';
 import { createHash, randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -136,9 +138,21 @@ sql = sql.replace(/@([a-z0-9-]+)\.(com|ch|net|org)\b/gi, (_m, n) => `@${n.toLowe
 const leftover = sql.match(/[\w.+-]+@(?![\w-]+\.example\b)[\w-]+\.[a-z][\w.-]*/gi)?.filter((a) => !/\.(png|svg|jpg)$/i.test(a));
 if (leftover?.length) throw new Error(`addresses outside .example: ${[...new Set(leftover)].join(', ')}`);
 
-// Passwords: every bcrypt hash becomes one of a new random password, noted with the id on its line.
+// Passwords: every bcrypt hash becomes one of a new random password, noted with the id on its line; a user the file
+// had before keeps the hash it had there (by its own id), so its password stays.
+const out = join(root, 'product/seeds/showcase.sql');
+const kept = new Map();
+if (existsSync(out)) {
+  for (const line of readFileSync(out, 'utf8').split('\n')) {
+    const id = line.match(UUID)?.[0], hash = line.match(/'(\$2[ab]\$10\$[./A-Za-z0-9]{53})'/)?.[1];
+    if (id && hash && !kept.has(id)) kept.set(id, hash);
+  }
+}
 const passwords = [];
+let reused = 0;
 sql = sql.split('\n').map((line) => line.replace(/'\$2a\$10\$[./A-Za-z0-9]{53}'/g, () => {
+  const before = kept.get(ownIds(line.match(UUID)?.[0] ?? ''));
+  if (before) { reused += 1; return `'${before}'`; }
   const pw = randomBytes(12).toString('base64url');
   passwords.push({ id: line.match(UUID)?.[0] ?? '?', pw });
   return `'${bcrypt.hashSync(pw, 10)}'`;
@@ -153,12 +167,11 @@ for (const p of passwords) if (p.id !== '?') p.id = ownIds(p.id);
 for (const o of ORGS) if (sql.includes(o)) throw new Error(`the seed's id ${o} is still in the file`);
 if (/login\.demo_accounts|dev-invite-/.test(sql)) throw new Error('the demo accounts or the demo invitation slipped in');
 
-const out = join(root, 'product/seeds/showcase.sql');
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, sql);
-writeFileSync(join(root, 'product/seeds/showcase-passwords.txt'), passwords.map((p) => `${p.id}\t${p.pw}`).join('\n') + '\n');
+if (passwords.length) appendFileSync(join(root, 'product/seeds/showcase-passwords.txt'), passwords.map((p) => `${p.id}\t${p.pw}`).join('\n') + '\n');
 console.log(`${out}: ${sql.split('\n').length} lines from ${files.map(([n]) => n).join(', ')}.`);
 console.log(`Left out: ${dropped.length} statements (demo accounts, the demo invitation).`);
 console.log(`Organizations: ${ORGS.map((o) => `${o} -> ${ownIds(o)}`).join(', ')}`);
-console.log(`${passwords.length} passwords in product/seeds/showcase-passwords.txt (by user id; shown once, keep them elsewhere).`);
+console.log(`${reused} passwords kept from the file before; ${passwords.length} new ones added to product/seeds/showcase-passwords.txt (by user id; keep them elsewhere).`);
 if (audit) console.log(`\n${audited.length} statements that change rows:\n\n${audited.join('\n\n')}`);
