@@ -10,7 +10,7 @@ permissions:
 jobs:
   core:
     if: ${{ vars.SCHEDULER_BOT == '' || github.triggering_actor != vars.SCHEDULER_BOT }}
-    uses: fporoli/afundum/.github/workflows/ci.yml@569c2e44eda68619de4b24edabacd4ad69115030
+    uses: fporoli/afundum/.github/workflows/ci.yml@eeb180b3ccdd8abb4cd48a7ce269bc0145e53fc2
     with:
-      core_ref: 569c2e44eda68619de4b24edabacd4ad69115030
+      core_ref: eeb180b3ccdd8abb4cd48a7ce269bc0145e53fc2
     secrets: inherit
