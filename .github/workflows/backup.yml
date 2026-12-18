@@ -25,9 +25,9 @@ permissions:
 jobs:
   core:
     if: ${{ vars.SCHEDULER_BOT == '' || github.triggering_actor != vars.SCHEDULER_BOT || (inputs.action == 'backup' || inputs.action == 'verify') }}
-    uses: fporoli/afundum/.github/workflows/backup.yml@ddc557e029ce9cb408c31dbafd5fe09cdde99b14
+    uses: fporoli/afundum/.github/workflows/backup.yml@06d68564dbe3b01df3089937a60cf41c398bd373
     with:
-      core_ref: ddc557e029ce9cb408c31dbafd5fe09cdde99b14
+      core_ref: 06d68564dbe3b01df3089937a60cf41c398bd373
       action: ${{ inputs.action }}
       environment: ${{ inputs.environment }}
       backup: ${{ inputs.backup }}
