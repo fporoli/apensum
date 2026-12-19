@@ -94,7 +94,7 @@ export const TERMS_SECTIONS = [
     '12.5 Dieselben Grenzen gelten für unsere Hilfspersonen.',
   ]],
   ['Besondere Bestimmungen für Vereine', [
-    '13.1 Vereine zahlen einen Jahrespreis nach der Grösse ihres Mitgliederverzeichnisses, wie er auf apensum.ch steht. Es zählen die Personen mit aktiver Mitgliedschaft am 1. Januar bzw. bei Vertragsschluss; wächst das Verzeichnis im Lauf des Jahres über die Stufe, gilt die höhere Stufe ab dem nächsten Jahr.',
+    '13.1 Vereine zahlen einen Jahrespreis nach der Grösse ihres Mitgliederverzeichnisses, wie er auf apensum.ch steht; Vereine mit bis zu 50 Mitgliedern nutzen den Dienst gratis, im Umfang, den apensum.ch für diese Stufe nennt. Es zählen die Personen mit aktiver Mitgliedschaft am 1. Januar bzw. bei Vertragsschluss; wächst das Verzeichnis im Lauf des Jahres über die Stufe, gilt die höhere Stufe ab dem nächsten Jahr.',
     '13.2 Konten für den Vorstand und für Trainerinnen und Trainer sind im Jahrespreis inbegriffen. Mitglieder nutzen ihr Mitgliederportal über ihren persönlichen Link, ohne eigenes Konto.',
     '13.3 Die ersten 5 Vereine nutzen den Dienst bis 31. Dezember 2027 gratis. Danach gelten die dann auf apensum.ch genannten Preise; wir erinnern spätestens am 31. Oktober 2027 daran, und der Verein kann bis 30. November 2027 auf Ende 2027 kündigen.',
     '13.4 Der Verein ist gegenüber seinen Mitgliedern für die Bearbeitung ihrer Daten verantwortlich und informiert sie darüber, etwa in seiner Datenschutzerklärung oder an der Generalversammlung.',

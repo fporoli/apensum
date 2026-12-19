@@ -914,7 +914,7 @@ export function pricing(ctx) {
         <p class="muted">${t('pricing.club.text')}</p>
         <a class="link-arrow" href="${ctx.link('clubs')}#${t('clubs.pricing.anchor')}">${t('pricing.club.link')}${icon('arrow')}</a>
       </div>
-      <div class="price-badge"><strong>${chf(CLUB_PLANS[0][1])}</strong><span>${t('pricing.club.from')}</span></div>
+      <div class="price-badge"><strong>${chf(0)}</strong><span>${t('pricing.club.from')}</span></div>
     </div>
   </div>
 </section>
@@ -1333,8 +1333,9 @@ const CLUB_EDGE = [
   ['helpers', 'clock'], ['js', 'calendar'], ['assembly', 'handshake'],
   ['link', 'key'], ['move', 'sync'], ['grows', 'users'],
 ];
-/** The club prices by register size (CHF a year): the introductory price until the end of 2027, the list price from 2028. */
-const CLUB_PLANS = [['small', 120, 240], ['medium', 240, 480], ['large', 480, 960]];
+/** The club prices by register size (CHF a year): the introductory price until the end of 2027 (half the list price), the
+ * list price from 2028; `free` costs nothing, `own` whether the plan has the website at the club's own domain. */
+const CLUB_PLANS = [['free', 0, 0, false], ['small', 55, 110, false], ['medium', 110, 220, true], ['large', 210, 420, true]];
 const chf = (n) => `CHF&nbsp;${n}.–`;
 
 /** The club prices (clubs page, anchor clubs.pricing.anchor; the pricing page links there). */
@@ -1356,13 +1357,15 @@ function clubPricing(ctx) {
       </div>
       <div class="price-badge"><strong>CHF&nbsp;0</strong><span>${t('clubs.pricing.founding.until')}</span></div>
     </div>
-    <div class="grid grid-3 plans">
-    ${CLUB_PLANS.map(([k, intro, list]) => `<article class="card plan${k === 'medium' ? ' plan-main' : ''}">
+    <div class="grid grid-4 plans">
+    ${CLUB_PLANS.map(([k, intro, list, own]) => `<article class="card plan${k === 'medium' ? ' plan-main' : ''}">
       <div class="plan-head">
         <h3>${t(`clubs.pricing.${k}.name`)}</h3>
         <p class="muted">${t(`clubs.pricing.${k}.size`)}</p>
-        <p class="price"><strong>${chf(intro)}</strong><span>${t('clubs.pricing.perYear2027')}</span></p>
-        <p class="muted small">${t('clubs.pricing.from2028', { price: `CHF ${list}.–` })}</p>
+        ${list ? `<p class="price"><strong>${chf(intro)}</strong><span>${t('clubs.pricing.perYear2027')}</span></p>
+        <p class="muted small">${t('clubs.pricing.from2028', { price: `CHF ${list}.–` })}</p>`
+    : `<p class="price"><strong>${chf(0)}</strong><span>${t('clubs.pricing.free.always')}</span></p>`}
+        <p class="muted small">${t(own ? 'clubs.pricing.ownDomain' : 'clubs.pricing.noOwnDomain')}</p>
       </div>
     </article>`).join('\n    ')}
     </div>
