@@ -9,7 +9,7 @@ Stand 11.12.2026, Zusammenfassung der öffentlich zugänglichen AGB (nicht wört
 
 | Thema | ClubDesk | Fairgate | Webling | bexio | Clockodo | Apensum |
 | --- | --- | --- | --- | --- | --- | --- |
-| Laufzeit / Kündigung | 1 Jahr, 1 Monat vor Ende; Gratis 2 Wochen | 1 Jahr pro Modul | 12 Monate, 30 Tage vor Ende | monatlich oder jährlich, 1 Monat | Laufzeit nach Abo | Unternehmen monatlich; Vereine Kalenderjahr, 1 Monat |
+| Laufzeit / Kündigung | 1 Jahr, 1 Monat vor Ende; Gratis 2 Wochen | 1 Jahr pro Modul | 12 Monate, 30 Tage vor Ende | monatlich oder jährlich, 1 Monat | Laufzeit nach Abo | Unternehmen 1 Jahr ab Bestellung, Vereine Kalenderjahr, je 1 Monat vor Ende; jährlich im Voraus verrechnet |
 | Preisänderung | 2 Monate vor Laufzeitende | 1 Monat | nicht geregelt | jährlich Index (LIK) ohne Kündigungsrecht | – | 2 Monate, Kündigungsrecht |
 | Verfügbarkeit | keine Zusage | keine Zusage | Best Effort | «höchstmöglich» | 99,5 %, Wartung angekündigt | keine Zusage, Wartung 48 h angekündigt |
 | Fair Use | Limiten auf der Preisseite (Mitglieder, Speicher) | Anzahl Kontakte | «übermässige Nutzung», ohne Zahlen | Speicher pro Abo | 1 Lizenz pro Person | Zahlen in den AGB, gestuftes Vorgehen |

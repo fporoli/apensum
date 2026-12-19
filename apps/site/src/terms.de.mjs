@@ -7,7 +7,7 @@
 // 6 weeks ahead (section 14), so date it in TERMS_UPDATED.
 
 /** The date of this version (UTC). */
-export const TERMS_UPDATED = new Date(Date.UTC(2026, 11, 11));
+export const TERMS_UPDATED = new Date(Date.UTC(2026, 11, 19));
 
 export const TERMS_SECTIONS = [
   ['Geltungsbereich und Vertragspartner', [
@@ -26,7 +26,7 @@ export const TERMS_SECTIONS = [
   ]],
   ['Vertragsschluss, Laufzeit und Kündigung', [
     '3.1 Der Vertrag kommt zustande, wenn der Kunde ein Konto eröffnet oder eine Lizenz bestellt.',
-    '3.2 Unternehmen: Lizenzen pro Person laufen monatlich und verlängern sich jeweils um einen Monat. Der Kunde kann sie jederzeit auf das Ende des laufenden Monats kündigen, auch indem er die Zahl der Personen in der App verringert.',
+    '3.2 Unternehmen: Lizenzen laufen jeweils ein Jahr ab der ersten Bestellung (Vertragsjahr) und verlängern sich um ein weiteres Jahr, wenn sie nicht spätestens einen Monat vor dessen Ende gekündigt werden. Kommen während des Vertragsjahres Personen oder Module hinzu, laufen sie bis zu dessen Ende mit. Verringert der Kunde die Zahl der Personen oder bestellt er ein Modul ab, gilt das ab dem nächsten Vertragsjahr.',
     '3.3 Vereine: Das Vereinsabonnement läuft pro Kalenderjahr und verlängert sich jeweils um ein Jahr, wenn es nicht spätestens einen Monat vor Jahresende gekündigt wird.',
     '3.4 Wir können den Vertrag mit einer Frist von 3 Monaten auf das Ende eines Monats kündigen, bei Vereinen auf das Ende des Kalenderjahres.',
     '3.5 Beide Seiten können aus wichtigem Grund fristlos kündigen, wir insbesondere bei schwerem oder wiederholtem Verstoss gegen Ziffer 6 oder 7 oder bei einem Zahlungsverzug von mehr als 60 Tagen trotz Mahnung.',
@@ -36,9 +36,9 @@ export const TERMS_SECTIONS = [
   ['Preise und Zahlung', [
     '4.1 Es gelten die Preise auf apensum.ch bei Vertragsschluss, in Schweizer Franken. Wir sind nicht mehrwertsteuerpflichtig und stellen keine Mehrwertsteuer in Rechnung; werden wir es, kommt sie zu den Preisen hinzu, und wir teilen das nach Ziffer 4.5 mit.',
     '4.2 Massgebend für die Lizenzgebühren der Unternehmen ist die Zahl der aktiven Personen der Organisation, für Vereine die Grösse des Mitgliederverzeichnisses nach Ziffer 13.',
-    '4.3 Rechnungen stellen wir im Voraus, monatlich für Unternehmen und jährlich für Vereine. Sie sind innert 30 Tagen zu bezahlen; danach ist der Kunde ohne Mahnung in Verzug.',
+    '4.3 Die Preise sind pro Monat angegeben; Rechnungen stellen wir jährlich im Voraus, für Unternehmen auf das Vertragsjahr und für Vereine auf das Kalenderjahr. Personen und Module, die während des Vertragsjahres hinzukommen, verrechnen wir anteilig ab dem Monat, in dem sie hinzukommen, bis zu dessen Ende mit einer Nachtragsrechnung. Rechnungen sind innert 30 Tagen zu bezahlen; danach ist der Kunde ohne Mahnung in Verzug.',
     '4.4 Bei Zahlungsverzug mahnen wir mit einer Frist von 14 Tagen. Danach können wir die lizenzierten Funktionen auf den Stand nach Ziffer 2.3 beschränken (lesen, stempeln, eigene Zeiterfassung), bis bezahlt ist. Gelöscht wird dabei nichts.',
-    '4.5 Preisänderungen teilen wir mindestens 2 Monate im Voraus per E-Mail mit. Sie gelten ab dem nächsten Monat (Unternehmen) bzw. dem nächsten Kalenderjahr (Vereine). Ist der Kunde nicht einverstanden, kann er auf ihr Inkrafttreten hin kündigen. Preise, die auf apensum.ch schon für später angekündigt sind, etwa die Vereinspreise ab 2028, sind keine Preisänderung.',
+    '4.5 Preisänderungen teilen wir mindestens 2 Monate im Voraus per E-Mail mit. Sie gelten ab dem nächsten Vertragsjahr (Unternehmen) bzw. dem nächsten Kalenderjahr (Vereine). Ist der Kunde nicht einverstanden, kann er auf ihr Inkrafttreten hin kündigen. Preise, die auf apensum.ch schon für später angekündigt sind, etwa die Vereinspreise ab 2028, sind keine Preisänderung.',
   ]],
   ['Verfügbarkeit, Wartung und Sicherungen', [
     '5.1 Wir betreiben den Dienst sorgfältig und bemühen uns um eine hohe Verfügbarkeit; eine bestimmte Verfügbarkeit sichern wir nicht zu.',
@@ -103,7 +103,7 @@ export const TERMS_SECTIONS = [
   ]],
   ['Änderungen dieser AGB', [
     '14.1 Wir können diese AGB ändern. Änderungen teilen wir mindestens 6 Wochen vor ihrem Inkrafttreten per E-Mail an die Inhaber der Organisation und in der App mit, mit einem Hinweis auf das Widerspruchsrecht.',
-    '14.2 Ist der Kunde nicht einverstanden, kann er bis zum Inkrafttreten widersprechen und den Vertrag auf diesen Zeitpunkt kündigen; Vereine erhalten den nicht genutzten Teil des Jahrespreises zurück. Widerspricht er nicht, gelten die neuen AGB als angenommen.',
+    '14.2 Ist der Kunde nicht einverstanden, kann er bis zum Inkrafttreten widersprechen und den Vertrag auf diesen Zeitpunkt kündigen; er erhält den nicht genutzten Teil der im Voraus bezahlten Gebühren zurück. Widerspricht er nicht, gelten die neuen AGB als angenommen.',
     '14.3 Änderungen, die nur zugunsten des Kunden sind oder die ein Gesetz verlangt, gelten ab ihrer Mitteilung.',
   ]],
   ['Schlussbestimmungen', [
