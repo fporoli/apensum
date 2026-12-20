@@ -2354,7 +2354,7 @@ BEGIN
   ON CONFLICT DO NOTHING;
 
   -- ---------------------------------------------------------------- trainings and J+S
-  -- Two teams: the juniors, a J+S course led by Marco (Monday and Thursday, 90 minutes in the Halle Oerlikon), and the
+  -- Two training groups (docs/DEV.md "Groups"): the juniors, a J+S course led by Marco (Monday and Thursday, 90 minutes in the Halle Oerlikon), and the
   -- active members led by Ueli (Tuesday evening). Their weekly times began 14 weeks back; each training since is
   -- ticked (about four in five came, the leaders always), one was cancelled for a school event, the juniors had a
   -- tournament, and their last training is not ticked yet (Marco's link). The juniors and Marco have J+S numbers but
@@ -2363,12 +2363,12 @@ BEGIN
   FROM (VALUES ('marco', '1048231'), ('lena', '2210457'), ('noah', '2187344'), ('mia', '2234019'), ('luca', '2198862'), ('nina', '2160935'))
     AS v(k, n)
   WHERE p.id = pg_temp.seed_id('club:p:' || v.k) AND p.js_number IS NULL;
-  INSERT INTO club.teams (id, organization_id, name, js, place, active, sort) VALUES
-    (pg_temp.seed_id('club:team:junioren'), org, 'Junioren', true, 'Halle Oerlikon', true, 0),
-    (pg_temp.seed_id('club:team:aktive'), org, 'Aktive', false, 'Sportplatz Oerlikon', true, 1)
+  INSERT INTO club.groups (id, organization_id, name, training, js, place, active, sort) VALUES
+    (pg_temp.seed_id('club:team:junioren'), org, 'Junioren', true, true, 'Halle Oerlikon', true, 0),
+    (pg_temp.seed_id('club:team:aktive'), org, 'Aktive', true, false, 'Sportplatz Oerlikon', true, 1)
   ON CONFLICT DO NOTHING;
-  INSERT INTO club.team_members (organization_id, team_id, person_id, role)
-  SELECT org, pg_temp.seed_id('club:team:' || v.team), pg_temp.seed_id('club:p:' || v.k), v.role
+  INSERT INTO club.group_members (organization_id, group_id, person_id, leader)
+  SELECT org, pg_temp.seed_id('club:team:' || v.team), pg_temp.seed_id('club:p:' || v.k), v.role = 'leader'
   FROM (VALUES ('junioren', 'marco', 'leader'), ('junioren', 'lena', 'athlete'), ('junioren', 'jan', 'athlete'), ('junioren', 'noah', 'athlete'),
                ('junioren', 'mia', 'athlete'), ('junioren', 'luca', 'athlete'), ('junioren', 'nina', 'athlete'),
                ('aktive', 'ueli', 'leader'), ('aktive', 'kevin', 'athlete'), ('aktive', 'fabian', 'athlete'), ('aktive', 'oliver', 'athlete'),
@@ -2383,7 +2383,7 @@ BEGIN
   INSERT INTO club.trainings (id, organization_id, team_id, schedule_id, day, starts, minutes, kind, place)
   SELECT pg_temp.seed_id('club:tr:' || s.id || ':' || d::date), org, s.team_id, s.id, d::date, s.starts, s.minutes, 'training', t.place
   FROM club.team_schedules s
-  JOIN club.teams t ON t.id = s.team_id
+  JOIN club.groups t ON t.id = s.team_id
   CROSS JOIN LATERAL generate_series(s.from_date, CURRENT_DATE + 28, interval '1 day') d
   WHERE s.organization_id = org AND extract(isodow FROM d) = s.weekday
   ON CONFLICT DO NOTHING;
@@ -2400,9 +2400,9 @@ BEGIN
     AND tr.id <> (SELECT id FROM club.trainings WHERE team_id = pg_temp.seed_id('club:team:junioren') AND kind = 'training' AND day < CURRENT_DATE
                   ORDER BY day DESC LIMIT 1);
   INSERT INTO club.training_attendance (organization_id, training_id, person_id, role, present)
-  SELECT org, tr.id, tm.person_id, tm.role, tm.role = 'leader' OR left(md5(tr.id::text || tm.person_id::text), 1) < 'd'
+  SELECT org, tr.id, tm.person_id, CASE WHEN tm.leader THEN 'leader' ELSE 'athlete' END, tm.leader OR left(md5(tr.id::text || tm.person_id::text), 1) < 'd'
   FROM club.trainings tr
-  JOIN club.team_members tm ON tm.team_id = tr.team_id
+  JOIN club.group_members tm ON tm.group_id = tr.team_id
   WHERE tr.organization_id = org AND tr.taken_at IS NOT NULL
   ON CONFLICT DO NOTHING;
 END
