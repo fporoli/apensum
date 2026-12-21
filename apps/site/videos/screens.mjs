@@ -22,6 +22,8 @@ const MEDIA = join(ROOT, '..', 'media');
 const OUT = join(ROOT, 'out');
 const BASE = process.env.RECORD_BASE || 'http://localhost:3001';
 const API = process.env.RECORD_API || 'http://localhost:8001/api/v1';
+/** The app's address as the shots show it, in place of the dev stack's (RECORD_BASE). */
+const SHOWN_APP = 'https://app.apensum.ch';
 const LANGS = ['de', 'fr', 'it', 'en'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -279,6 +281,14 @@ const SHOTS = {
   'club-fees': { user: 'admin', domain: 'social.com', hash: '#/club-fees' },
   'club-payments': { user: 'admin', domain: 'social.com', hash: '#/club-payments' },
   'club-helpers': { user: 'admin', domain: 'social.com', hash: '#/club-helpers' },
+  // Social's dates: training for everyone, the juniors' match and the Festkomitee's meeting for their groups (seed.sql).
+  'club-dates': { user: 'admin', domain: 'social.com', hash: '#/events' },
+  // Social's own website (module website) as visitors see it: written once, in German, so one picture for every language.
+  'club-site': { publicSite: 'social', langs: ['de'] },
+  // The Website page where the board makes it: the pages with their blocks.
+  'club-website': { user: 'admin', domain: 'social.com', hash: '#/website' },
+  // The outlays members handed in through their personal link, in the cash book's tab Auslagen.
+  'club-outlays': { user: 'admin', domain: 'social.com', hash: '#/club-cash?view=outlays' },
   // The assembly of last spring opened: its items, the attendance and the minutes.
   'club-assembly': { user: 'admin', domain: 'social.com', hash: '#/club-assembly', async go(p) {
     await p.locator('main').getByText(/20\d\d$/).filter({ hasText: /^(Generalversammlung|Assemblée générale|Assemblea generale|General assembly)/ }).first().click();
@@ -346,6 +356,21 @@ const CONTEXT = { viewport: { width: 1320, height: 820 }, deviceScaleFactor: 2, 
 const PHONE = { ...CONTEXT, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 
 /** The login card in `lang` (the app keeps the language in localStorage), on tab `tab`. */
+/** A club's own website as visitors see it (the API serves it at <name>.localhost in development), its top: menu, title picture, background. */
+async function shootPublicSite(browser, name, file) {
+  const context = await browser.newContext(CONTEXT);
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    const api = new URL(API);
+    await page.goto(`${api.protocol}//${name}.localhost:${api.port}${api.pathname}/public/site/`);
+    await sleep(1500);
+    await page.screenshot({ path: file, type: 'jpeg', quality: 82 });
+  } finally {
+    await context.close();
+  }
+}
+
 async function shootSignedOut(browser, lang, tab, file) {
   const context = await browser.newContext(CONTEXT);
   try {
@@ -436,6 +461,12 @@ async function shootIn(page, id, shot, file) {
   }
   const vp = page.viewportSize();
   await page.mouse.move(2, vp.height - 2); // no hover effects or tooltips
+  // Links the page shows (helper page, sign-up form) with the app's real address, not the dev stack's.
+  await page.evaluate(([from, to]) => {
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) if (n.nodeValue.includes(from)) n.nodeValue = n.nodeValue.split(from).join(to);
+    for (const i of document.querySelectorAll('input, textarea')) if (i.value.includes(from)) i.value = i.value.split(from).join(to);
+  }, [new URL(BASE).origin, SHOWN_APP]);
   await sleep(400);
   // The page without the assistant's tab on the right edge; `full` keeps navbar and app bar.
   const b = await page.locator('main').first().boundingBox();
@@ -484,6 +515,14 @@ try {
     const sessions = new Map();
     for (const id of ids) {
       const shot = SHOTS[id];
+      if (shot.langs && !shot.langs.includes(lang)) continue;
+      if (shot.publicSite) {
+        const file = join(MEDIA, `feature-${id}-${lang}.jpg`);
+        await shootPublicSite(browser, shot.publicSite, file)
+          .then(() => console.log(`screens: ${file}`))
+          .catch((err) => console.error(`screens: ${id} (${lang}) failed: ${err instanceof Error ? err.message.split('\n')[0] : err}`));
+        continue;
+      }
       if (shot.signedOut !== undefined) {
         const file = join(MEDIA, `feature-${id}-${lang}.jpg`);
         await shootSignedOut(browser, lang, shot.signedOut, file)

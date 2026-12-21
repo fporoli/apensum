@@ -100,14 +100,15 @@ export const CONTACT_TOPICS = ['general', 'demo', 'pilot', 'pricing', 'invest'];
 
 const checklist = (items) => `<ul class="checklist">${items.map((i) => `<li>${icon('check')}<span>${i}</span></li>`).join('')}</ul>`;
 
-function ctaBand(ctx) {
+/** The band asking to try the demo; a page may say what the demo shows for it (`textKey`, the clubs page: its club). */
+function ctaBand(ctx, textKey = 'cta.text') {
   const { t } = ctx;
   return `<section class="section">
   <div class="wrap">
     <div class="cta-band">
       <div>
         <h2>${t('cta.title')}</h2>
-        <p>${t('cta.text')}</p>
+        <p>${t(textKey)}</p>
       </div>
       <div class="actions">
         <a class="btn btn-light" href="${ctx.demo}">${t('cta.demo')}${icon('arrow')}</a>
@@ -1327,7 +1328,7 @@ const CLUB_ONLINE = [['website', 'globe'], ['library', 'doc'], ['events', 'bell'
 /** The club's inventory (the core's lists, docs/dev/FEATURES.md "Lists"): its pictures (feature-club-<id>-<lang>.jpg, videos/screens.mjs). */
 const CLUB_INVENTORY_SHOTS = ['stocktaking', 'totals'];
 /** The club pages shown in the clubs page's gallery (feature-club-<id>-<lang>.jpg, videos/screens.mjs). */
-const CLUB_SHOTS = ['fees', 'payments', 'cash', 'helpers', 'assembly', 'trainings', 'applications', 'mailings'];
+const CLUB_SHOTS = ['fees', 'payments', 'cash', 'helpers', 'dates', 'assembly', 'trainings', 'applications', 'mailings', 'outlays'];
 /** What club software seldom has all of (clubs.edge.*). */
 const CLUB_EDGE = [
   ['helpers', 'clock'], ['js', 'calendar'], ['assembly', 'handshake'],
@@ -1369,7 +1370,7 @@ function clubPricing(ctx) {
       </div>
     </article>`).join('\n    ')}
     </div>
-    ${checklist(t.list('clubs.pricing.items'))}
+    <div style="margin-top: 32px;">${checklist(t.list('clubs.pricing.items'))}</div>
     <p class="muted small note-block">${t('clubs.pricing.note')}</p>
   </div>
 </section>`;
@@ -1388,6 +1389,7 @@ export function clubs(ctx) {
   const gallery = CLUB_SHOTS.map((k) => shot(ctx, `club-${k}`, t(`clubs.shot.${k}`))).filter(Boolean);
   // The inventory: the list, then stocktaking and totals side by side.
   const inventoryFirst = shot(ctx, 'club-inventory', t('clubs.shot.inventory'));
+  const siteShots = [shot(ctx, 'club-site', t('clubs.shot.site')), shot(ctx, 'club-website', t('clubs.shot.website'))].filter(Boolean);
   const inventoryShots = CLUB_INVENTORY_SHOTS.map((k) => shot(ctx, `club-${k}`, t(`clubs.shot.${k}`))).filter(Boolean);
   const body = `
 <section class="page-head">
@@ -1463,8 +1465,17 @@ ${gallery.length ? `<section class="section band">
       <h2>${t('clubs.online.title')}</h2>
       <p class="lead">${t('clubs.online.lead')}</p>
     </div>
-    <div class="grid grid-3">
-    ${CLUB_ONLINE.map((c) => card('clubs.online', c)).join('\n    ')}
+    <div class="split top" style="margin-bottom: 48px;">
+      <div>
+        <p class="eyebrow">${icon('globe')}${t('clubs.site.eyebrow')}</p>
+        <h3 style="font-size: 1.6rem; margin: 0 0 12px;">${t('clubs.site.title')}</h3>
+        <p class="lead">${t('clubs.site.lead')}</p>
+        ${checklist(t.list('clubs.site.items'))}
+      </div>
+      ${siteShots.length ? `<div class="shots">${siteShots.join('')}</div>` : ''}
+    </div>
+    <div class="grid grid-2">
+    ${CLUB_ONLINE.filter(([id]) => id !== 'website').map((c) => card('clubs.online', c)).join('\n    ')}
     </div>
   </div>
 </section>
@@ -1499,7 +1510,7 @@ ${gallery.length ? `<section class="section band">
 </section>
 
 ${clubPricing(ctx)}
-${ctaBand(ctx)}`;
+${ctaBand(ctx, 'cta.textClub')}`;
 
   return layout(ctx, { title: t('clubs.meta.title'), description: t('clubs.meta.description'), body });
 }
