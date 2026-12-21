@@ -1207,14 +1207,40 @@ JOIN (VALUES ('Training', '9c743568-3333-3333-3333-333333333302', 'yes', ''),
 WHERE e.organization_id = 'd50f9396-5c5c-5c5c-5c5c-5c5c5c5c5c5c'
 ON CONFLICT (event_id, user_id) DO NOTHING;
 
+-- Social's dates for its Gruppen (217, event_audiences; the club's seed makes the groups with these ids): the juniors'
+-- match on the second Saturday ahead and their tournament two weeks later, and the Festkomitee's meeting in ten days.
+-- The juniors have no accounts: Lena already said yes through her personal link (event_guest_responses).
+INSERT INTO events (id, organization_id, title, description, location, starts_at, original_start, ends_at, all_day, ask_response, mail_invite, answers_public, created_by)
+SELECT pg_temp.seed_id('social:' || v.k), 'd50f9396-5c5c-5c5c-5c5c-5c5c5c5c5c5c', v.title, v.description, v.location,
+       (v.d + v.s) AT TIME ZONE 'Europe/Zurich', (v.d + v.s) AT TIME ZONE 'Europe/Zurich', (v.d + v.e) AT TIME ZONE 'Europe/Zurich',
+       false, true, false, true, '9c743568-3333-3333-3333-333333333301'
+FROM (SELECT 'match' AS k, 'Match gegen FC Seebach' AS title, 'Besammlung 13.15 Uhr beim Clubhaus.' AS description, 'Sportplatz Oerlikon' AS location,
+             (CURRENT_DATE + (13 - extract(isodow FROM CURRENT_DATE)::int))::date AS d, TIME '14:00' AS s, TIME '16:00' AS e
+      UNION ALL
+      SELECT 'tournament', 'Hallenturnier Junioren', 'Mit Zvieri; Eltern als Fahrer willkommen.', 'Halle Wallisellen',
+             (CURRENT_DATE + (27 - extract(isodow FROM CURRENT_DATE)::int))::date, TIME '09:00', TIME '15:00'
+      UNION ALL
+      SELECT 'fest-meeting', 'Sitzung Festkomitee', 'Programm und Helferplan fürs Sommerfest.', 'Clubhaus',
+             (CURRENT_DATE + 10)::date, TIME '19:30', TIME '21:00') v
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO event_audiences (event_id, ref)
+SELECT pg_temp.seed_id('social:' || v.k), 'club:group:' || pg_temp.seed_id(v.g)
+FROM (VALUES ('match', 'club:team:junioren'), ('tournament', 'club:team:junioren'), ('fest-meeting', 'club:group:fest')) AS v(k, g)
+WHERE EXISTS (SELECT 1 FROM events e WHERE e.id = pg_temp.seed_id('social:' || v.k))
+ON CONFLICT DO NOTHING;
+INSERT INTO event_guest_responses (event_id, person_ref, answer, reason, answered_at, via)
+SELECT pg_temp.seed_id('social:match'), 'club:person:' || pg_temp.seed_id('club:p:lena'), 'yes', '', now(), 'link' -- real time: when the demo's answer was given
+WHERE EXISTS (SELECT 1 FROM events e WHERE e.id = pg_temp.seed_id('social:match'))
+ON CONFLICT DO NOTHING;
+
 -- Social's website (183, module "website"), at social.<SITES_DOMAIN> (dev: http://social.localhost:8001/api/v1/public/site/):
 -- a home page with the dates for the website, the sign-up form, the helper shifts open to sign up and the public documents, and a page about the club.
 -- Its dates go on the website once, with the site (a database seeded before keeps what its people chose since).
 UPDATE events SET on_website = true
 WHERE organization_id = 'd50f9396-5c5c-5c5c-5c5c-5c5c5c5c5c5c' AND title IN ('Training', 'Vereinsversammlung', 'Weihnachtsessen')
   AND NOT EXISTS (SELECT 1 FROM websites WHERE organization_id = 'd50f9396-5c5c-5c5c-5c5c-5c5c5c5c5c5c');
-INSERT INTO websites (organization_id, name, title, published, template, language, contact_email)
-VALUES ('d50f9396-5c5c-5c5c-5c5c-5c5c5c5c5c5c', 'social', 'Verein Social', true, 'friendly', 'de', 'admin@social.example')
+INSERT INTO websites (organization_id, name, title, published, template, language, contact_email, background)
+VALUES ('d50f9396-5c5c-5c5c-5c5c-5c5c5c5c5c5c', 'social', 'Verein Social', true, 'friendly', 'de', 'admin@social.example', 'mountains')
 ON CONFLICT DO NOTHING;
 INSERT INTO website_pages (id, organization_id, path, title, body, in_menu, sort_order)
 VALUES (pg_temp.seed_id('social:site:home'), 'd50f9396-5c5c-5c5c-5c5c-5c5c5c5c5c5c', '', 'Willkommen',
@@ -1231,6 +1257,19 @@ ON CONFLICT DO NOTHING;
 -- A home page seeded before the helper shifts came gets them, as long as nobody changed it since.
 UPDATE website_pages SET body = E'Wir sind **Social**, ein kleiner Verein mit Training jeden Dienstag auf dem Sportplatz Allmend. Neue Gesichter sind immer willkommen.\n\n## Nächste Termine\n\n[[events]]\n\n## Mitmachen\n\nKomm unverbindlich an ein Training oder melde dich gleich an.\n\n[[club_join]]\n\n## Mithelfen\n\nFür unsere Anlässe brauchen wir Helferinnen und Helfer. Hier siehst du, wo noch Plätze frei sind; als Mitglied bekommst du deinen Link zum Eintragen per Mail.\n\n[[club_helpers]]\n\n[[library]]'
 WHERE id = pg_temp.seed_id('social:site:home') AND body = E'Wir sind **Social**, ein kleiner Verein mit Training jeden Dienstag auf dem Sportplatz Allmend. Neue Gesichter sind immer willkommen.\n\n## Nächste Termine\n\n[[events]]\n\n## Mitmachen\n\nKomm unverbindlich an ein Training oder melde dich gleich an.\n\n[[club_join]]\n\n[[library]]';
+
+-- Visitor counts (207): Social's site on the days before today (today counts real visits), so the Website page's chart
+-- shows something; made-up numbers without random() (a second seed gives the same), more on Tuesdays (training) and in
+-- the summer (the fest). A day already counted keeps its number.
+INSERT INTO website_views (organization_id, day, path, views)
+SELECT 'd50f9396-5c5c-5c5c-5c5c-5c5c5c5c5c5c'::uuid, CURRENT_DATE - d, p.path,
+       p.base + (d * 7 + p.k * 3) % 9
+         + CASE WHEN extract(isodow FROM CURRENT_DATE - d) = 2 THEN p.base ELSE 0 END
+         + CASE WHEN extract(month FROM CURRENT_DATE - d) IN (6, 7) THEN p.base / 2 ELSE 0 END
+FROM generate_series(1, 400) AS d,
+     (VALUES ('', 14, 1), ('ueber-uns', 5, 2), ('material', 2, 3)) AS p(path, base, k)
+WHERE EXISTS (SELECT 1 FROM websites WHERE organization_id = 'd50f9396-5c5c-5c5c-5c5c-5c5c5c5c5c5c')
+ON CONFLICT DO NOTHING;
 
 -- Lists (190, module "lists"): Acme's office library, its shared shopping list (checked off) and its staff market,
 -- Social's material (who manages lists adds to it: the board). Fixed ids; a list seeded before keeps what its people changed since.
@@ -1797,12 +1836,12 @@ BEGIN
   -- ---------------------------------------------------------------- settings, categories, fees
   INSERT INTO club.settings (organization_id, name, street, zip, city, country, iban, email, due_days, message,
       reminder_levels, reminder_grace, reminder_days, reminder_fee_1, reminder_fee_2, reminder_fee_3,
-      signup_open, signup_text, helper_rate, helper_reminders)
+      signup_open, signup_text, helper_rate, helper_reminders, js)
   VALUES (org, 'Sportverein Social', 'Sportweg 12', '8050', 'Zürich', 'CH', iban, 'kasse@social.example', 30,
       'Danke für deinen Beitrag! Fragen beantwortet unsere Kassierin Uma gerne: kasse@social.example.',
       2, 10, 14, 0, 10, 0,
       true, 'Schön, dass du bei uns mitmachen willst! Das Training ist jeden Dienstag ab 19 Uhr in der Halle Oerlikon; komm einfach vorbei.',
-      25, false)
+      25, false, true)
   ON CONFLICT DO NOTHING;
 
   -- Juniors do not vote at the general assembly.
@@ -2341,8 +2380,8 @@ BEGIN
   ON CONFLICT DO NOTHING;
 
   -- ---------------------------------------------------------------- groups
-  -- Two free groups (docs/DEV.md "Groups"): the club party's committee, led by Giulia with Oliver at the till, and the
-  -- groundskeepers, Mario keeping the keys.
+  -- Free groups (docs/DEV.md "Groups"): the club party's committee, led by Giulia with Oliver at the till, and the
+  -- groundskeepers, Mario keeping the keys (the teams by age follow below the register).
   INSERT INTO club.groups (id, organization_id, name) VALUES
     (pg_temp.seed_id('club:group:fest'), org, 'Festkomitee'),
     (pg_temp.seed_id('club:group:platz'), org, 'Platzwarte')
@@ -2407,6 +2446,16 @@ BEGIN
   ON CONFLICT DO NOTHING;
 END
 $club$;
+
+-- Social's teams by age, as a football club names them, still empty (docs/DEV.md "Groups"); outside the register's
+-- block, so a Social seeded before gets them too. A name the club already has (case aside) is left alone.
+INSERT INTO club.groups (id, organization_id, name)
+SELECT pg_temp.seed_id('club:group:' || v.name), o.id, v.name
+FROM organizations o
+CROSS JOIN (VALUES ('1. Mannschaft'), ('2. Mannschaft'), ('Junioren A'), ('Junioren B'), ('Junioren C'), ('Junioren D-7 11-12'),
+                   ('Junioren D-9 12-13'), ('Junioren E 9-10'), ('Junioren F 7-8'), ('Junioren G 5-6'), ('Senioren')) AS v(name)
+WHERE o.id = 'd50f9396-5c5c-5c5c-5c5c-5c5c5c5c5c5c'
+ON CONFLICT DO NOTHING;
 -- ---------------------------------------------------------------- plugins/expenses/seed.sql
 -- The expenses plugin's demo data (docs/PLUGINS.md, "Seed"). Runs after the core's
 -- infra/postgres/seeds/seed.sql in the same transaction (infra/postgres/run-seed.mjs, the VPS and
