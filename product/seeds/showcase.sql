@@ -2456,6 +2456,13 @@ CROSS JOIN (VALUES ('1. Mannschaft'), ('2. Mannschaft'), ('Junioren A'), ('Junio
                    ('Junioren D-9 12-13'), ('Junioren E 9-10'), ('Junioren F 7-8'), ('Junioren G 5-6'), ('Senioren')) AS v(name)
 WHERE o.id = 'd50f9396-5c5c-5c5c-5c5c-5c5c5c5c5c5c'
 ON CONFLICT DO NOTHING;
+-- The juniors' teams stand under the training group Junioren (029, "Groups in groups"), so a date or a mailing for the
+-- Junioren reaches them too; a team the club has put elsewhere (or at the top on purpose) since keeps its place.
+UPDATE club.groups g SET parent_id = pg_temp.seed_id('club:team:junioren')
+WHERE g.organization_id = 'd50f9396-5c5c-5c5c-5c5c-5c5c5c5c5c5c' AND g.parent_id IS NULL
+  AND g.id IN (SELECT pg_temp.seed_id('club:group:' || n) FROM unnest(ARRAY['Junioren A', 'Junioren B', 'Junioren C',
+    'Junioren D-7 11-12', 'Junioren D-9 12-13', 'Junioren E 9-10', 'Junioren F 7-8', 'Junioren G 5-6']) AS n)
+  AND EXISTS (SELECT 1 FROM club.groups j WHERE j.id = pg_temp.seed_id('club:team:junioren') AND j.organization_id = g.organization_id);
 -- ---------------------------------------------------------------- plugins/expenses/seed.sql
 -- The expenses plugin's demo data (docs/PLUGINS.md, "Seed"). Runs after the core's
 -- infra/postgres/seeds/seed.sql in the same transaction (infra/postgres/run-seed.mjs, the VPS and
