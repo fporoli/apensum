@@ -46,6 +46,9 @@ test('it knows the modules (ERP, CRM, clubs), the backups and each module\'s pri
   assert.match(k, /^erp\./m);
   assert.match(k, /^sales\./m);
   assert.match(k, /^clubs\./m);
+  assert.match(k, /^pillars\.absences\.title: Absenzen/m);
+  assert.match(k, /^swiss\.items: Feiertage aller 26 Kantone/m);
+  assert.match(k, /^secTeaser\.title: /m);
   assert.match(k, /security\.backup\.text: Jede Organisation wird einzeln gesichert/);
   const p = priceKnowledge(de as Record<string, unknown>, prices);
   assert.match(p, /price\.expenses: Spesen: CHF 1\.50 \(Einführungspreis 2027\), CHF 3\.– \(Ab 2028\), pro Person und Monat/);
