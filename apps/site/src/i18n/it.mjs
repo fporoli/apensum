@@ -1669,7 +1669,7 @@ export default {
   "clubs.edge.move.title": "Andarsene in ogni momento – con tutto",
   "clubs.edge.move.text": "Il nucleo è open source. Un'associazione trasloca su una propria installazione con registro, fatture, cassa, allenamenti e utenti: cifrati, in un unico file.",
   "clubs.edge.grows.title": "Cresce con l'associazione",
-  "clubs.edge.grows.text": "Spese dei soci, piani dei turni per la buvette e il custode del campo, appuntamenti, documenti e un sito web proprio: tutto nella stessa app, in quattro lingue, su server in Svizzera.",
+  "clubs.edge.grows.text": "Spese anticipate dai soci, piani dei turni per la buvette e il custode del campo, appuntamenti, documenti e un sito web proprio: tutto nella stessa app, in quattro lingue, su server in Svizzera.",
   "clubs.pricing.anchor": "prezzi",
   "clubs.pricing.title": "Prezzi per le associazioni",
   "clubs.pricing.lead": "Un prezzo all'anno, secondo la dimensione del registro dei soci. Gli account del comitato e di chi aiuta a gestire sono inclusi.",

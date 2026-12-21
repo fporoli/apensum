@@ -1670,7 +1670,7 @@ export default {
   "clubs.edge.move.title": "Partir à tout moment – avec tout",
   "clubs.edge.move.text": "Le cœur est open source. Une association déménage sur sa propre installation avec son registre, ses factures, sa caisse, ses entraînements et ses utilisateurs : chiffrés, dans un seul fichier.",
   "clubs.edge.grows.title": "Grandit avec l'association",
-  "clubs.edge.grows.text": "Frais des membres, plannings pour la buvette et le gardien du terrain, rendez-vous, documents et un site web propre : tout dans la même application, en quatre langues, sur des serveurs en Suisse.",
+  "clubs.edge.grows.text": "Débours des membres, plannings pour la buvette et le gardien du terrain, rendez-vous, documents et un site web propre : tout dans la même application, en quatre langues, sur des serveurs en Suisse.",
   "clubs.pricing.anchor": "tarifs",
   "clubs.pricing.title": "Tarifs pour les associations",
   "clubs.pricing.lead": "Un prix par an, selon la taille du registre des membres. Les comptes du comité et de tous ceux qui aident à gérer sont compris.",

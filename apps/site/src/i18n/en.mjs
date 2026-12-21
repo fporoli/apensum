@@ -1670,7 +1670,7 @@ export default {
   "clubs.edge.move.title": "Move out any time – with everything",
   "clubs.edge.move.text": "The core is open source. A club moves to its own installation with its register, invoices, cash book, trainings and users: encrypted, in one file.",
   "clubs.edge.grows.title": "Grows with the club",
-  "clubs.edge.grows.text": "Members' expenses, rosters for the snack bar and the groundskeeper, dates, documents and a website of its own: all in the same app, in four languages, on servers in Switzerland.",
+  "clubs.edge.grows.text": "Members' outlays, rosters for the snack bar and the groundskeeper, dates, documents and a website of its own: all in the same app, in four languages, on servers in Switzerland.",
   "clubs.pricing.anchor": "pricing",
   "clubs.pricing.title": "Prices for clubs",
   "clubs.pricing.lead": "One price a year, by the size of the member register. Accounts for the board and everyone who helps run the club are included.",

@@ -1669,7 +1669,7 @@ export default {
   "clubs.edge.move.title": "Jederzeit ausziehen – mit allem",
   "clubs.edge.move.text": "Der Kern ist Open Source. Ein Verein zieht mit Verzeichnis, Rechnungen, Kasse, Trainings und Benutzern auf eine eigene Installation um: verschlüsselt, in einer Datei.",
   "clubs.edge.grows.title": "Wächst mit dem Verein",
-  "clubs.edge.grows.text": "Spesen der Mitglieder, Einsatzpläne für Buvette und Platzwart, Termine, Ablage und eine eigene Website: alles in derselben App, in vier Sprachen, auf Servern in der Schweiz.",
+  "clubs.edge.grows.text": "Auslagen der Mitglieder, Einsatzpläne für Buvette und Platzwart, Termine, Ablage und eine eigene Website: alles in derselben App, in vier Sprachen, auf Servern in der Schweiz.",
   "clubs.pricing.anchor": "preise",
   "clubs.pricing.title": "Preise für Vereine",
   "clubs.pricing.lead": "Ein Preis pro Jahr, nach Grösse des Mitgliederverzeichnisses. Konten für den Vorstand und alle, die mitverwalten, sind inbegriffen.",
