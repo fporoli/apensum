@@ -1634,7 +1634,7 @@ export default {
   "clubs.online.library.title": "Archivio",
   "clubs.online.library.text": "Cartelle di documenti a tre livelli: pubblico, per i soci e solo per il comitato – statuti, regolamenti, verbali.",
   "clubs.online.events.title": "Appuntamenti e news",
-  "clubs.online.events.text": "Manifestazioni con risposte, news a tutti i soci; le manifestazioni e gli allenamenti dell’associazione sono nel calendario.",
+  "clubs.online.events.text": "Appuntamenti per tutti o per singoli gruppi, con risposte anche senza account: con il link personale o l’invito del calendario. News a tutti i soci; le manifestazioni e gli allenamenti dell’associazione sono nel calendario.",
   'clubs.inventory.eyebrow': "Inventario",
   'clubs.inventory.title': "Materiale e inventario, con il conteggio sul telefono",
   'clubs.inventory.lead': "Ciò che l’associazione possiede, dov’è e chi lo custodisce – e contato una volta all’anno, senza Excel.",

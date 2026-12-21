@@ -1634,7 +1634,7 @@ export default {
   "clubs.online.library.title": "Ablage",
   "clubs.online.library.text": "Ordner für Dokumente in drei Stufen: öffentlich, für die Mitglieder und nur für den Vorstand – Statuten, Reglemente, Protokolle.",
   "clubs.online.events.title": "Termine und News",
-  "clubs.online.events.text": "Anlässe mit Zu- und Absagen, News an alle Mitglieder; die Anlässe und Trainings des Vereins stehen im Kalender.",
+  "clubs.online.events.text": "Termine für alle oder für einzelne Gruppen, mit Zu- und Absagen auch ohne Konto: über den persönlichen Link oder die Kalendereinladung. News an alle Mitglieder; die Anlässe und Trainings des Vereins stehen im Kalender.",
   'clubs.inventory.eyebrow': "Inventur",
   'clubs.inventory.title': "Material und Inventar, mit Inventur am Handy",
   'clubs.inventory.lead': "Was der Verein hat, wo es ist und bei wem – und einmal im Jahr gezählt, ohne Excel.",

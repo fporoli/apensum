@@ -1635,7 +1635,7 @@ export default {
   "clubs.online.library.title": "Library",
   "clubs.online.library.text": "Folders for documents at three levels: public, for the members and for the board only – statutes, regulations, minutes.",
   "clubs.online.events.title": "Dates and news",
-  "clubs.online.events.text": "Events with replies, news to all members; the club's events and trainings are in the calendar.",
+  "clubs.online.events.text": "Dates for everyone or for single groups, with replies even without an account: through the personal link or the calendar invitation. News to all members; the club's events and trainings are in the calendar.",
   'clubs.inventory.eyebrow': "Stocktaking",
   'clubs.inventory.title': "Material and inventory, with stocktaking on the phone",
   'clubs.inventory.lead': "What the club owns, where it is and who keeps it – and counted once a year, without Excel.",

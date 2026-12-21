@@ -1635,7 +1635,7 @@ export default {
   "clubs.online.library.title": "Bibliothèque",
   "clubs.online.library.text": "Des dossiers de documents à trois niveaux : public, pour les membres et pour le comité seulement – statuts, règlements, procès-verbaux.",
   "clubs.online.events.title": "Rendez-vous et news",
-  "clubs.online.events.text": "Manifestations avec réponses, news à tous les membres ; les manifestations et entraînements de l’association figurent dans le calendrier.",
+  "clubs.online.events.text": "Rendez-vous pour tous ou pour certains groupes, avec réponses même sans compte : par le lien personnel ou l’invitation de calendrier. News à tous les membres ; les manifestations et entraînements de l’association figurent dans le calendrier.",
   'clubs.inventory.eyebrow': "Inventaire",
   'clubs.inventory.title': "Matériel et inventaire, avec le comptage sur le téléphone",
   'clubs.inventory.lead': "Ce que possède l’association, où c’est et qui le garde – et compté une fois par an, sans Excel.",
