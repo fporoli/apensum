@@ -13,6 +13,20 @@ export function esc(value) {
 }
 
 /**
+ * French punctuation as French typesetting has it, so a line never starts with it: a narrow space that does not
+ * break before ; ! ? and inside « » (added where the text has none), a space that does not break before :.
+ * Only a space before the sign counts, so addresses (https://, ?topic=) and times (19:00) stay as they are.
+ */
+export function frenchSpaces(s) {
+  return s
+    .replace(/ ([;!?»])/g, '\u202f$1')
+    .replace(/ :/g, '\u00a0:')
+    .replace(/« /g, '«\u202f')
+    .replace(/«(?=\S)/g, '«\u202f')
+    .replace(/(?<=\S)»/g, '\u202f»');
+}
+
+/**
  * `t(key, vars)` returns the escaped text, `t.list(key)` an array of escaped lines. A missing key
  * or placeholder throws, so a gap in a dictionary fails the build instead of shipping.
  */
@@ -21,6 +35,8 @@ export function translator(dict, lang) {
     if (!(key in dict)) throw new Error(`site: missing ${lang} text "${key}"`);
     return dict[key];
   };
+  /** French spaces that never break (frenchSpaces), on the text as written, before placeholders are filled. */
+  const typo = lang === 'fr' ? frenchSpaces : (s) => s;
   const fill = (s, vars, key) =>
     s.replace(/\{\{(\w+)\}\}/g, (_, k) => {
       if (!vars || !(k in vars)) throw new Error(`site: ${lang} "${key}" needs {{${k}}}`);
@@ -29,7 +45,7 @@ export function translator(dict, lang) {
   const t = (key, vars) => {
     const v = raw(key);
     if (typeof v !== 'string') throw new Error(`site: ${lang} "${key}" is a list`);
-    return esc(fill(v, vars, key));
+    return esc(fill(typo(v), vars, key));
   };
   /** The text as written (not escaped), for JSON that is escaped as a whole (the chatbot's texts). */
   t.raw = (key) => {
@@ -40,7 +56,7 @@ export function translator(dict, lang) {
   t.list = (key, vars) => {
     const v = raw(key);
     if (!Array.isArray(v)) throw new Error(`site: ${lang} "${key}" is not a list`);
-    return v.map((s) => esc(vars ? fill(s, vars, key) : s));
+    return v.map((s) => esc(vars ? fill(typo(s), vars, key) : typo(s)));
   };
   return t;
 }

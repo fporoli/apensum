@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DICTS, build, jpegSize, missingOperatorFields } from '../build.mjs';
-import { LANGS, MOVED, PAGES, pagePath, redirectsCaddy } from '../src/layout.mjs';
+import { LANGS, MOVED, PAGES, frenchSpaces, pagePath, redirectsCaddy, translator } from '../src/layout.mjs';
 import { preferredLang } from '../serve.mjs';
 import baseConfig from '../site.config.mjs';
 
@@ -432,4 +432,14 @@ test('structured data: who runs the site on every page, the website and the appl
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
+});
+
+test('French texts keep their punctuation on the line before it; other languages and addresses stay as written', () => {
+  assert.equal(frenchSpaces('Photos ; bandeaux : oui ! Vraiment ? « Social » et «Verein Social»'),
+    'Photos\u202f; bandeaux\u00a0: oui\u202f! Vraiment\u202f? «\u202fSocial\u202f» et «\u202fVerein Social\u202f»');
+  assert.equal(frenchSpaces('https://app.apensum.ch/?topic=demo à 19:00'), 'https://app.apensum.ch/?topic=demo à 19:00');
+  const dict = { a: 'Liens : {{url}}', l: ['Un ; deux'] };
+  assert.equal(translator(dict, 'fr')('a', { url: 'https://x.ch/?a=b' }), 'Liens\u00a0: https://x.ch/?a=b');
+  assert.deepEqual(translator(dict, 'fr').list('l'), ['Un\u202f; deux']);
+  assert.equal(translator(dict, 'de')('a', { url: 'x' }), 'Liens : x');
 });

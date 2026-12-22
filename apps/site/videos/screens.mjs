@@ -355,7 +355,6 @@ const CONTEXT = { viewport: { width: 1320, height: 820 }, deviceScaleFactor: 2, 
 /** An iPhone-sized screen (390 x 844 points) with touch, for the `phone` shots. */
 const PHONE = { ...CONTEXT, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 
-/** The login card in `lang` (the app keeps the language in localStorage), on tab `tab`. */
 /** A club's own website as visitors see it (the API serves it at <name>.localhost in development), its top: menu, title picture, background. */
 async function shootPublicSite(browser, name, file) {
   const context = await browser.newContext(CONTEXT);
@@ -371,6 +370,7 @@ async function shootPublicSite(browser, name, file) {
   }
 }
 
+/** The login card in `lang` (the app keeps the language in localStorage), on tab `tab`. */
 async function shootSignedOut(browser, lang, tab, file) {
   const context = await browser.newContext(CONTEXT);
   try {
@@ -509,6 +509,7 @@ for (const id of ids) if (!SHOTS[id]) throw new Error(`unknown shot ${id} (${Obj
 mkdirSync(MEDIA, { recursive: true });
 mkdirSync(OUT, { recursive: true });
 await prepare();
+if (ids.includes('club-inventory')) await discardStocktaking(); // one left open by an earlier run
 const browser = await chromium.launch();
 try {
   for (const lang of LANGS) {
@@ -547,8 +548,9 @@ try {
       if (shot.full) await page.keyboard.press('Escape').catch(() => {});
     }
     for (const { context } of sessions.values()) await context.close();
+    // The stocktaking this language started goes before the next language's inventory shot, which would show it open.
+    if (ids.includes('club-stocktaking')) await discardStocktaking();
   }
 } finally {
   await browser.close();
-  if (ids.includes('club-stocktaking')) await discardStocktaking();
 }
