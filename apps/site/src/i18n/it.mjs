@@ -1199,7 +1199,7 @@ export default {
   'billing.cards.qr.title': "Fattura QR",
   'billing.cards.qr.text': "All’emissione la fattura riceve il numero successivo e un riferimento QR (con un QR-IBAN) o un riferimento RF. Il PDF nella lingua del cliente contiene la ricevuta e la sezione pagamento.",
   'billing.cards.export.title': "Export contabile",
-  'billing.cards.export.text': "Le fatture emesse in un periodo, debitori contro ricavi per aliquota IVA: in CSV o come file d’importazione per Banana.",
+  'billing.cards.export.text': "Le fatture emesse in un periodo, debitori contro ricavi per aliquota IVA, e i pagamenti ricevuti, banca contro debitori. Insieme ai pagamenti raggruppati delle spese in un unico file: in CSV per Bexio e Abacus o come file d’importazione per Banana.",
   'billing.cards.once.title': "Ogni posizione una sola volta",
   'billing.cards.once.text': "Una bozza riserva le sue ore e spese; eliminarla o annullarla le libera. Una fattura emessa resta com’è: pagata o annullata.",
   'billing.checkItems': [

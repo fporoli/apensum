@@ -1200,7 +1200,7 @@ export default {
   'billing.cards.qr.title': "Facture QR",
   'billing.cards.qr.text': "À l’émission, la facture reçoit le numéro suivant et une référence QR (avec un QR-IBAN) ou une référence RF. Le PDF dans la langue du client contient le récépissé et la section paiement.",
   'billing.cards.export.title': "Export comptable",
-  'billing.cards.export.text': "Les factures émises sur une période, débiteurs contre produits par taux de TVA : en CSV ou en fichier d’import pour Banana.",
+  'billing.cards.export.text': "Les factures émises sur une période, débiteurs contre produits par taux de TVA, et les paiements reçus, banque contre débiteurs. Avec les paiements groupés de frais dans un seul fichier : en CSV pour Bexio et Abacus ou en fichier d’import pour Banana.",
   'billing.cards.once.title': "Chaque position une seule fois",
   'billing.cards.once.text': "Un brouillon réserve ses heures et ses frais ; le supprimer ou l’annuler les libère. Une facture émise reste telle quelle : payée ou annulée.",
   'billing.checkItems': [

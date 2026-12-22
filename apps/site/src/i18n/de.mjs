@@ -1199,7 +1199,7 @@ export default {
   'billing.cards.qr.title': "QR-Rechnung",
   'billing.cards.qr.text': "Beim Ausstellen erhält die Rechnung die nächste Nummer und eine QR-Referenz (mit QR-IBAN) oder eine RF-Referenz. Das PDF in der Sprache des Kunden enthält Empfangsschein und Zahlteil.",
   'billing.cards.export.title': "Buchungsexport",
-  'billing.cards.export.text': "Die ausgestellten Rechnungen eines Zeitraums, Debitoren an Ertrag pro MWST-Satz: als CSV oder als Importdatei für Banana.",
+  'billing.cards.export.text': "Die ausgestellten Rechnungen eines Zeitraums, Debitoren an Ertrag pro MWST-Satz, und die eingegangenen Zahlungen, Bank an Debitoren. Zusammen mit den Spesen-Zahlungsläufen in einer Datei: als CSV für Bexio und Abacus oder als Importdatei für Banana.",
   'billing.cards.once.title': "Jede Position nur einmal",
   'billing.cards.once.text': "Ein Entwurf reserviert seine Stunden und Spesen, Löschen oder Stornieren gibt sie wieder frei. Eine ausgestellte Rechnung bleibt, wie sie ist: bezahlt oder storniert.",
   'billing.checkItems': [

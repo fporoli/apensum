@@ -1200,7 +1200,7 @@ export default {
   'billing.cards.qr.title': "QR bill",
   'billing.cards.qr.text': "When issued, the invoice gets the next number and a QR reference (with a QR-IBAN) or an RF creditor reference. The PDF in the customer’s language carries the receipt and the payment part.",
   'billing.cards.export.title': "Booking export",
-  'billing.cards.export.text': "The invoices issued in a period, debtors against revenue per VAT rate: as CSV or as Banana’s import file.",
+  'billing.cards.export.text': "The invoices issued in a period, debtors against revenue per VAT rate, and the payments received, bank against debtors. Together with the expense payment runs in one file: as CSV for Bexio and Abacus or as Banana’s import file.",
   'billing.cards.once.title': "Every item only once",
   'billing.cards.once.text': "A draft reserves its hours and expenses; deleting or cancelling it frees them again. An issued invoice stays as it is: paid or cancelled.",
   'billing.checkItems': [
