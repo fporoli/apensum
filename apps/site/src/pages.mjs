@@ -1628,7 +1628,7 @@ const LICENSED_MODULES = {
   hr: ['briefcase', [['deadlines', 'calendar'], ['onboarding', 'handshake'], ['offboarding', 'key'], ['reviews', 'chat'], ['monthClose', 'clock'], ['statements', 'doc']]],
   hrplus: ['users', [['cases', 'sparkle'], ['certificates', 'tag'], ['reminders', 'bell'], ['inventory', 'briefcase'], ['loans', 'sync'], ['returns', 'key']]],
   billing: ['receipt', [['customers', 'building'], ['hours', 'clock'], ['draft', 'sliders'], ['qr', 'receipt'], ['export', 'sync'], ['once', 'lock']]],
-  accounting: ['scale', [['chart', 'layers'], ['journal', 'doc'], ['reports', 'scale'], ['vat', 'tag'], ['auto', 'sync'], ['close', 'lock']]],
+  accounting: ['scale', [['chart', 'layers'], ['journal', 'doc'], ['reports', 'scale'], ['vat', 'tag'], ['auto', 'sync'], ['creditors', 'receipt'], ['bank', 'building'], ['close', 'lock']]],
   sales: ['phone', [['leads', 'building'], ['calls', 'phone'], ['reminders', 'bell'], ['mail', 'mail'], ['templates', 'doc'], ['history', 'history']]],
   erp: ['truck', [['orders', 'check'], ['stock', 'layers'], ['suppliers', 'handshake'], ['dispo', 'truck'], ['react', 'sync'], ['games', 'sliders']]],
   whistle: ['shield', [['public', 'globe'], ['anonymous', 'lock'], ['confidential', 'user'], ['deadlines', 'clock'], ['conversation', 'chat'], ['privacy', 'shield']]],
