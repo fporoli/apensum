@@ -1620,7 +1620,7 @@ function modulePrices(ctx) {
 }
 
 /**
- * The licensed modules without a video or guide of their own (private plugins hr, hrplus, billing, sales, erp, whistle): one
+ * The licensed modules without a video or guide of their own (private plugins hr, hrplus, billing, accounting, sales, erp, whistle): one
  * page each, the same layout, texts `<id>.*` (hero, six cards, a checklist and who sees what). They must stay true
  * to the plugins' READMEs.
  */
@@ -1628,6 +1628,7 @@ const LICENSED_MODULES = {
   hr: ['briefcase', [['deadlines', 'calendar'], ['onboarding', 'handshake'], ['offboarding', 'key'], ['reviews', 'chat'], ['monthClose', 'clock'], ['statements', 'doc']]],
   hrplus: ['users', [['cases', 'sparkle'], ['certificates', 'tag'], ['reminders', 'bell'], ['inventory', 'briefcase'], ['loans', 'sync'], ['returns', 'key']]],
   billing: ['receipt', [['customers', 'building'], ['hours', 'clock'], ['draft', 'sliders'], ['qr', 'receipt'], ['export', 'sync'], ['once', 'lock']]],
+  accounting: ['scale', [['chart', 'layers'], ['journal', 'doc'], ['reports', 'scale'], ['vat', 'tag'], ['auto', 'sync'], ['close', 'lock']]],
   sales: ['phone', [['leads', 'building'], ['calls', 'phone'], ['reminders', 'bell'], ['mail', 'mail'], ['templates', 'doc'], ['history', 'history']]],
   erp: ['truck', [['orders', 'check'], ['stock', 'layers'], ['suppliers', 'handshake'], ['dispo', 'truck'], ['react', 'sync'], ['games', 'sliders']]],
   whistle: ['shield', [['public', 'globe'], ['anonymous', 'lock'], ['confidential', 'user'], ['deadlines', 'clock'], ['conversation', 'chat'], ['privacy', 'shield']]],
@@ -1766,6 +1767,7 @@ ${ctaBand(ctx)}`;
 export const hr = (ctx) => licensedModule(ctx, 'hr');
 export const hrplus = (ctx) => licensedModule(ctx, 'hrplus');
 export const billing = (ctx) => licensedModule(ctx, 'billing');
+export const accounting = (ctx) => licensedModule(ctx, 'accounting');
 export const sales = (ctx) => licensedModule(ctx, 'sales');
 export const erp = (ctx) => licensedModule(ctx, 'erp');
 export const whistle = (ctx) => licensedModule(ctx, 'whistle');
@@ -2410,4 +2412,4 @@ ${ctaBand(ctx)}`;
   return layout(ctx, { title: t('kesb.meta.title'), description: t('kesb.meta.description'), body, faq });
 }
 
-export const RENDER = { home, showcases, features, platform, opensource, cases, kesb, story, fixed, monthly, club, expenses, roster, clubs, hr, hrplus, billing, sales, erp, whistle, plugins, brochures: brochuresPage, support, pricing, security, law, about, references, contact, news, impressum, privacy, terms };
+export const RENDER = { home, showcases, features, platform, opensource, cases, kesb, story, fixed, monthly, club, expenses, roster, clubs, hr, hrplus, billing, accounting, sales, erp, whistle, plugins, brochures: brochuresPage, support, pricing, security, law, about, references, contact, news, impressum, privacy, terms };

@@ -18,7 +18,7 @@ How a product is built on the core is in the core's `docs/dev/PRODUCT.md`.
 | Reporting office (whistleblowing) | `whistle` | `fporoli/apensum-whistle` |
 | Sales (Vertrieb): leads, pipeline, next steps, CSV import | `sales` | `fporoli/apensum-sales` |
 | Shift plan | `roster` | `fporoli/apensum-roster` |
-| Accounting: the double-entry books the club books into (no page of its own; the club requires it) | `accounting` | `fporoli/apensum-accounting` |
+| Accounting: the double-entry books (SME chart, OR closing, VAT at flat rates), the licensed module with its page, into which billing and expenses book; the club requires it and shows its books in the cash book | `accounting` | `fporoli/apensum-accounting` |
 | Club (Verein): member register, fees and QR bills, payments, reminders, sign-up form, cash book, mailings, helper hours | `club` | `fporoli/apensum-club` |
 | ERP (Warenwirtschaft): products with bills of materials, stock, orders, purchases, delivery planning | `erp` | `fporoli/apensum-erp` |
 | Notes | `notes` | the core's open example |
