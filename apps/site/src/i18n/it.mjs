@@ -1624,7 +1624,7 @@ export default {
   "clubs.board.payments.title": "Pagamenti e solleciti",
   "clubs.board.payments.text": "Caricare il file camt dall’e-banking: i pagamenti con riferimento trovano la loro fattura, gli altri attendono con una proposta. Solleciti a livelli con spese – e chi non deve essere sollecitato non lo è.",
   "clubs.board.cash.title": "Libro cassa",
-  "clubs.board.cash.text": "Conti, voci di ricavo e di costo con budget, registrazioni con giustificativo; le quote pagate si registrano da sole. Il conto annuale in PDF per l’AG e i revisori, il giornale per Excel, le attestazioni di donazione.",
+  "clubs.board.cash.text": "Conti, voci di ricavo e di costo con budget, registrazioni con giustificativo; le quote pagate si registrano da sole. Il conto annuale in PDF per l’AG e i revisori, il giornale per Excel, le attestazioni di donazione. Su richiesta la contabilità completa con bilancio e centri di costo e, per le associazioni assoggettate all’IVA, il rendiconto IVA con aliquota saldo o forfettaria – solo se attivato.",
   "clubs.board.mailings.title": "Invii",
   "clubs.board.mailings.text": "Comunicazioni a tutti i soci o ad alcune categorie, funzioni e gruppi, per e-mail con allegati. Chi non ha un’e-mail riceve una lettera: in PDF per la posta.",
   "clubs.board.helpers.title": "Volontari",

@@ -1624,7 +1624,7 @@ export default {
   "clubs.board.payments.title": "Zahlungen und Mahnungen",
   "clubs.board.payments.text": "Die camt-Datei aus dem E-Banking hochladen: Zahlungen mit Referenz finden ihre Rechnung, die übrigen warten mit einem Vorschlag. Mahnungen in Stufen mit Gebühren, und wer nicht gemahnt werden soll, wird es nicht.",
   "clubs.board.cash.title": "Kassenbuch",
-  "clubs.board.cash.text": "Konten, Ertrags- und Aufwandposten mit Budget, Buchungen mit Beleg; bezahlte Beiträge buchen sich selbst. Die Jahresrechnung als PDF für GV und Revisoren, das Journal für Excel, Spendenbestätigungen.",
+  "clubs.board.cash.text": "Konten, Ertrags- und Aufwandposten mit Budget, Buchungen mit Beleg; bezahlte Beiträge buchen sich selbst. Die Jahresrechnung als PDF für GV und Revisoren, das Journal für Excel, Spendenbestätigungen. Auf Wunsch die volle Buchhaltung mit Bilanz und Kostenstellen, und für MWST-pflichtige Vereine die MWST-Abrechnung mit Saldo- oder Pauschalsteuersatz – nur wenn eingeschaltet.",
   "clubs.board.mailings.title": "Versände",
   "clubs.board.mailings.text": "Mitteilungen an alle Mitglieder oder an einzelne Kategorien, Funktionen und Gruppen, per E-Mail mit Anhängen. Wer keine E-Mail hat, erhält einen Brief: als PDF für die Post.",
   "clubs.board.helpers.title": "Helfereinsätze",

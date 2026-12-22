@@ -1625,7 +1625,7 @@ export default {
   "clubs.board.payments.title": "Paiements et rappels",
   "clubs.board.payments.text": "Charger le fichier camt de l’e-banking : les paiements avec référence trouvent leur facture, les autres attendent avec une proposition. Rappels par niveaux avec frais – et qui ne doit pas être rappelé ne l’est pas.",
   "clubs.board.cash.title": "Livre de caisse",
-  "clubs.board.cash.text": "Comptes, postes de produits et de charges avec budget, écritures avec justificatif ; les cotisations payées se comptabilisent seules. Les comptes annuels en PDF pour l’AG et les vérificateurs, le journal pour Excel, les attestations de dons.",
+  "clubs.board.cash.text": "Comptes, postes de produits et de charges avec budget, écritures avec justificatif ; les cotisations payées se comptabilisent seules. Les comptes annuels en PDF pour l’AG et les vérificateurs, le journal pour Excel, les attestations de dons. Sur demande, la comptabilité complète avec bilan et centres de coûts et, pour les associations assujetties à la TVA, le décompte TVA au taux de la dette fiscale nette ou au taux forfaitaire – seulement si elle est activée.",
   "clubs.board.mailings.title": "Envois",
   "clubs.board.mailings.text": "Messages à tous les membres ou à certaines catégories, fonctions et groupes, par e-mail avec pièces jointes. Qui n’a pas d’e-mail reçoit une lettre : en PDF pour la poste.",
   "clubs.board.helpers.title": "Bénévoles",

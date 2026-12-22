@@ -7,7 +7,7 @@
 // 6 weeks ahead (section 14), so date it in TERMS_UPDATED.
 
 /** The date of this version (UTC). */
-export const TERMS_UPDATED = new Date(Date.UTC(2026, 11, 19));
+export const TERMS_UPDATED = new Date(Date.UTC(2026, 11, 22));
 
 export const TERMS_SECTIONS = [
   ['Geltungsbereich und Vertragspartner', [
@@ -61,7 +61,7 @@ export const TERMS_SECTIONS = [
   ['Pflichten des Kunden', [
     '7.1 Der Kunde hält die Zugangsdaten geheim, verlangt für Personen mit weiten Rechten die Anmeldung in zwei Schritten und meldet uns einen Verdacht auf Missbrauch sofort.',
     '7.2 Der Kunde ist für die Daten verantwortlich, die er und seine Personen erfassen, und dafür, dass er sie bearbeiten darf. Er vergibt Rollen und Rechte selbst und prüft sie.',
-    '7.3 Der Kunde prüft die Ergebnisse des Dienstes (Saldi, Abrechnungen, Lohnexporte, Rechnungen, Vorschläge der KI), bevor er sie verwendet. Der Dienst unterstützt die Einhaltung des Arbeitsgesetzes mit Hinweisen; verantwortlich für die Einhaltung bleibt der Kunde.',
+    '7.3 Der Kunde prüft die Ergebnisse des Dienstes (Saldi, Abrechnungen, MWST-Abrechnungen, Lohnexporte, Rechnungen, Vorschläge der KI), bevor er sie verwendet. Der Dienst unterstützt die Einhaltung des Arbeitsgesetzes mit Hinweisen; verantwortlich für die Einhaltung bleibt der Kunde.',
     '7.4 Der Kunde nutzt den Dienst nicht für rechtswidrige Inhalte oder Zwecke.',
   ]],
   ['Daten des Kunden', [
@@ -100,6 +100,7 @@ export const TERMS_SECTIONS = [
     '13.4 Der Verein ist gegenüber seinen Mitgliedern für die Bearbeitung ihrer Daten verantwortlich und informiert sie darüber, etwa in seiner Datenschutzerklärung oder an der Generalversammlung.',
     '13.5 Wer die Organisation des Vereins verwaltet (Inhaber), bestimmt der Verein. Bei einem Wechsel im Vorstand übertragen die bisherigen Inhaber die Rolle in der App; ist das nicht möglich, übertragen wir sie gegen Nachweis (Protokoll der Generalversammlung oder des Vorstands, Statuten). Bei einem Streit darüber, wer den Verein vertritt, können wir Änderungen an den Inhaberrollen aussetzen, bis der Verein einen Nachweis erbringt; die Daten bleiben unverändert.',
     '13.6 Zieht ein Verein auf eine eigene Installation um, nimmt er seine Daten mit dem Umzug nach Ziffer 8.2 mit.',
+    '13.7 Die MWST-Abrechnung, die der Dienst aus der Buchhaltung eines MWST-pflichtigen Vereins vorbereitet, ist ein Entwurf. Der Verein oder seine Treuhänderin prüft sie selbst, bevor er sie bei der Eidgenössischen Steuerverwaltung einreicht. Für die eingereichte Abrechnung und die geschuldete Steuer bleibt der Verein verantwortlich.',
   ]],
   ['Änderungen dieser AGB', [
     '14.1 Wir können diese AGB ändern. Änderungen teilen wir mindestens 6 Wochen vor ihrem Inkrafttreten per E-Mail an die Inhaber der Organisation und in der App mit, mit einem Hinweis auf das Widerspruchsrecht.',

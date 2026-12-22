@@ -1625,7 +1625,7 @@ export default {
   "clubs.board.payments.title": "Payments and reminders",
   "clubs.board.payments.text": "Upload the camt file from e-banking: payments with a reference find their bill, the others wait with a suggestion. Reminders in levels with fees – and whoever should not be reminded is not.",
   "clubs.board.cash.title": "Cash book",
-  "clubs.board.cash.text": "Accounts, income and expense items with a budget, entries with receipts; paid fees book themselves. The annual accounts as a PDF for the meeting and the auditors, the journal for Excel, donation receipts.",
+  "clubs.board.cash.text": "Accounts, income and expense items with a budget, entries with receipts; paid fees book themselves. The annual accounts as a PDF for the meeting and the auditors, the journal for Excel, donation receipts. Full accounting with a balance sheet and cost centres if you want it, and for clubs that owe VAT the VAT return at the net or flat tax rate – only when switched on.",
   "clubs.board.mailings.title": "Mailings",
   "clubs.board.mailings.text": "Messages to all members or to some categories, functions and groups, by e-mail with attachments. Whoever has no e-mail gets a letter: as a PDF for the post.",
   "clubs.board.helpers.title": "Helper shifts",
