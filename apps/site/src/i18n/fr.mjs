@@ -261,6 +261,15 @@ export default {
     "Afficher une liste partagée sur le site web de l’organisation – seulement les colonnes que vous choisissez",
     "L’assistant connaît les listes : « Combien de ballons avons-nous ? » ou « Ajoute du café à la liste de courses »",
   ],
+  'features.events.title': "Rendez-vous & événements",
+  'features.events.lead': "Séances, formations et événements d’entreprise avec réponses – pour tous ou pour certaines équipes.",
+  'features.events.items': [
+    "Uniques ou hebdomadaires ; les supérieurs fixent les rendez-vous de leurs équipes, RH et admins ceux de tous",
+    "Invitation par e-mail de calendrier : accepter ou refuser directement depuis Outlook ou Google Agenda, la réponse apparaît dans Apensum",
+    "Un calendrier mensuel avec les absences et le planning des services, filtré par équipes ou personnes",
+    "Événements clients et cours sur votre site web : inscription avec places, délai et vos propres questions, aussi intégrée à votre site existant",
+    "Désactivé au départ pour les entreprises – activé d’un clic sous Modules",
+  ],
   'features.admin.title': 'Organisation & administration',
   'features.admin.lead': 'Apensum s’adapte à votre entreprise – et non l’inverse.',
   'features.admin.items': [

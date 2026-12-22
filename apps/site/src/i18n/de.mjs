@@ -260,6 +260,15 @@ export default {
     "Eine geteilte Liste auf der Website der Organisation zeigen – nur die Spalten, die Sie wählen",
     "Der Assistent kennt die Listen: «Wie viele Bälle haben wir?» oder «Setz Kaffee auf die Einkaufsliste»",
   ],
+  'features.events.title': "Termine & Anlässe",
+  'features.events.lead': "Sitzungen, Schulungen und Firmenanlässe mit Zu- und Absagen – für alle oder einzelne Teams.",
+  'features.events.items': [
+    "Einmalig oder wöchentlich; Vorgesetzte setzen Termine für ihre Teams, HR und Admin für alle",
+    "Einladung als Kalendermail: zu- oder absagen direkt aus Outlook oder Google Kalender, die Antwort steht in Apensum",
+    "Monatskalender mit den Absenzen und dem Dienstplan, nach Teams oder Personen gefiltert",
+    "Kundenanlässe und Kurse auf der Website: Anmeldung mit Plätzen, Frist und eigenen Fragen, auch in Ihre bestehende Website eingebunden",
+    "Für Unternehmen zuerst ausgeschaltet – unter Module mit einem Klick eingeschaltet",
+  ],
   'features.admin.title': 'Organisation & Administration',
   'features.admin.lead': 'Apensum passt sich Ihrem Unternehmen an – nicht umgekehrt.',
   'features.admin.items': [

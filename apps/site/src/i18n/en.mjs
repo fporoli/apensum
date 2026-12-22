@@ -261,6 +261,15 @@ export default {
     "Show a shared list on the organization's website – only the columns you choose",
     "The assistant knows the lists: “How many balls do we have?” or “Put coffee on the shopping list”",
   ],
+  'features.events.title': "Dates & events",
+  'features.events.lead': "Meetings, trainings and company events with replies – for everyone or for single teams.",
+  'features.events.items': [
+    "Once or weekly; managers set dates for their teams, HR and admins for everyone",
+    "Invitations as calendar mail: accept or decline straight from Outlook or Google Calendar, the reply shows in Apensum",
+    "A monthly calendar with absences and the shift plan, filtered by teams or people",
+    "Customer events and courses on your website: sign-up with seats, a deadline and your own questions, also embedded in your existing website",
+    "Off at first for companies – switched on under Modules with one click",
+  ],
   'features.admin.title': 'Organization & administration',
   'features.admin.lead': 'Adapt Apensum to your company – not the other way round.',
   'features.admin.items': [

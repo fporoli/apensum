@@ -43,6 +43,7 @@ export const FEATURE_GROUPS = [
   ['requests', 'chat'],
   ['documents', 'doc'],
   ['lists', 'check'],
+  ['events', 'calendar'],
   ['admin', 'sliders'],
   ['tenants', 'building'],
   ['access', 'key'],
