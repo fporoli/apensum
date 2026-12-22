@@ -1847,15 +1847,20 @@ CREATE FUNCTION pg_temp.club_qrr(y int, n int) RETURNS text LANGUAGE sql IMMUTAB
 $$;
 
 -- The cash book's entries as the seed writes them (income or expense on a money account, a transfer between two), and
--- their posting into the ledger: an entry made once (its fixed id) with a line on each side, as the cash book makes it.
+-- their posting into the books (the accounting module's): an entry made once (its fixed id) with a line on each side, as
+-- the cash book makes it, its cause the club's payment, bill paid in cash or outlay, its donor the entry's party.
 CREATE TEMP TABLE club_seed_cash (id uuid, organization_id uuid, kind text, account_id uuid, to_account_id uuid, item_id uuid,
   booked_on date, amount numeric, text text, payment_id uuid, bill_id uuid, outlay_id uuid, donor_person_id uuid);
 CREATE FUNCTION pg_temp.club_seed_post() RETURNS void LANGUAGE sql AS $$
   WITH made AS (
-    INSERT INTO club.ledger_entries (id, organization_id, booked_on, text, payment_id, bill_id, outlay_id, donor_person_id)
-    SELECT id, organization_id, booked_on, text, payment_id, bill_id, outlay_id, donor_person_id FROM pg_temp.club_seed_cash
+    INSERT INTO accounting.entries (id, organization_id, booked_on, text, cause, cause_table, cause_id, party_table, party_id)
+    SELECT id, organization_id, booked_on, text,
+      CASE WHEN payment_id IS NOT NULL THEN 'club.payment' WHEN bill_id IS NOT NULL THEN 'club.cash' WHEN outlay_id IS NOT NULL THEN 'club.outlay' END,
+      CASE WHEN payment_id IS NOT NULL THEN 'club.payments' WHEN bill_id IS NOT NULL THEN 'club.bills' WHEN outlay_id IS NOT NULL THEN 'club.outlays' END,
+      COALESCE(payment_id, bill_id, outlay_id), CASE WHEN donor_person_id IS NOT NULL THEN 'club.persons' END, donor_person_id
+    FROM pg_temp.club_seed_cash
     ON CONFLICT DO NOTHING RETURNING id)
-  INSERT INTO club.ledger_lines (organization_id, entry_id, account_id, debit, credit)
+  INSERT INTO accounting.lines (organization_id, entry_id, account_id, debit, credit)
   SELECT c.organization_id, c.id, x.account_id, x.debit, x.credit
   FROM pg_temp.club_seed_cash c JOIN made m ON m.id = c.id
   CROSS JOIN LATERAL (VALUES
@@ -2186,15 +2191,19 @@ BEGIN
   ON CONFLICT DO NOTHING;
 
   -- ---------------------------------------------------------------- the cash book
-  -- The ledger's money accounts with their opening balances, and the income and expense accounts of the simple view.
-  INSERT INTO club.ledger_accounts (id, organization_id, name, type, role, opening_on, sort) VALUES
+  -- The books' money accounts with their opening balances (against the club's equity), and the income and expense
+  -- accounts of the simple view.
+  INSERT INTO accounting.accounts (id, organization_id, name, type, role, opening_on, sort) VALUES
     (pg_temp.seed_id('club:acc:bank'), org, 'Bank', 'asset', 'bank', make_date(f - 1, 1, 1), 0),
     (pg_temp.seed_id('club:acc:cash'), org, 'Kasse', 'asset', 'cash', make_date(f - 1, 1, 1), 1)
   ON CONFLICT DO NOTHING;
-  PERFORM club.ledger_set_opening(pg_temp.seed_id('club:acc:' || v.acc), make_date(f - 1, 1, 1), v.balance, club.ledger_opening_text(org, v.name))
+  INSERT INTO accounting.accounts (id, organization_id, name, type, role, sort)
+  VALUES (pg_temp.seed_id('club:acc:equity'), org, 'Vereinsvermögen', 'equity', 'opening', 0)
+  ON CONFLICT DO NOTHING;
+  PERFORM accounting.set_opening(pg_temp.seed_id('club:acc:' || v.acc), make_date(f - 1, 1, 1), v.balance, 'Eröffnungssaldo ' || v.name)
   FROM (VALUES ('bank', 'Bank', 6240.50), ('cash', 'Kasse', 380)) AS v(acc, name, balance)
-  WHERE NOT EXISTS (SELECT 1 FROM club.ledger_entries e WHERE e.opening_for = pg_temp.seed_id('club:acc:' || v.acc));
-  INSERT INTO club.ledger_accounts (id, organization_id, name, type, role, sort) VALUES
+  WHERE NOT EXISTS (SELECT 1 FROM accounting.entries e WHERE e.opening_for = pg_temp.seed_id('club:acc:' || v.acc));
+  INSERT INTO accounting.accounts (id, organization_id, name, type, role, sort) VALUES
     (pg_temp.seed_id('club:item:fees'), org, 'Mitgliederbeiträge', 'income', 'fees', 0),
     (pg_temp.seed_id('club:item:gifts'), org, 'Spenden', 'income', NULL, 1),
     (pg_temp.seed_id('club:item:sponsor'), org, 'Sponsoring', 'income', NULL, 2),
@@ -2206,7 +2215,7 @@ BEGIN
     (pg_temp.seed_id('club:item:events-out'), org, 'Anlässe', 'expense', NULL, 3),
     (pg_temp.seed_id('club:item:other-out'), org, 'Übrige Ausgaben', 'expense', NULL, 4)
   ON CONFLICT DO NOTHING;
-  INSERT INTO club.cash_budgets (organization_id, item_id, year, amount)
+  INSERT INTO accounting.budgets (organization_id, account_id, year, amount)
   SELECT org, pg_temp.seed_id('club:item:' || v.item), yrs.y, v.amount
   FROM (VALUES ('fees', 5200), ('gifts', 300), ('sponsor', 1500), ('events-in', 2000), ('federation', 450), ('material', 600),
                ('rent', 2400), ('events-out', 1400), ('other-out', 250)) AS v(item, amount)
@@ -2256,9 +2265,9 @@ BEGIN
   PERFORM pg_temp.club_seed_post();
   -- Donations with receipts: the patrons' club by name and address (its bank payment), two members, and the collection
   -- at the club party, anonymous.
-  UPDATE club.ledger_accounts SET donations = true WHERE id = pg_temp.seed_id('club:item:gifts') AND NOT donations;
-  UPDATE club.ledger_entries SET donor_name = 'Gönnerverein Oerlikon', donor_address = 'Postfach 112' || chr(10) || '8050 Zürich'
-  WHERE id = pg_temp.seed_id('club:entry:' || pg_temp.seed_id('club:pay:donation')) AND donor_name IS NULL AND donor_person_id IS NULL;
+  UPDATE accounting.accounts SET donations = true WHERE id = pg_temp.seed_id('club:item:gifts') AND NOT donations;
+  UPDATE accounting.entries SET party_name = 'Gönnerverein Oerlikon', party_address = 'Postfach 112' || chr(10) || '8050 Zürich'
+  WHERE id = pg_temp.seed_id('club:entry:' || pg_temp.seed_id('club:pay:donation')) AND party_name IS NULL AND party_id IS NULL;
   INSERT INTO pg_temp.club_seed_cash (id, organization_id, kind, account_id, item_id, booked_on, amount, text, donor_person_id)
   SELECT pg_temp.seed_id('club:entry:gift:' || yrs.y || ':' || v.k), org, 'income', pg_temp.seed_id('club:acc:' || v.acc), pg_temp.seed_id('club:item:gifts'),
          make_date(yrs.y, v.m, v.d), v.amount, v.text, CASE WHEN v.who IS NOT NULL THEN pg_temp.seed_id('club:p:' || v.who) END
@@ -2275,21 +2284,21 @@ BEGIN
   UPDATE club.settings SET donation_text = 'Der Sportverein Social ist als gemeinnützig anerkannt und von den Steuern befreit. Spenden können gemäss den Bestimmungen des Kantons Zürich vom steuerbaren Einkommen abgezogen werden.'
   WHERE organization_id = org AND donation_text IS NULL;
   -- Last year is closed: the auditors signed in January.
-  INSERT INTO club.cash_years (organization_id, year, closed_on) VALUES (org, f - 1, make_date(f, 1, 25)) ON CONFLICT DO NOTHING;
+  INSERT INTO accounting.closed_years (organization_id, year, closed_on) VALUES (org, f - 1, make_date(f, 1, 25)) ON CONFLICT DO NOTHING;
   -- Cost centres for full accounting: the juniors and the club party, each with this year's budget; their entries'
   -- income and expense lines name them (the Chlausabend and the rest have none).
-  INSERT INTO club.ledger_cost_centres (id, organization_id, number, name) VALUES
+  INSERT INTO accounting.cost_centres (id, organization_id, number, name) VALUES
     (pg_temp.seed_id('club:centre:juniors'), org, '10', 'Junioren'),
     (pg_temp.seed_id('club:centre:fest'), org, '20', 'Vereinsfest')
   ON CONFLICT DO NOTHING;
-  INSERT INTO club.ledger_cost_budgets (organization_id, cost_centre_id, account_id, year, amount)
+  INSERT INTO accounting.cost_budgets (organization_id, cost_centre_id, account_id, year, amount)
   SELECT org, pg_temp.seed_id('club:centre:' || v.centre), pg_temp.seed_id('club:item:' || v.item), f, v.amount
   FROM (VALUES ('juniors', 'gifts', 300), ('juniors', 'material', 300), ('fest', 'events-in', 2000), ('fest', 'gifts', 100), ('fest', 'events-out', 1400)) AS v(centre, item, amount)
   ON CONFLICT DO NOTHING;
-  UPDATE club.ledger_lines l SET cost_centre_id = pg_temp.seed_id('club:centre:' || v.centre)
+  UPDATE accounting.lines l SET cost_centre_id = pg_temp.seed_id('club:centre:' || v.centre)
   FROM (VALUES ('shirts', 'juniors'), ('fest-in', 'fest'), ('fest-out', 'fest'), ('fest-hire', 'fest'), ('gift:beat', 'juniors'), ('gift:erika', 'fest'), ('gift:collect', 'fest'))
        AS v(k, centre)
-  CROSS JOIN (VALUES (f - 1), (f)) AS yrs(y), club.ledger_accounts a
+  CROSS JOIN (VALUES (f - 1), (f)) AS yrs(y), accounting.accounts a
   WHERE l.entry_id = pg_temp.seed_id(CASE WHEN v.k LIKE 'gift:%' THEN 'club:entry:gift:' || yrs.y || ':' || substr(v.k, 6) ELSE 'club:entry:' || yrs.y || ':' || v.k END)
     AND a.id = l.account_id AND a.type IN ('income', 'expense') AND l.cost_centre_id IS NULL;
 
@@ -2713,12 +2722,15 @@ UPDATE workflow_definitions SET steps = '[
 WHERE organization_id = '108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND name = 'approve expense report' AND steps = '[]'::jsonb;
 
 DROP TABLE IF EXISTS pg_temp.seed_processors;
+-- Who processes: who holds processing, or the role the module grants it to (package.json `apensum.grants`: hr), since on
+-- a fresh database (the demo's reset) the organizations' roles get the module's grants only after the seed.
 CREATE TEMP TABLE seed_processors AS
 SELECT DISTINCT m.organization_id, m.user_id
 FROM organization_memberships m
 JOIN membership_roles mr ON mr.membership_id = m.id
-JOIN role_permissions rp ON rp.role_id = mr.role_id
-WHERE rp.permission_id = 'nav.expenseProcessing:edit:all' AND m.status = 'active';
+JOIN roles ro ON ro.id = mr.role_id
+WHERE m.status = 'active'
+  AND (ro.name = 'hr' OR EXISTS (SELECT 1 FROM role_permissions rp WHERE rp.role_id = mr.role_id AND rp.permission_id = 'nav.expenseProcessing:edit:all'));
 
 -- A paid payment run last month (the Payment runs page, the core's Booking export): the reports of the month before
 -- last, approved on the 5th of last month, processed into one run the next day and paid two days later, as the
