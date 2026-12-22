@@ -1721,6 +1721,7 @@ function licensedModule(ctx, id) {
     ${id === 'billing' ? `<p style="margin-top: 16px;"><a class="link-arrow" href="${ctx.link('story')}">${t('billing.storyLink')}${icon('arrow')}</a></p>
     <p><a class="link-arrow" href="${ctx.link('fixed')}">${t('billing.fixedLink')}${icon('arrow')}</a></p>
     <p><a class="link-arrow" href="${ctx.link('monthly')}">${t('billing.monthlyLink')}${icon('arrow')}</a></p>` : ''}
+    ${id === 'billing' || id === 'accounting' ? `<p${id === 'accounting' ? ' style="margin-top: 16px;"' : ''}><a class="link-arrow" href="${ctx.link(id === 'billing' ? 'accounting' : 'billing')}">${t(`${id}.otherLink`)}${icon('arrow')}</a></p>` : ''}
   </div>
 </section>
 ${id === 'hrplus' ? hrCaseReviews(ctx) : ''}
