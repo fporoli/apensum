@@ -1373,6 +1373,35 @@ ON CONFLICT (membership_id, role_id) DO NOTHING;
 UPDATE users u SET organization_id = m.organization_id
 FROM organization_memberships m
 WHERE m.user_id = u.id AND u.organization_id IS NULL AND m.organization_id IN ('108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '9c72ca04-eeee-eeee-eeee-eeeeeeeeeeee', 'd50f9396-5c5c-5c5c-5c5c-5c5c5c5c5c5c', '746a1788-0000-4000-8000-000000000000', 'f33c894e-0000-4000-8000-000000000000');
+-- ---------------------------------------------------------------- plugins/accounting/seed.sql
+-- The accounting plugin's demo data (runs after infra/postgres/seeds/seed.sql, same transaction): Acme gets the licensed
+-- accounting module (switched on), and its role "finance" (Fido, Super A) the right to keep the books. No accounts or
+-- entries: the first time Finance opens "Buchhaltung", the SME chart is laid out and billing's invoices and payments and
+-- the expenses' payment runs are booked by themselves (api/sync.ts), which is what the demo shows.
+-- Re-runnable like the core's seed: fixed ids, ON CONFLICT DO NOTHING, an admin's choice and the operator's license kept.
+INSERT INTO organization_licenses (organization_id, module_id)
+SELECT id, 'accounting' FROM organizations WHERE id = '108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+ON CONFLICT DO NOTHING;
+UPDATE organizations
+SET settings = settings || jsonb_build_object('modules', COALESCE(settings->'modules', '{}'::jsonb) || '{"accounting": true}'::jsonb)
+WHERE id = '108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND NOT COALESCE(settings->'modules' ? 'accounting', false);
+
+-- The billing and expenses plugins' seeds make the same role (same id); whichever runs first makes it, the others only
+-- add their grants. Only made while missing.
+INSERT INTO roles (id, organization_id, name, description, is_system_role, translations)
+VALUES ('4dbcbe91-0000-0000-0000-000000000001', '108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'finance', 'Finance', false,
+        '{"de": "Finanzen", "en": "Finance", "fr": "Finances", "it": "Finanze"}'::jsonb)
+ON CONFLICT DO NOTHING;
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT r.id, p.id FROM roles r, (VALUES ('nav.accounting:see:all'), ('nav.accounting:edit:all')) AS p(id)
+WHERE r.id = '4dbcbe91-0000-0000-0000-000000000001' AND EXISTS (SELECT 1 FROM permissions WHERE permissions.id = p.id)
+ON CONFLICT DO NOTHING;
+INSERT INTO membership_roles (membership_id, role_id)
+SELECT m.id, '4dbcbe91-0000-0000-0000-000000000001'
+FROM organization_memberships m
+-- Fido, and Super A (the core seed's test account with every role).
+WHERE m.id IN ('108f47d1-aaaa-aaaa-aaaa-444444444445', '108f47d1-aaaa-aaaa-aaaa-555555555555')
+ON CONFLICT DO NOTHING;
 -- ---------------------------------------------------------------- plugins/billing/seed.sql
 -- The billing plugin's demo data (runs after infra/postgres/seeds/seed.sql, same transaction): Acme gets the licensed
 -- customer invoicing module (switched on), its invoicing settings (a fictitious creditor with the Swiss Payment
