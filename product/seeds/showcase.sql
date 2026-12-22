@@ -1377,7 +1377,9 @@ WHERE m.user_id = u.id AND u.organization_id IS NULL AND m.organization_id IN ('
 -- The accounting plugin's demo data (runs after infra/postgres/seeds/seed.sql, same transaction): Acme gets the licensed
 -- accounting module (switched on), and its role "finance" (Fido, Super A) the right to keep the books. No accounts or
 -- entries: the first time Finance opens "Buchhaltung", the SME chart is laid out and billing's invoices and payments and
--- the expenses' payment runs are booked by themselves (api/sync.ts), which is what the demo shows.
+-- the expenses' payment runs are booked by themselves (api/sync.ts), which is what the demo shows. Acme reports VAT
+-- by the effective method, quarterly, from 1 January of this year: its accounts and codes come when the books are laid
+-- out (api/vat-setup.ts), so its invoices are booked net with their output tax and the payment runs with their input tax.
 -- Re-runnable like the core's seed: fixed ids, ON CONFLICT DO NOTHING, an admin's choice and the operator's license kept.
 INSERT INTO organization_licenses (organization_id, module_id)
 SELECT id, 'accounting' FROM organizations WHERE id = '108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
@@ -1401,6 +1403,12 @@ SELECT m.id, '4dbcbe91-0000-0000-0000-000000000001'
 FROM organization_memberships m
 -- Fido, and Super A (the core seed's test account with every role).
 WHERE m.id IN ('108f47d1-aaaa-aaaa-aaaa-444444444445', '108f47d1-aaaa-aaaa-aaaa-555555555555')
+ON CONFLICT DO NOTHING;
+
+-- Acme's VAT: the effective method from this year's first day, quarterly (only made while it has none).
+INSERT INTO accounting.vat_settings (organization_id, active, number, period, rate1, method, effective_from)
+VALUES ('108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa', true, 'CHE-123.456.789 MWST', 'quarter', 0, 'effective',
+        date_trunc('year', (now() AT TIME ZONE 'Europe/Zurich')::date)::date)
 ON CONFLICT DO NOTHING;
 -- ---------------------------------------------------------------- plugins/billing/seed.sql
 -- The billing plugin's demo data (runs after infra/postgres/seeds/seed.sql, same transaction): Acme gets the licensed
