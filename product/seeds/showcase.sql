@@ -1377,7 +1377,8 @@ WHERE m.user_id = u.id AND u.organization_id IS NULL AND m.organization_id IN ('
 -- The billing plugin's demo data (runs after infra/postgres/seeds/seed.sql, same transaction): Acme gets the licensed
 -- customer invoicing module (switched on), its invoicing settings (a fictitious creditor with the Swiss Payment
 -- Standards' example QR-IBAN, VAT 8.1 %), an hourly rate for its two customer projects (their customers are the
--- core's seed) and one person's own rate. No invoices: HR makes the first from last month's approved hours.
+-- core's seed) and one person's own rate. Two invoices of last month with lines of their own (no hours, so HR still
+-- makes the first invoice of hours from last month's approved ones), one of them paid: the Booking export's demo.
 -- Re-runnable like the core's seed: fixed ids, ON CONFLICT DO NOTHING, an admin's choice and the operator's license kept.
 INSERT INTO organization_licenses (organization_id, module_id)
 SELECT id, 'billing' FROM organizations WHERE id = '108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
@@ -1435,6 +1436,47 @@ SELECT m.id, '4dbcbe91-0000-0000-0000-000000000001'
 FROM organization_memberships m
 -- Fido, and Super A (the core seed's test account with every role).
 WHERE m.id IN ('108f47d1-aaaa-aaaa-aaaa-444444444445', '108f47d1-aaaa-aaaa-aaaa-555555555555')
+ON CONFLICT DO NOTHING;
+
+-- Two invoices Finance (Fido) issued last month, numbers 1 and 2 with their QR references (the settings' QR-IBAN), the
+-- creditor and customer frozen as issuing does: the printer's website hosting, paid on the 20th (bank against debtors in
+-- the Booking export), and a workshop for the bank on the 25th, open. Their lines are their own (manual), so no project hours or
+-- expenses are billed by them. Only made while their ids and numbers are free; dated from the seed's day.
+INSERT INTO billing.invoices (id, organization_id, customer_id, number, status, invoice_date, due_date, currency, reference_type, reference,
+                              title, issued_data, subtotal, vat_total, total, created_by, issued_at, paid_at, paid_amount, time_report, sent_at, sent_via)
+SELECT i.id, '108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa', c.id, i.number, i.status, lm + i.day, lm + i.day + 30, 'CHF', 'QRR', i.reference, i.title,
+       jsonb_build_object('settings', s.data, 'customer', jsonb_build_object('id', c.id, 'name', c.name, 'street', c.street, 'house_number', c.house_number,
+         'zip', c.zip, 'city', c.city, 'country', c.country, 'email', c.email, 'language', c.language, 'payment_days', NULL, 'active', true)),
+       i.subtotal, i.vat, i.subtotal + i.vat, u.id, ((lm + i.day)::timestamp + TIME '09:30') AT TIME ZONE 'Europe/Zurich',
+       CASE WHEN i.status = 'paid' THEN lm + 19 END, CASE WHEN i.status = 'paid' THEN i.subtotal + i.vat ELSE 0 END, false,
+       ((lm + i.day)::timestamp + TIME '09:35') AT TIME ZONE 'Europe/Zurich', 'mail'
+FROM (VALUES
+  ('f60102c4-0000-4000-8000-000000000001'::uuid, 'bece5ecd-0000-0000-0000-000000000003'::uuid, 1, 'paid', 2, '000000000000000000000000011',
+   'Website-Hosting und Wartung', 945.00, 76.55),
+  ('f60102c4-0000-4000-8000-000000000002'::uuid, 'bece5ecd-0000-0000-0000-000000000002'::uuid, 2, 'issued', 24, '000000000000000000000000026',
+   'Atelier gouvernance Microsoft 365', 1800.00, 145.80)
+) AS i(id, customer_id, number, status, day, reference, title, subtotal, vat)
+CROSS JOIN (SELECT (date_trunc('month', (now() AT TIME ZONE 'Europe/Zurich')::date) - INTERVAL '1 month')::date AS lm) d
+JOIN customers c ON c.id = i.customer_id AND c.organization_id = '108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+JOIN billing.settings s ON s.organization_id = '108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+LEFT JOIN users u ON u.email = 'fido@acme.example'
+ON CONFLICT DO NOTHING;
+
+INSERT INTO billing.invoice_lines (id, invoice_id, organization_id, sort, kind, description, quantity, unit, unit_price, vat_rate, amount)
+SELECT l.id, l.invoice_id, '108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa', l.sort, 'manual', l.description, l.quantity, l.unit, l.unit_price, 8.1, l.quantity * l.unit_price
+FROM (VALUES
+  ('fe266869-0000-4000-8000-000000000001'::uuid, 'f60102c4-0000-4000-8000-000000000001'::uuid, 1, 'Hosting und Wartung Website, Quartal', 1, 'Pauschal', 900.00),
+  ('fe266869-0000-4000-8000-000000000002'::uuid, 'f60102c4-0000-4000-8000-000000000001'::uuid, 2, 'Verlängerung Domain druckerei.example', 1, 'Jahr', 45.00),
+  ('fe266869-0000-4000-8000-000000000003'::uuid, 'f60102c4-0000-4000-8000-000000000002'::uuid, 1, 'Atelier gouvernance Microsoft 365 (forfait)', 1, 'Forfait', 1800.00)
+) AS l(id, invoice_id, sort, description, quantity, unit, unit_price)
+WHERE EXISTS (SELECT 1 FROM billing.invoices i WHERE i.id = l.invoice_id)
+ON CONFLICT DO NOTHING;
+
+-- The printer paid in full on the 20th of last month.
+INSERT INTO billing.invoice_payments (id, invoice_id, organization_id, amount, currency, payment_date, source, created_by)
+SELECT '855817d6-0000-4000-8000-000000000001', i.id, i.organization_id, i.total, 'CHF', i.paid_at, 'manual', i.created_by
+FROM billing.invoices i
+WHERE i.id = 'f60102c4-0000-4000-8000-000000000001' AND i.status = 'paid' AND i.paid_at IS NOT NULL
 ON CONFLICT DO NOTHING;
 -- ---------------------------------------------------------------- plugins/cases/seed.sql
 -- GENERATED by plugins/cases/scripts/generate-demo-seed.mts; do not edit, run the script again (its header says how).
@@ -2626,7 +2668,8 @@ FROM seed_expenses
 ON CONFLICT (id) DO NOTHING;
 
 -- One expense report per person and month with expenses: finished, approved for the last two
--- months (waiting for processing), in preparation for the current month.
+-- months (waiting for processing; the older of them goes into a paid payment run below), in preparation for the
+-- current month.
 INSERT INTO expense_reports (id, organization_id, user_id, status, date_submitted, reviewed_by_user_id, reviewed_at, data)
 SELECT pg_temp.seed_id(r.user_id || ':expense-report:' || r.month), r.organization_id, r.user_id,
        CASE WHEN r.month = r.this_month THEN 'in_preparation'
@@ -2676,6 +2719,50 @@ FROM organization_memberships m
 JOIN membership_roles mr ON mr.membership_id = m.id
 JOIN role_permissions rp ON rp.role_id = mr.role_id
 WHERE rp.permission_id = 'nav.expenseProcessing:edit:all' AND m.status = 'active';
+
+-- A paid payment run last month (the Payment runs page, the core's Booking export): the reports of the month before
+-- last, approved on the 5th of last month, processed into one run the next day and paid two days later, as the
+-- workflows below tell a finished report's story; the reports approved this month still wait for processing. Only
+-- reports nobody has touched: without a workflow yet (a fresh seed), or with the seed's own still waiting at processing
+-- (submitted and approved only, e.g. a showcase loaded before), which then gets the same finished story.
+DROP TABLE IF EXISTS pg_temp.seed_payrun_reports;
+CREATE TEMP TABLE seed_payrun_reports AS
+SELECT r.id, r.reviewed_at
+FROM expense_reports r
+WHERE r.organization_id = '108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND r.status = 'approved' AND r.payrun_id IS NULL AND r.reviewed_at IS NOT NULL
+  AND date_trunc('month', r.reviewed_at AT TIME ZONE 'Europe/Zurich') = date_trunc('month', now() AT TIME ZONE 'Europe/Zurich') - INTERVAL '1 month'
+  AND NOT EXISTS (SELECT 1 FROM workflows w WHERE w.source_table = 'expense_reports' AND w.source_table_uuid = r.id
+                  AND NOT (w.workflow_id = pg_temp.seed_id(r.id || ':workflow') AND w.step = 'processing' AND w.step_status = 'pending'
+                           AND jsonb_array_length(COALESCE(w.workflow_data->'history', '[]'::jsonb)) = 2))
+  AND EXISTS (SELECT 1 FROM seed_processors sp WHERE sp.organization_id = r.organization_id);
+
+INSERT INTO expense_payruns (id, organization_id, created_by_user_id, run_date, status, paid_on)
+SELECT pg_temp.seed_id('acme:expense-payrun:' || to_char(min(s.reviewed_at) AT TIME ZONE 'Europe/Zurich', 'YYYY-MM')),
+       '108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+       (SELECT sp.user_id FROM seed_processors sp WHERE sp.organization_id = '108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa' ORDER BY sp.user_id LIMIT 1),
+       (min(s.reviewed_at) AT TIME ZONE 'Europe/Zurich')::date + 1, 'paid', (min(s.reviewed_at) AT TIME ZONE 'Europe/Zurich')::date + 3
+FROM seed_payrun_reports s
+HAVING count(*) > 0
+ON CONFLICT DO NOTHING;
+
+UPDATE expense_reports r
+SET status = 'finished', payrun_id = p.id
+FROM seed_payrun_reports s, expense_payruns p
+WHERE r.id = s.id AND r.status = 'approved' AND r.payrun_id IS NULL
+  AND p.id = pg_temp.seed_id('acme:expense-payrun:' || to_char(s.reviewed_at AT TIME ZONE 'Europe/Zurich', 'YYYY-MM'));
+
+-- A workflow the seed made before (still at processing) ends as a finished report's: processed the next day, paid two
+-- days later, by the first processor.
+UPDATE workflows w
+SET workflow_data = jsonb_set(w.workflow_data, '{history}', w.workflow_data->'history' || jsonb_build_array(
+      jsonb_build_object('key', 'expenseProcessing.stage.processing_finished', 'by', p.user_id, 'at', s.reviewed_at + interval '1 day'),
+      jsonb_build_object('key', 'expenseProcessing.event.paid', 'by', p.user_id, 'at', s.reviewed_at + interval '3 days'))),
+    workflow_finished = s.reviewed_at + interval '3 days', step = 'payment', step_status = 'approved',
+    workflow_step_finished = s.reviewed_at + interval '3 days', assigned_to_user_id = ARRAY[p.user_id]
+FROM seed_payrun_reports s
+JOIN expense_reports r ON r.id = s.id AND r.status = 'finished' AND r.payrun_id IS NOT NULL
+CROSS JOIN LATERAL (SELECT sp.user_id FROM seed_processors sp WHERE sp.organization_id = r.organization_id ORDER BY sp.user_id LIMIT 1) p
+WHERE w.workflow_id = pg_temp.seed_id(s.id || ':workflow') AND w.step = 'processing' AND w.step_status = 'pending';
 
 INSERT INTO workflows (workflow_id, workflow_def_id, organization_id, source_table, source_table_uuid, workflow_data, workflow_started,
                        workflow_finished, step, step_status, workflow_step_started, workflow_step_finished, assigned_to_user_id)
