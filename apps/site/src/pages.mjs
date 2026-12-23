@@ -574,13 +574,16 @@ ${ctaBand(ctx)}`;
 /**
  * One's own AI (page `ownai`, under Security): connecting Claude, ChatGPT, Copilot or any MCP client to the app (the
  * core's docs/dev/AI.md "KI-Clients (MCP)"): how it is switched on, the server's address, the clients, what the tools
- * read and change per area (`ownai.tools.rows`: area|reads|changes, true to the assistant's tools) and the safeguards.
+ * read and change per area (`ownai.tools.rows`: area|reads|changes, true to the assistant's tools), an example report
+ * (`ownai.example.*`, the screenshot `media/feature-mcp-report-de.jpg`) and the safeguards.
  */
 const OWNAI_CLIENTS = [['claude', 'sparkle'], ['chatgpt', 'chat'], ['copilot', 'layers'], ['other', 'plug']];
 export function ownai(ctx) {
   const { t, link } = ctx;
   const url = esc(ctx.config.mcpUrl);
   const rows = t.list('ownai.tools.rows').map((r) => `<tr>${r.split('|').map((c, i) => (i === 0 ? `<th scope="row">${c}</th>` : `<td>${c}</td>`)).join('')}</tr>`).join('');
+  // A report an AI client built over MCP from the demo's Acme (media/feature-mcp-report-<lang>.jpg); no section without it.
+  const example = shot(ctx, 'mcp-report', t('ownai.example.caption'));
   const body = `
 <section class="page-head">
   <div class="wrap">
@@ -619,7 +622,16 @@ export function ownai(ctx) {
     </table></div>
     <p class="muted small">${t('ownai.tools.none')}</p>
   </div>
-</section>
+</section>${example ? `
+<section class="section tight">
+  <div class="wrap">
+    <h2>${t('ownai.example.title')}</h2>
+    <p>${t('ownai.example.lead')}</p>
+    <blockquote class="ownai-prompt">${t('ownai.example.prompt')}</blockquote>
+    <p>${t('ownai.example.text')}</p>
+    ${example}
+  </div>
+</section>` : ''}
 <section class="section tight">
   <div class="wrap">
     <h2>${t('ownai.safety.title')}</h2>

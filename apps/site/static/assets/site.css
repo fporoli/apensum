@@ -839,3 +839,4 @@ a.card.feature:hover { border-color: var(--brand, #1a56db); }
 .price-table .num { text-align: right; white-space: nowrap; }
 .price-badge span + span { margin-top: 2px; }
 .price-badge span { max-width: 15em; }
+.ownai-prompt { margin: 12px 0 16px; padding: 6px 16px; border-left: 3px solid var(--brand); font-style: italic; color: var(--muted); }
