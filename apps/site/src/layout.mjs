@@ -5,7 +5,7 @@ export const DEFAULT_LANG = 'de';
 export const LOCALES = { de: 'de-CH', fr: 'fr-CH', it: 'it-CH', en: 'en-GB' };
 export const LANG_NAMES = { de: 'Deutsch', fr: 'Français', it: 'Italiano', en: 'English' };
 /** Pages per language; every page but home has a translated slug (`slug.<page>`). */
-export const PAGES = ['home', 'showcases', 'features', 'platform', 'opensource', 'cases', 'kesb', 'story', 'fixed', 'monthly', 'club', 'expenses', 'roster', 'clubs', 'hr', 'hrplus', 'billing', 'accounting', 'sales', 'erp', 'whistle', 'plugins', 'brochures', 'pricing', 'security', 'law', 'support', 'about', 'references', 'contact', 'news', 'impressum', 'privacy', 'terms'];
+export const PAGES = ['home', 'showcases', 'features', 'platform', 'opensource', 'cases', 'kesb', 'story', 'fixed', 'monthly', 'club', 'expenses', 'roster', 'clubs', 'hr', 'hrplus', 'billing', 'accounting', 'sales', 'erp', 'whistle', 'plugins', 'brochures', 'pricing', 'security', 'law', 'ownai', 'support', 'about', 'references', 'contact', 'news', 'impressum', 'privacy', 'terms'];
 
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export function esc(value) {
@@ -141,7 +141,7 @@ export const MODULE_PAGES = ['cases', 'expenses', 'roster', 'clubs', 'hr', 'hrpl
 
 function header(ctx) {
   const { t, link, lang, page, config } = ctx;
-  const item = (p) => `<a href="${link(p)}"${p === page || (p === 'security' && page === 'law') || (p === 'cases' && page === 'kesb') ? ' aria-current="page"' : ''}>${t(`nav.${p}`)}</a>`;
+  const item = (p) => `<a href="${link(p)}"${p === page || (p === 'security' && (page === 'law' || page === 'ownai')) || (p === 'cases' && page === 'kesb') ? ' aria-current="page"' : ''}>${t(`nav.${p}`)}</a>`;
   // "Modules" opens on hover or focus (CSS only, no JavaScript); in the small-screen menu its pages are listed below it.
   const modules = `<div class="nav-sub">
           <button type="button" class="nav-sub-label" aria-haspopup="true"${MODULE_PAGES.includes(page) || page === 'kesb' ? ' aria-current="page"' : ''}>${t('nav.modules')}${icon('chevron')}</button>
@@ -224,6 +224,7 @@ function footer(ctx) {
       <a href="${link('pricing')}">${t('nav.pricing')}</a>
       <a href="${link('security')}">${t('nav.security')}</a>
       <a href="${link('law')}">${t('nav.law')}</a>
+      <a href="${link('ownai')}">${t('nav.ownai')}</a>
       <a href="${link('opensource')}">${t('nav.opensource')}</a>
       <a href="${link('support')}">${t('nav.support')}</a>
       <a href="${ctx.demo}">${t('cta.demo')}</a>

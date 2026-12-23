@@ -821,6 +821,8 @@ a.card.feature:hover { border-color: var(--brand, #1a56db); }
 .ai-table table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
 .ai-table th { text-align: left; font-size: 0.7rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .ai-table td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tools-table table { font-size: 0.92rem; }
+.tools-table th[scope="row"] { font-size: inherit; letter-spacing: normal; text-transform: none; color: var(--text); font-weight: 600; padding: 8px; vertical-align: top; }
 .ai-warn { margin: 14px 0 0; padding: 10px 12px; border-radius: 8px; border: 1px solid #d9a21b; color: var(--text); background: color-mix(in srgb, #d9a21b 10%, transparent); }
 .ai-templates { margin-top: 32px; }
 .ai-templates ul { list-style: none; padding: 0; margin: 8px 0 10px; display: flex; flex-wrap: wrap; gap: 8px; }

@@ -21,6 +21,8 @@ export default {
   coreUrl: process.env.SITE_CORE_URL ?? 'https://afundum.com',
   /** SECO's page on working-time recording, the source the Working Hours Act page cites. */
   lawSourceUrl: 'https://www.seco.admin.ch/de/arbeitszeiterfassung',
+  /** The hosted app's MCP server, for one's own AI client (page `ownai`, support article `ownAi`). */
+  mcpUrl: process.env.SITE_MCP_URL || 'https://api.apensum.ch/api/v1/mcp',
   /** Where contact mail goes (mailto links). */
   email: process.env.SITE_EMAIL || 'info@apensum.ch',
   /** Who runs the website and the hosted app (legal notice, terms). */

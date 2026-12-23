@@ -7,7 +7,7 @@
 // 6 weeks ahead (section 14), so date it in TERMS_UPDATED.
 
 /** The date of this version (UTC). */
-export const TERMS_UPDATED = new Date(Date.UTC(2026, 11, 22));
+export const TERMS_UPDATED = new Date(Date.UTC(2026, 11, 23));
 
 export const TERMS_SECTIONS = [
   ['Geltungsbereich und Vertragspartner', [
@@ -51,7 +51,7 @@ export const TERMS_SECTIONS = [
     '6.3 KI-Funktionen: Jede Organisation hat ein monatliches Limit für KI-Funktionen. Ist es erreicht, pausieren die KI-Funktionen bis zum nächsten Monat; alles andere geht weiter. Wer mehr braucht, verbindet eine eigene Azure-OpenAI-Ressource oder bittet uns, das Limit anzuheben.',
     '6.4 Speicherplatz für Dokumente steht im Rahmen der üblichen Verwaltung zur Verfügung. Der Dienst ist kein allgemeiner Dateispeicher und kein Archiv für Videos oder grosse Mediendateien.',
     '6.5 Ein Konto gehört einer Person und wird nicht geteilt. Konten, die als Funktionskonten bezeichnet sind (z. B. für ein Gerät zum Stempeln), sind erlaubt.',
-    '6.6 Schnittstellen und Exporte nutzt der Kunde für die eigene Verwaltung. Nicht erlaubt sind Lasttests, Sicherheitstests ohne unsere vorgängige schriftliche Zustimmung, das massenhafte automatisierte Auslesen des Dienstes und Versuche, Grenzen, Zugangsschranken oder die Verschlüsselung zu umgehen.',
+    '6.6 Schnittstellen und Exporte nutzt der Kunde für die eigene Verwaltung. Nicht erlaubt sind Lasttests, Sicherheitstests ohne unsere vorgängige schriftliche Zustimmung, das massenhafte automatisierte Auslesen des Dienstes (ausser über die Verbindung zu KI-Clients nach Ziffer 10.3 im Rahmen ihrer Limits) und Versuche, Grenzen, Zugangsschranken oder die Verschlüsselung zu umgehen.',
     ['6.7 Überschreitet ein Kunde diese Grenzen, gehen wir so vor:',
       'Wir weisen ihn per E-Mail darauf hin und schlagen eine Lösung vor, etwa ein eigenes Mailkonto, ein höheres Limit, Aufräumen oder ein anderes Angebot.',
       'Besteht die Überschreitung nach 30 Tagen weiter, können wir die betroffene Funktion drosseln oder für das Mehr eine Gebühr nach Vereinbarung verlangen.',
@@ -79,8 +79,9 @@ export const TERMS_SECTIONS = [
     '9.6 Für die Daten, die wir als Verantwortliche bearbeiten (Konto, Rechnungen, Support, Website), gilt unsere Datenschutzerklärung auf apensum.ch.',
   ]],
   ['KI-Funktionen', [
-    '10.1 KI-Funktionen laufen ausschliesslich über Azure OpenAI in der Schweiz. Die Inhalte werden nicht zum Training verwendet.',
+    '10.1 Die KI-Funktionen des Dienstes laufen ausschliesslich über Azure OpenAI in der Schweiz. Die Inhalte werden nicht zum Training verwendet.',
     '10.2 Ergebnisse der KI können falsch sein. Der Kunde prüft sie, bevor er sie übernimmt.',
+    '10.3 Schaltet der Kunde die Verbindung zu eigenen KI-Clients (MCP) ein, holen die KI-Dienste, die seine Personen verbinden, Daten mit deren Rechten ab und können, wenn er es erlaubt, Daten ändern. Diese Anbieter wählt der Kunde; sie sind nicht unsere Unterauftragsbearbeiter, und für die Weitergabe an sie ist der Kunde verantwortlich. Die Verbindung ist standardmässig aus; nur ein Inhaber der Organisation schaltet sie ein, und er kann sie jederzeit ausschalten, womit alle Verbindungen enden.',
   ]],
   ['Rechte am Dienst', [
     '11.1 Der Kunde erhält für die Laufzeit das nicht übertragbare Recht, den Dienst für die eigene Organisation zu nutzen.',

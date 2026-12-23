@@ -561,7 +561,7 @@ export function security(ctx) {
     ([k, ic]) => `<article class="card feature">
       <div class="feature-icon">${k === 'opensource' ? githubMark() : icon(ic)}</div>
       <h2 class="h3">${t(`security.${k}.title`)}</h2>
-      <p>${t(`security.${k}.text`)}</p>${k === 'opensource' ? `\n      <p class="actions">${sourceButtons(ctx)}</p>` : ''}
+      <p>${t(`security.${k}.text`)}</p>${k === 'opensource' ? `\n      <p class="actions">${sourceButtons(ctx)}</p>` : ''}${k === 'assistant' ? `\n      <p>${t('security.assistant.extra')} <a class="link-arrow" href="${ctx.link('ownai')}">${t('nav.ownai')}${icon('arrow')}</a></p>` : ''}
     </article>`,
   ).join('\n  ')}
   </div>
@@ -569,6 +569,66 @@ export function security(ctx) {
 </section>
 ${ctaBand(ctx)}`;
   return layout(ctx, { title: t('security.meta.title'), description: t('security.meta.description'), body });
+}
+
+/**
+ * One's own AI (page `ownai`, under Security): connecting Claude, ChatGPT, Copilot or any MCP client to the app (the
+ * core's docs/dev/AI.md "KI-Clients (MCP)"): how it is switched on, the server's address, the clients, what the tools
+ * read and change per area (`ownai.tools.rows`: area|reads|changes, true to the assistant's tools) and the safeguards.
+ */
+const OWNAI_CLIENTS = [['claude', 'sparkle'], ['chatgpt', 'chat'], ['copilot', 'layers'], ['other', 'plug']];
+export function ownai(ctx) {
+  const { t, link } = ctx;
+  const url = esc(ctx.config.mcpUrl);
+  const rows = t.list('ownai.tools.rows').map((r) => `<tr>${r.split('|').map((c, i) => (i === 0 ? `<th scope="row">${c}</th>` : `<td>${c}</td>`)).join('')}</tr>`).join('');
+  const body = `
+<section class="page-head">
+  <div class="wrap">
+    <p class="eyebrow"><a href="${link('security')}">${t('nav.security')}</a> › ${t('nav.ownai')}</p>
+    <h1>${t('ownai.title')}</h1>
+    <p class="lead">${t('ownai.lead')}</p>
+  </div>
+</section>
+<section class="section tight">
+  <div class="wrap">
+    <h2>${t('ownai.how.title')}</h2>
+    <ol class="support-steps">${t.list('ownai.how.steps').map((x) => `<li>${x}</li>`).join('')}</ol>
+    <p class="card"><strong>${t('ownai.address')}</strong><br><code>${url}</code></p>
+  </div>
+</section>
+<section class="section tight">
+  <div class="wrap">
+    <h2>${t('ownai.clients.title')}</h2>
+  </div>
+  <div class="wrap grid grid-2">
+  ${OWNAI_CLIENTS.map(([k, ic]) => `<article class="card feature">
+      <div class="feature-icon">${icon(ic)}</div>
+      <h3 class="h3">${t(`ownai.clients.${k}.title`)}</h3>
+      <p>${t(`ownai.clients.${k}.text`, { url: ctx.config.mcpUrl })}</p>
+    </article>`).join('\n  ')}
+  </div>
+  <div class="wrap"><p class="muted small note-block">${t('ownai.clients.note')}</p></div>
+</section>
+<section class="section tight">
+  <div class="wrap">
+    <h2>${t('ownai.tools.title')}</h2>
+    <p>${t('ownai.tools.lead')}</p>
+    <div class="ai-table tools-table"><table>
+      <thead><tr>${t.list('ownai.tools.head').map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <p class="muted small">${t('ownai.tools.none')}</p>
+  </div>
+</section>
+<section class="section tight">
+  <div class="wrap">
+    <h2>${t('ownai.safety.title')}</h2>
+    <div class="card">${checklist(t.list('ownai.safety.items'))}</div>
+    <p class="muted small note-block">${t('ownai.terms')} <a href="${link('terms')}">${t('nav.terms')}</a> · <a href="${link('privacy')}">${t('nav.privacy')}</a> · <a href="${link('support')}#ownAi">${t('support.ownAi.title')}</a></p>
+  </div>
+</section>
+${ctaBand(ctx)}`;
+  return layout(ctx, { title: t('ownai.meta.title'), description: t('ownai.meta.description'), body });
 }
 
 /**
@@ -835,7 +895,7 @@ export const PRIVACY_SECTIONS = ['controller', 'visit', 'contact', 'newsletter',
 
 export function privacy(ctx) {
   const { t, config, locale } = ctx;
-  const updated = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 11, 18)));
+  const updated = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 11, 23)));
   const sections = PRIVACY_SECTIONS.map(
     (s) => `<h2 id="${s}">${t(`privacy.${s}.title`)}</h2>
     ${t.list(`privacy.${s}.text`).map((p) => `<p>${p.replace('{{email}}', ctx.email)}</p>`).join('\n    ')}`,
@@ -1788,6 +1848,7 @@ export const SUPPORT_ARTICLES = [
   ['chatbot', 'chat', []],
   ['clubMove', 'sync', []],
   ['linkedLogins', 'key', []],
+  ['ownAi', 'sparkle', []],
 ];
 
 export function support(ctx) {
@@ -2413,4 +2474,4 @@ ${ctaBand(ctx)}`;
   return layout(ctx, { title: t('kesb.meta.title'), description: t('kesb.meta.description'), body, faq });
 }
 
-export const RENDER = { home, showcases, features, platform, opensource, cases, kesb, story, fixed, monthly, club, expenses, roster, clubs, hr, hrplus, billing, accounting, sales, erp, whistle, plugins, brochures: brochuresPage, support, pricing, security, law, about, references, contact, news, impressum, privacy, terms };
+export const RENDER = { home, showcases, features, platform, opensource, cases, kesb, story, fixed, monthly, club, expenses, roster, clubs, hr, hrplus, billing, accounting, sales, erp, whistle, plugins, brochures: brochuresPage, support, pricing, security, law, ownai, about, references, contact, news, impressum, privacy, terms };
