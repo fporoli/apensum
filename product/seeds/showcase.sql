@@ -3869,7 +3869,7 @@ FROM (VALUES
   ('admin@acme.example', '{"salaryType":"monthly","amount":7500,"percent":100,"thirteenth":"december","holidayPercent":0,"uvgCode":"A1","ktgCode":"K1","bvgPlan":"basis","withholding":null,"children":[],"costCentre":"100"}'),
   ('ulla@acme.example',  '{"salaryType":"monthly","amount":8800,"percent":90,"thirteenth":"december","holidayPercent":0,"uvgCode":"A1","ktgCode":"K1","bvgPlan":"basis","withholding":null,"children":[],"costCentre":"100"}'),
   ('ueli@acme.example',  '{"salaryType":"monthly","amount":6200,"percent":60,"thirteenth":"december","holidayPercent":0,"uvgCode":"A1","ktgCode":"K1","bvgPlan":"basis","withholding":null,"children":[],"costCentre":"300"}'),
-  ('uma@acme.example',   '{"salaryType":"monthly","amount":5900,"percent":100,"thirteenth":"december","holidayPercent":0,"uvgCode":"A1","ktgCode":"K1","bvgPlan":"basis","withholding":{"tariff":"A0N","canton":"ZH","percent":9.6},"children":[],"costCentre":"300"}'),
+  ('uma@acme.example',   '{"salaryType":"monthly","amount":5900,"percent":100,"thirteenth":"december","holidayPercent":0,"uvgCode":"A1","ktgCode":"K1","bvgPlan":"basis","withholding":{"tariff":"A0N","canton":"ZH","percent":0,"otherJobs":false},"children":[],"costCentre":"300"}'),
   ('super@acme.example', '{"salaryType":"monthly","amount":7000,"percent":100,"thirteenth":"december","holidayPercent":0,"uvgCode":"A1","ktgCode":"K1","bvgPlan":"basis","withholding":null,"children":[],"costCentre":"100"}'),
   ('fido@acme.example',  '{"salaryType":"hourly","amount":32.5,"percent":100,"thirteenth":"none","holidayPercent":8.33,"uvgCode":"A0","ktgCode":"","bvgPlan":"","withholding":null,"children":[],"costCentre":"300"}')
 ) AS p(email, data)
