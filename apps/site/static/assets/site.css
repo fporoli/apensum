@@ -362,6 +362,16 @@ a:hover { color: var(--brand-strong); }
 .holidays time { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .holiday-card p { margin: 0; }
 
+/* Two countries (home) and a module's card for Germany */
+.country-head { display: flex; align-items: center; gap: 10px; font-size: 1.15rem; margin: 28px 0 14px; }
+.country-head .icon { width: 20px; height: 20px; color: var(--brand); }
+.country-row { margin-top: 56px; }
+.country-row .country-head { margin-top: 0; }
+.country-row .small { margin-top: 16px; }
+.germany-card { margin-top: 40px; }
+.germany-card h3 { margin: 0 0 10px; }
+.germany-card .small { margin: 16px 0 0; }
+
 /* Page head */
 .page-head { padding: 64px 0 28px; }
 .page-head.showcase-head { padding: 40px 0 18px; }

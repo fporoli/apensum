@@ -1,12 +1,15 @@
 import PRICES from './i18n/prices.mjs';
 import { BROCHURE_AUDIENCES, BROCHURE_FILES } from '../brochures/files.mjs';
 import { CANTONS, HOLIDAY_NAMES, cantonHolidays } from '../../../.core/packages/shared/src/worktime.ts';
+import { DE_HOLIDAY_NAMES, LAENDER, landHolidays } from '../../../.core/packages/shared/src/country/de.ts';
 import { githubMark, icon } from './icons.mjs';
 import { MODULE_PAGES, esc, layout, newsletterForm, pagePath } from './layout.mjs';
 import { TERMS_SECTIONS, TERMS_UPDATED } from './terms.de.mjs';
 
 /** The canton each language's holiday example shows. */
 const EXAMPLE_CANTON = { de: 'ZH', fr: 'VD', it: 'TI', en: 'BE' };
+/** The Land the home page's German holiday card shows, by language. */
+const EXAMPLE_LAND = { de: 'BY', fr: 'BW', it: 'BY', en: 'BE' };
 
 const PILLARS = [
   ['attendance', 'clock'],
@@ -196,30 +199,57 @@ function moduleTiles(ctx) {
 </section>`;
 }
 
-function holidayCard(ctx) {
+/**
+ * A holiday card of the home page: the next year's public holidays (from October on) of one canton (`CH`) or Land
+ * (`DE`), computed by the core's country rules, with the region's chips.
+ */
+function holidayCard(ctx, country = 'CH') {
   const { t, lang, locale } = ctx;
   const now = new Date();
   const year = now.getUTCMonth() >= 9 ? now.getUTCFullYear() + 1 : now.getUTCFullYear();
-  const canton = EXAMPLE_CANTON[lang];
-  const list = cantonHolidays(year, canton);
+  const ch = country === 'CH';
+  const region = ch ? EXAMPLE_CANTON[lang] : EXAMPLE_LAND[lang];
+  const list = ch ? cantonHolidays(year, region) : landHolidays(year, region);
+  const names = ch ? HOLIDAY_NAMES : DE_HOLIDAY_NAMES;
   const shown = list.slice(0, 7);
   const fmt = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', weekday: 'short', timeZone: 'UTC' });
   const rows = shown
-    .map((h) => `<li><span>${esc(HOLIDAY_NAMES[h.key]?.[lang] ?? h.key)}</span><time datetime="${h.date}">${esc(fmt.format(new Date(`${h.date}T12:00:00Z`)))}</time></li>`)
+    .map((h) => `<li><span>${esc(names[h.key]?.[lang] ?? h.key)}</span><time datetime="${h.date}">${esc(fmt.format(new Date(`${h.date}T12:00:00Z`)))}</time></li>`)
     .join('');
-  const chips = ['ZH', 'BE', 'VD', 'GE', 'TI', 'VS', 'GR']
-    .map((c) => `<span class="canton${c === canton ? ' on' : ''}">${c}</span>`)
-    .join('');
+  const all = ch ? CANTONS : LAENDER;
+  const picked = ch ? ['ZH', 'BE', 'VD', 'GE', 'TI', 'VS', 'GR'] : ['BY', 'BW', 'NW', 'BE', 'HH', 'HE', 'SN'];
+  const chips = picked.map((c) => `<span class="canton${c === region ? ' on' : ''}">${c}</span>`).join('');
   return `<div class="card holiday-card">
   <div class="holiday-head">
     <strong>${t('swiss.cardTitle', { year: String(year) })}</strong>
-    <span class="muted">${t('swiss.cardCanton', { canton })}</span>
+    <span class="muted">${ch ? t('swiss.cardCanton', { canton: region }) : t('swiss.de.cardLand', { land: region })}</span>
   </div>
-  <div class="cantons" aria-hidden="true">${chips}<span class="canton more">+${CANTONS.length - 7}</span></div>
+  <div class="cantons" aria-hidden="true">${chips}<span class="canton more">+${all.length - picked.length}</span></div>
   <ul class="holidays">${rows}</ul>
   ${list.length > shown.length ? `<p class="muted small">${t('swiss.more', { n: String(list.length - shown.length) })}</p>` : ''}
-  <p class="muted small">${t('swiss.cardNote')}</p>
+  <p class="muted small">${t(ch ? 'swiss.cardNote' : 'swiss.de.cardNote')}</p>
 </div>`;
+}
+
+/**
+ * What a page's module does in Germany (`<prefix>.title`, `.lead`, `.items`, `.note`), a card under its features;
+ * true to the modules' docs/DEV.md ("Germany", "E-invoices", "Non-profit (Germany)").
+ */
+function germanyCard(ctx, prefix) {
+  const { t } = ctx;
+  return `<div class="card germany-card" id="${t('germany.anchor')}">
+      <div class="split top">
+        <div>
+          <p class="eyebrow">${icon('globe')}${t('germany.eyebrow')}</p>
+          <h3>${t(`${prefix}.title`)}</h3>
+          <p class="muted">${t(`${prefix}.lead`)}</p>
+        </div>
+        <div>
+          ${checklist(t.list(`${prefix}.items`))}
+          <p class="muted small">${t(`${prefix}.note`)}</p>
+        </div>
+      </div>
+    </div>`;
 }
 
 /**
@@ -294,18 +324,27 @@ ${homeClub(ctx)}
 <section class="section band">
   <div class="wrap split">
     <div>
-      <p class="eyebrow">${icon('cross')}${t('swiss.eyebrow')}</p>
+      <p class="eyebrow">${icon('globe')}${t('swiss.eyebrow')}</p>
       <h2>${t('swiss.title')}</h2>
       <p class="lead">${t('swiss.lead')}</p>
+      <h3 class="country-head">${icon('cross')}${t('swiss.ch.title')}</h3>
       ${checklist(t.list('swiss.items'))}
     </div>
     ${holidayCard(ctx)}
+  </div>
+  <div class="wrap split country-row">
+    <div>
+      <h3 class="country-head">${icon('pin')}${t('swiss.de.title')}</h3>
+      ${checklist(t.list('swiss.de.items'))}
+      <p class="muted small">${t('swiss.de.note')}</p>
+    </div>
+    ${holidayCard(ctx, 'DE')}
   </div>
 </section>
 
 <section class="facts facts-small" aria-label="${t('facts.label')}">
   <div class="wrap facts-grid">
-    <div><strong>26</strong><span>${t('facts.cantons')}</span></div>
+    <div><strong>26 + 16</strong><span>${t('facts.cantons')}</span></div>
     <div><strong>4</strong><span>${t('facts.languages')}</span></div>
     <div><strong>AES-256</strong><span>${t('facts.encryption')}</span></div>
     <div><strong>1</strong><span>${t('facts.approvals')}</span></div>
@@ -1513,6 +1552,7 @@ ${gallery.length ? `<section class="section band">
     <div class="grid grid-3">
     ${CLUB_EDGE.map((c) => card('clubs.edge', c)).join('\n    ')}
     </div>
+    ${germanyCard(ctx, 'clubs.de')}
   </div>
 </section>
 
@@ -1815,6 +1855,7 @@ ${id === 'hrplus' ? hrCaseReviews(ctx) : ''}
         <p>${t(`${id}.cards.${k}.text`)}</p>
       </article>`).join('\n    ')}
     </div>
+    ${id === 'billing' || id === 'accounting' ? germanyCard(ctx, `${id}.de`) : ''}
   </div>
 </section>
 
