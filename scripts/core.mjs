@@ -13,7 +13,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
-import { tmpdir } from 'node:os';
+import { EOL, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -175,8 +175,8 @@ function vscode() {
   const tasks = readFileSync(join(CORE, '.vscode/tasks.json'), 'utf8')
     .replace('"version": "2.0.0",', '"version": "2.0.0",\n  // The core\'s tasks, run in .core (npm run core:setup makes this file from .core/.vscode/tasks.json).\n  "options": { "cwd": "${workspaceFolder}/.core", "env": { "PRODUCT_ROOT": "${workspaceFolder}" } },');
   mkdirSync(join(ROOT, '.vscode'), { recursive: true });
-  writeFileSync(join(ROOT, '.vscode/launch.json'), `// Made by npm run core:setup from .core/.vscode/launch.json (Apensum's ports from .env.dev / .env.local).\n${launch}`);
-  writeFileSync(join(ROOT, '.vscode/tasks.json'), tasks);
+  writeFileSync(join(ROOT, '.vscode/launch.json'), `// Made by npm run core:setup from .core/.vscode/launch.json (Apensum's ports from .env.dev / .env.local).\n${launch}`.replace(/\r?\n/g, EOL));
+  writeFileSync(join(ROOT, '.vscode/tasks.json'), tasks.replace(/\r?\n/g, EOL));
 }
 
 function setup(args) {
@@ -185,7 +185,11 @@ function setup(args) {
   run('node', [join(CORE, 'scripts/product.mjs'), 'apply', join(ROOT, 'product')], { stdio: 'inherit' });
   linkEnvironments();
   cloneModules(core);
-  if (!args.includes('--no-install')) run('npm', ['install', '--no-audit', '--no-fund'], { cwd: CORE, stdio: 'inherit' });
+  if (!args.includes('--no-install')) {
+    const opts = { cwd: CORE, stdio: 'inherit' };
+    if (process.platform === 'win32') run('npm install --no-audit --no-fund', [], { ...opts, shell: true });
+    else run('npm', ['install', '--no-audit', '--no-fund'], opts);
+  }
   vscode();
   console.log(`\n.core is ready: ${core.repository}@${coreGit('rev-parse', '--short', 'HEAD')} with Apensum's product and ${Object.keys(core.modules).length} modules.`);
 }
