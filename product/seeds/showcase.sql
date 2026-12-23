@@ -3378,11 +3378,8 @@ INSERT INTO expense_reports (id, organization_id, user_id, status, date_submitte
 VALUES ('aa68c1a8-ffff-ffff-ffff-111111111111', '108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '1cc86822-2222-2222-2222-222222222226', 'submitted', NOW() - INTERVAL '4 days', '{}')
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO expense_report_items (expense_report_id, expense_id, organization_id)
-VALUES
-  ('aa68c1a8-ffff-ffff-ffff-111111111111', '9c72ca04-eeee-eeee-eeee-111111111111', '108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
-  ('aa68c1a8-ffff-ffff-ffff-111111111111', '9c72ca04-eeee-eeee-eeee-222222222222', '108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa')
-ON CONFLICT (expense_id) DO NOTHING;
+UPDATE expenses SET expense_report_id = 'aa68c1a8-ffff-ffff-ffff-111111111111'
+WHERE id IN ('9c72ca04-eeee-eeee-eeee-111111111111', '9c72ca04-eeee-eeee-eeee-222222222222') AND expense_report_id IS NULL;
 
 -- Expenses: 0-3 a month per person (the item text in `description`; `comment` is the internal note), on a weekday of that month before today, from a small
 -- catalogue (category, sub-category, amount range, currency, billing; billing only picks the project).
@@ -3456,11 +3453,10 @@ FROM (
 ) r
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO expense_report_items (id, expense_report_id, expense_id, organization_id)
-SELECT pg_temp.seed_id(e.id || ':item'), pg_temp.seed_id(e.user_id || ':expense-report:' || e.month), e.id, e.organization_id
+UPDATE expenses x SET expense_report_id = pg_temp.seed_id(e.user_id || ':expense-report:' || e.month)
 FROM seed_expenses e
-WHERE EXISTS (SELECT 1 FROM expense_reports r WHERE r.id = pg_temp.seed_id(e.user_id || ':expense-report:' || e.month))
-ON CONFLICT DO NOTHING;
+WHERE x.id = e.id AND x.expense_report_id IS NULL
+  AND EXISTS (SELECT 1 FROM expense_reports r WHERE r.id = pg_temp.seed_id(e.user_id || ':expense-report:' || e.month));
 
 -- Billed on to the customer (expenses.billable, set by whoever approved the report): the customer-project expenses
 -- of the approved reports (the last two months), so the billing plugin's new invoice offers them. Older, finished
@@ -3685,11 +3681,10 @@ FROM (
 ) r
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO expense_report_items (id, expense_report_id, expense_id, organization_id)
-SELECT pg_temp.seed_id(e.id || ':item'), pg_temp.seed_id(e.user_id || ':expense-report:' || e.month), e.id, e.organization_id
+UPDATE expenses x SET expense_report_id = pg_temp.seed_id(e.user_id || ':expense-report:' || e.month)
 FROM seed_social_expenses e
-WHERE EXISTS (SELECT 1 FROM expense_reports r WHERE r.id = pg_temp.seed_id(e.user_id || ':expense-report:' || e.month))
-ON CONFLICT DO NOTHING;
+WHERE x.id = e.id AND x.expense_report_id IS NULL
+  AND EXISTS (SELECT 1 FROM expense_reports r WHERE r.id = pg_temp.seed_id(e.user_id || ':expense-report:' || e.month));
 -- ---------------------------------------------------------------- plugins/hr/seed.sql
 -- The HR plugin's demo data (runs after infra/postgres/seeds/seed.sql, same transaction): Acme gets the
 -- licensed HR module, so the demo shows it. Acme's people already have their start dates and their
@@ -3899,8 +3894,8 @@ ON CONFLICT DO NOTHING;
 
 -- Fitted to the five people Acme can plan: early shift 2 on weekdays (one shift lead, one with medication) and a shift
 -- lead at weekends, late shift 1, night shift 1 (a nurse) every day.
-INSERT INTO roster.demand (organization_id, shift_type_id, weekday, qualification, count)
-SELECT '108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa', d.shift_type_id::uuid, wd, d.qualification, d.count
+UPDATE roster.shift_types t SET demand = r.rules
+FROM (SELECT d.shift_type_id, jsonb_agg(jsonb_build_object('weekday', wd, 'count', d.count, 'qualification', d.qualification) ORDER BY wd, d.qualification NULLS FIRST) AS rules
 FROM (VALUES
   ('b0f904e7-0000-0000-0000-000000000001', NULL, 2, false),
   ('b0f904e7-0000-0000-0000-000000000001', 'meds', 1, false),
@@ -3910,9 +3905,10 @@ FROM (VALUES
   ('b0f904e7-0000-0000-0000-000000000003', 'nurse', 1, NULL)
 ) AS d(shift_type_id, qualification, count, weekend)
 CROSS JOIN generate_series(0, 6) AS wd
-WHERE (d.weekend IS NULL OR d.weekend = (wd >= 5))
-  AND NOT EXISTS (SELECT 1 FROM roster.demand x WHERE x.organization_id = '108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa')
-ON CONFLICT DO NOTHING;
+WHERE d.weekend IS NULL OR d.weekend = (wd >= 5)
+GROUP BY d.shift_type_id) r
+WHERE t.id = r.shift_type_id::uuid
+  AND NOT EXISTS (SELECT 1 FROM roster.shift_types x WHERE x.organization_id = '108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND x.demand <> '[]');
 
 -- Planning data: qualifications; Ulla and Uma no nights; Marco off on Wednesdays; Alice (who runs Acme) not planned.
 INSERT INTO roster.profiles (organization_id, user_id, planned, qualifications, shift_type_ids, days_off)
@@ -3951,16 +3947,14 @@ FROM (VALUES
 WHERE EXISTS (SELECT 1 FROM organizations WHERE id = 'd50f9396-5c5c-5c5c-5c5c-5c5c5c5c5c5c')
 ON CONFLICT DO NOTHING;
 
-INSERT INTO roster.demand (organization_id, shift_type_id, weekday, qualification, count)
-SELECT 'd50f9396-5c5c-5c5c-5c5c-5c5c5c5c5c5c', d.shift_type_id::uuid, d.wd, NULL, d.count
+UPDATE roster.shift_types t SET demand = jsonb_build_array(jsonb_build_object('weekday', d.wd, 'count', d.count, 'qualification', NULL))
 FROM (VALUES
   ('b0f904e7-0000-0000-0000-5c0000000001', 5, 1),
   ('b0f904e7-0000-0000-0000-5c0000000002', 5, 2),
   ('b0f904e7-0000-0000-0000-5c0000000003', 1, 1)
 ) AS d(shift_type_id, wd, count)
-WHERE EXISTS (SELECT 1 FROM roster.shift_types t WHERE t.id = d.shift_type_id::uuid)
-  AND NOT EXISTS (SELECT 1 FROM roster.demand x WHERE x.organization_id = 'd50f9396-5c5c-5c5c-5c5c-5c5c5c5c5c5c')
-ON CONFLICT DO NOTHING;
+WHERE t.id = d.shift_type_id::uuid
+  AND NOT EXISTS (SELECT 1 FROM roster.shift_types x WHERE x.organization_id = 'd50f9396-5c5c-5c5c-5c5c-5c5c5c5c5c5c' AND x.demand <> '[]');
 
 INSERT INTO roster.profiles (organization_id, user_id, planned, qualifications, shift_type_ids, days_off)
 SELECT m.organization_id, m.user_id, true, '{}', '{}', '{}'

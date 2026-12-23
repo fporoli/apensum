@@ -1348,8 +1348,8 @@ async function verify(sim) {
     (SELECT count(*)::int FROM timesheet_periods t WHERE organization_id = $1 AND status = 'approved'
       AND NOT EXISTS (SELECT 1 FROM work_time_months m WHERE m.timesheet_period_id = t.id)) AS approved_without_snapshot,
     (SELECT count(*)::int FROM project_times t JOIN projects p ON p.id = t.project_id WHERE t.organization_id = $1 AND p.organization_id <> t.organization_id) AS foreign_project_bookings,
-    (SELECT count(*)::int FROM expense_report_items i JOIN expenses e ON e.id = i.expense_id JOIN expense_reports r ON r.id = i.expense_report_id
-      WHERE i.organization_id = $1 AND (e.organization_id <> i.organization_id OR r.organization_id <> i.organization_id OR r.user_id <> e.user_id)) AS mismatched_expense_items,
+    (SELECT count(*)::int FROM expenses e JOIN expense_reports r ON r.id = e.expense_report_id
+      WHERE e.organization_id = $1 AND (r.organization_id <> e.organization_id OR r.user_id <> e.user_id)) AS mismatched_expense_items,
     (SELECT count(*)::int FROM work_times w JOIN organization_memberships m ON m.organization_id = w.organization_id AND m.user_id = w.user_id
       WHERE w.organization_id = $1 AND m.exit_at IS NOT NULL AND w.check_in >= m.exit_at) AS work_after_exit,
     (SELECT min((check_in AT TIME ZONE 'Europe/Zurich')::date)::text FROM work_times WHERE organization_id = $1) AS history_from`, [org]);
