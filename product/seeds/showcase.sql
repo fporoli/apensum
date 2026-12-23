@@ -3849,6 +3849,13 @@ SET settings = jsonb_set(COALESCE(settings, '{}'::jsonb), '{payroll}', '{
 }'::jsonb)
 WHERE id = '108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND NOT COALESCE(settings ? 'payroll', false);
 
+-- The payout account (the same demo IBAN the expenses pay from) and the expenses' clearing account (the expenses
+-- module's credit account 1090), only where the settings have no payout account yet.
+UPDATE organizations
+SET settings = jsonb_set(jsonb_set(settings, '{payroll,payout}', '{"iban": "CH9300762011623852957", "bic": ""}'::jsonb),
+  '{payroll,accounts,expenses}', '"1090"'::jsonb)
+WHERE id = '108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND settings ? 'payroll' AND NOT settings -> 'payroll' ? 'payout';
+
 -- Pay data in Acme's section of each person's basic data (orgs.<orgId>.payroll), only where none is there yet.
 UPDATE users u
 SET basicdata = jsonb_set(COALESCE(u.basicdata, '{}'::jsonb), '{orgs}',
