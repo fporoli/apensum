@@ -19,9 +19,9 @@ permissions:
 jobs:
   core:
     if: ${{ vars.SCHEDULER_BOT == '' || github.triggering_actor != vars.SCHEDULER_BOT }}
-    uses: fporoli/afundum/.github/workflows/azure.yml@3bcb3bdc16fe2bfec852c62669a92ef5d66b080b
+    uses: fporoli/afundum/.github/workflows/azure.yml@d6f1ca0fd329025534944bf203c77c5b18d7b1f1
     with:
-      core_ref: 3bcb3bdc16fe2bfec852c62669a92ef5d66b080b
+      core_ref: d6f1ca0fd329025534944bf203c77c5b18d7b1f1
       action: ${{ inputs.action }}
       image_tag: ${{ inputs.image_tag }}
       seed: ${{ inputs.seed || false }}

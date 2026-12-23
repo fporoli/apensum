@@ -21,6 +21,7 @@ How a product is built on the core is in the core's `docs/dev/PRODUCT.md`.
 | Accounting: the double-entry books (SME chart, OR closing, VAT at flat rates), the licensed module with its page, into which billing and expenses book; the club requires it and shows its books in the cash book | `accounting` | `fporoli/apensum-accounting` |
 | Club (Verein): member register, fees and QR bills, payments, reminders, sign-up form, cash book, mailings, helper hours | `club` | `fporoli/apensum-club` |
 | ERP (Warenwirtschaft): products with bills of materials, stock, orders, purchases, delivery planning | `erp` | `fporoli/apensum-erp` |
+| Payroll (Lohn, Switzerland): each person's pay data, wage types, social insurances and pension plans; runs, payslips and salary certificates step by step | `payroll` | `fporoli/apensum-payroll` |
 | Notes | `notes` | the core's open example |
 
 The modules are private and licensed separately; they are cloned into the core's `plugins/<id>` (`core.json` "modules"), and each describes itself in its `docs/DEV.md`.\

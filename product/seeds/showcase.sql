@@ -3820,6 +3820,55 @@ FROM (VALUES
 ) AS l(id, item, email, issued)
 JOIN users u ON u.email = l.email
 ON CONFLICT DO NOTHING;
+-- ---------------------------------------------------------------- plugins/payroll/seed.sql
+-- The payroll plugin's demo data (runs after infra/postgres/seeds/seed.sql, same transaction): Acme gets the licensed
+-- payroll module, its settings (compensation office, family allowances, UVG, KTG, two pension plans; demo values, not a
+-- real office's rates) and pay data for its ten people, stored plain (the API seals what it writes; readValue reads
+-- plain values as they are). Re-runnable: an admin's choice, settings already there and pay data HR entered are kept.
+INSERT INTO organization_licenses (organization_id, module_id)
+SELECT id, 'payroll' FROM organizations WHERE id = '108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+ON CONFLICT DO NOTHING;
+UPDATE organizations
+SET settings = settings || jsonb_build_object('modules', COALESCE(settings->'modules', '{}'::jsonb) || '{"payroll": true}'::jsonb)
+WHERE id = '108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND NOT COALESCE(settings->'modules' ? 'payroll', false);
+
+UPDATE organizations
+SET settings = jsonb_set(COALESCE(settings, '{}'::jsonb), '{payroll}', '{
+  "ahv": { "office": "SVA Zürich", "member": "100.4711", "adminPercent": 2.9 },
+  "fak": { "canton": "ZH", "percent": 1.025, "child": 215, "education": 268 },
+  "uvg": { "insurer": "Suva", "policy": "4711-0815", "codes": [ { "code": "A1", "buPercent": 0.12, "nbuPercent": 1.15 }, { "code": "A0", "buPercent": 0.12, "nbuPercent": 0 } ] },
+  "ktg": { "insurer": "Demo Versicherung", "policy": "KTG-2026-17", "codes": [ { "code": "K1", "employeePercent": 0.5, "employerPercent": 0.5 } ] },
+  "bvg": { "institution": "Demo Pensionskasse", "contract": "PK-88123", "plans": [
+    { "id": "basis", "name": "Basisplan", "employeePercent": 6, "employerPercent": 6, "coordinated": true },
+    { "id": "kader", "name": "Kaderplan", "employeePercent": 8, "employerPercent": 10, "coordinated": true } ] },
+  "accounts": { "pay": "5000", "social": "5700", "liabilities": "2270", "withholding": "2279", "bank": "1020" },
+  "wageTypes": [
+    { "number": "1450", "names": { "de": "Pikettzulage", "fr": "Indemnité de piquet", "it": "Indennità di picchetto", "en": "On-call allowance" },
+      "kind": "pay", "bases": ["ahv", "alv", "uvg", "bvg", "qst"], "certificate": "1", "account": null, "active": true }
+  ]
+}'::jsonb)
+WHERE id = '108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND NOT COALESCE(settings ? 'payroll', false);
+
+-- Pay data in Acme's section of each person's basic data (orgs.<orgId>.payroll), only where none is there yet.
+UPDATE users u
+SET basicdata = jsonb_set(COALESCE(u.basicdata, '{}'::jsonb), '{orgs}',
+  COALESCE(u.basicdata->'orgs', '{}'::jsonb) || jsonb_build_object('108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    COALESCE(u.basicdata->'orgs'->'108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '{}'::jsonb) || jsonb_build_object('payroll', p.data::jsonb)))
+FROM (VALUES
+  ('marta@acme.example', '{"salaryType":"monthly","amount":11200,"percent":100,"thirteenth":"december","holidayPercent":0,"uvgCode":"A1","ktgCode":"K1","bvgPlan":"kader","withholding":null,"children":[{"born":"2014-03-12","education":false},{"born":"2007-08-30","education":true}],"costCentre":"100"}'),
+  ('adam@acme.example',  '{"salaryType":"monthly","amount":8200,"percent":100,"thirteenth":"december","holidayPercent":0,"uvgCode":"A1","ktgCode":"K1","bvgPlan":"basis","withholding":null,"children":[],"costCentre":"200"}'),
+  ('marco@acme.example', '{"salaryType":"monthly","amount":9400,"percent":100,"thirteenth":"monthly","holidayPercent":0,"uvgCode":"A1","ktgCode":"K1","bvgPlan":"kader","withholding":null,"children":[{"born":"2019-11-02","education":false}],"costCentre":"200"}'),
+  ('alice@acme.example', '{"salaryType":"monthly","amount":6800,"percent":80,"thirteenth":"december","holidayPercent":0,"uvgCode":"A1","ktgCode":"K1","bvgPlan":"basis","withholding":null,"children":[],"costCentre":"200"}'),
+  ('admin@acme.example', '{"salaryType":"monthly","amount":7500,"percent":100,"thirteenth":"december","holidayPercent":0,"uvgCode":"A1","ktgCode":"K1","bvgPlan":"basis","withholding":null,"children":[],"costCentre":"100"}'),
+  ('ulla@acme.example',  '{"salaryType":"monthly","amount":8800,"percent":90,"thirteenth":"december","holidayPercent":0,"uvgCode":"A1","ktgCode":"K1","bvgPlan":"basis","withholding":null,"children":[],"costCentre":"100"}'),
+  ('ueli@acme.example',  '{"salaryType":"monthly","amount":6200,"percent":60,"thirteenth":"december","holidayPercent":0,"uvgCode":"A1","ktgCode":"K1","bvgPlan":"basis","withholding":null,"children":[],"costCentre":"300"}'),
+  ('uma@acme.example',   '{"salaryType":"monthly","amount":5900,"percent":100,"thirteenth":"december","holidayPercent":0,"uvgCode":"A1","ktgCode":"K1","bvgPlan":"basis","withholding":{"tariff":"A0N","canton":"ZH"},"children":[],"costCentre":"300"}'),
+  ('super@acme.example', '{"salaryType":"monthly","amount":7000,"percent":100,"thirteenth":"december","holidayPercent":0,"uvgCode":"A1","ktgCode":"K1","bvgPlan":"basis","withholding":null,"children":[],"costCentre":"100"}'),
+  ('fido@acme.example',  '{"salaryType":"hourly","amount":32.5,"percent":100,"thirteenth":"none","holidayPercent":8.33,"uvgCode":"A0","ktgCode":"","bvgPlan":"","withholding":null,"children":[],"costCentre":"300"}')
+) AS p(email, data)
+WHERE u.email = p.email
+  AND EXISTS (SELECT 1 FROM organization_memberships m WHERE m.user_id = u.id AND m.organization_id = '108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa')
+  AND u.basicdata->'orgs'->'108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa'->'payroll' IS NULL;
 -- ---------------------------------------------------------------- plugins/roster/seed.sql
 -- The roster plugin's demo data (runs after infra/postgres/seeds/seed.sql, same transaction): Acme gets the licensed
 -- shift planning module (switched on), three shift types of a 24-hour service (early, late, night), the demand per
