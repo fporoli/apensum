@@ -254,6 +254,7 @@ On the VPS the shared edge proxy routes each instance's three hostnames (`WEB_SU
 
 Apensum is built from the core afundum at the commit `core.json` names ([docs/APENSUM.md](docs/APENSUM.md) "The core").\
 `npm run core:setup` checks it out into `.core/` (ignored), applies Apensum's product folder, clones the modules into `.core/plugins/<id>` (`gh` must be logged in, for the private ones), links `.env.dev` / `.env.local` there, runs `npm install` and makes `.vscode` from the core's; run it again after `git pull` or `npm run core:bump`.\
+On Windows, enable Git symlinks before setup with `git config --global core.symlinks true`; setup warns if `.core` has symlinks disabled.\
 The scripts below are the core's: here they run in `.core` (`node scripts/core.mjs run <script>`), with Apensum's ports, data (`.core/data-dev`, `.core/data-local`) and repository.\
 Each environment has its own env file: `.env.dev` (N=1) and `.env.local` (N=2), copied once from `env.example.dev.cfg` / `env.example.local.cfg` (`core:setup` does it when they are missing).\
 The `dev:*` and `local:*` npm scripts load that file for you (the core's `scripts/with-env.mjs`; the file's values win over your shell's), on macOS, Linux and Windows alike.\

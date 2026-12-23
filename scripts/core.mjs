@@ -128,6 +128,13 @@ function checkoutCore(core) {
   console.log(`.core: ${core.repository}@${core.commit.slice(0, 7)} (was ${head.slice(0, 7)}).`);
 }
 
+function warnIfSymlinksDisabled() {
+  if (process.platform !== 'win32') return;
+  const setting = tryRun('git', ['-C', CORE, 'config', '--bool', '--get', 'core.symlinks']);
+  if (setting === 'true') return;
+  console.warn(`Note: Git core.symlinks is ${setting ?? 'unset'} in .core. On Windows, tracked symlinks may be checked out as plain files; enable it for this checkout with "git -C .core config core.symlinks true", and for future clones with "git config --global core.symlinks true".`);
+}
+
 /** .env.dev / .env.local here (from the examples when missing), linked into .core where the core's scripts read them. */
 function linkEnvironments() {
   for (const env of ENVIRONMENTS) {
@@ -182,6 +189,7 @@ function vscode() {
 function setup(args) {
   const core = readCore();
   checkoutCore(core);
+  warnIfSymlinksDisabled();
   run('node', [join(CORE, 'scripts/product.mjs'), 'apply', join(ROOT, 'product')], { stdio: 'inherit' });
   linkEnvironments();
   cloneModules(core);
