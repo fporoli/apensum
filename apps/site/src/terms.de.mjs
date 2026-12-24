@@ -7,7 +7,7 @@
 // 6 weeks ahead (section 14), so date it in TERMS_UPDATED.
 
 /** The date of this version (UTC). */
-export const TERMS_UPDATED = new Date(Date.UTC(2026, 11, 23));
+export const TERMS_UPDATED = new Date(Date.UTC(2026, 11, 24));
 
 export const TERMS_SECTIONS = [
   ['Geltungsbereich und Vertragspartner', [
@@ -61,8 +61,9 @@ export const TERMS_SECTIONS = [
   ['Pflichten des Kunden', [
     '7.1 Der Kunde hält die Zugangsdaten geheim, verlangt für Personen mit weiten Rechten die Anmeldung in zwei Schritten und meldet uns einen Verdacht auf Missbrauch sofort.',
     '7.2 Der Kunde ist für die Daten verantwortlich, die er und seine Personen erfassen, und dafür, dass er sie bearbeiten darf. Er vergibt Rollen und Rechte selbst und prüft sie.',
-    '7.3 Der Kunde prüft die Ergebnisse des Dienstes (Saldi, Abrechnungen, MWST-Abrechnungen, Lohnexporte, Rechnungen, Vorschläge der KI), bevor er sie verwendet. Der Dienst unterstützt die Einhaltung des Arbeitsgesetzes mit Hinweisen; verantwortlich für die Einhaltung bleibt der Kunde.',
-    '7.4 Der Kunde nutzt den Dienst nicht für rechtswidrige Inhalte oder Zwecke.',
+    '7.3 Der Kunde prüft die Ergebnisse des Dienstes (Saldi, Abrechnungen, MWST-Abrechnungen, Lohnexporte, Lohnabrechnungen, Lohnausweise und Lohndeklarationen, Rechnungen, Vorschläge der KI), bevor er sie verwendet. Der Dienst unterstützt die Einhaltung des Arbeitsgesetzes mit Hinweisen; verantwortlich für die Einhaltung bleibt der Kunde.',
+    '7.4 Für das Lohnmodul führen wir die gesetzlichen Werte der Sozialversicherungen und die Quellensteuertarife der ESTV jedes Jahr nach. Die Angaben zu den Personen, den Versicherungen und den Verträgen erfasst der Kunde; verantwortlich für die richtige Abrechnung der Löhne und für die Meldungen an Behörden und Versicherungen bleibt er. In Deutschland rechnet der Dienst keine Löhne; er liefert Daten für DATEV.',
+    '7.5 Der Kunde nutzt den Dienst nicht für rechtswidrige Inhalte oder Zwecke.',
   ]],
   ['Daten des Kunden', [
     '8.1 Die Daten, die der Kunde im Dienst erfasst, gehören dem Kunden. Wir nutzen sie nur, um den Dienst zu erbringen, und nicht für eigene Zwecke, für Werbung oder für das Training von KI.',

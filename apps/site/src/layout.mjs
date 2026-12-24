@@ -5,7 +5,7 @@ export const DEFAULT_LANG = 'de';
 export const LOCALES = { de: 'de-CH', fr: 'fr-CH', it: 'it-CH', en: 'en-GB' };
 export const LANG_NAMES = { de: 'Deutsch', fr: 'Français', it: 'Italiano', en: 'English' };
 /** Pages per language; every page but home has a translated slug (`slug.<page>`). */
-export const PAGES = ['home', 'showcases', 'features', 'platform', 'opensource', 'cases', 'kesb', 'story', 'fixed', 'monthly', 'club', 'expenses', 'roster', 'clubs', 'hr', 'hrplus', 'billing', 'accounting', 'sales', 'erp', 'whistle', 'plugins', 'brochures', 'pricing', 'security', 'law', 'ownai', 'support', 'about', 'references', 'contact', 'news', 'impressum', 'privacy', 'terms'];
+export const PAGES = ['home', 'showcases', 'features', 'platform', 'opensource', 'cases', 'kesb', 'story', 'fixed', 'monthly', 'club', 'expenses', 'roster', 'clubs', 'hr', 'hrplus', 'billing', 'accounting', 'payroll', 'sales', 'erp', 'whistle', 'plugins', 'brochures', 'pricing', 'security', 'law', 'ownai', 'support', 'about', 'references', 'contact', 'news', 'impressum', 'privacy', 'terms'];
 
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export function esc(value) {
@@ -137,7 +137,7 @@ export function redirectsCaddy(dicts) {
   return `${lines.join('\n')}\n`;
 }
 
-export const MODULE_PAGES = ['cases', 'expenses', 'roster', 'clubs', 'hr', 'hrplus', 'billing', 'accounting', 'sales', 'erp', 'whistle', 'plugins'];
+export const MODULE_PAGES = ['cases', 'expenses', 'roster', 'clubs', 'hr', 'hrplus', 'billing', 'accounting', 'payroll', 'sales', 'erp', 'whistle', 'plugins'];
 
 function header(ctx) {
   const { t, link, lang, page, config } = ctx;

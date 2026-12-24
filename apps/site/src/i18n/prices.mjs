@@ -13,6 +13,7 @@ export default {
     hrplus: { unit: 'person', intro: 2, list: 4, note: 'plusHr' },
     billing: { unit: 'org', intro: 29, list: 59, note: 'fairBilling' },
     accounting: { unit: 'org', intro: 9, list: 19, note: 'inClubs' },
+    payroll: { unit: 'person', intro: 3, list: 6, note: 'payrollCap' },
     sales: { unit: 'seat', intro: 15, list: 29 },
     erp: { unit: 'fleet', tiers: [['small', 90, 180], ['medium', 190, 380], ['large', 390, null]], note: 'fairErp' },
     whistle: { unit: 'org249', intro: 39, list: 79 },
