@@ -1312,7 +1312,7 @@ export default {
   'payroll.cards.yearEnd.title': "Salary certificate",
   'payroll.cards.yearEnd.text': "At year end the salary certificate (Form 11) for each person as PDF in their documents, in German, French or Italian, and the payroll account per person.",
   'payroll.cards.declarations.title': "Wage declarations",
-  'payroll.cards.declarations.text': "The annual declarations to the compensation office, the UVG and KTG insurers and the pension fund, and the payroll journal, as CSV and PDF. Transmission through ELM (Swissdec) is available on request.",
+  'payroll.cards.declarations.text': "The annual declarations to the compensation office, the UVG and KTG insurers and the pension fund, and the payroll journal, as CSV and PDF. There is no transmission through ELM (Swissdec).",
   'payroll.cards.withholding.title': "Withholding tax",
   'payroll.cards.withholding.text': "By the ESTV's tariffs for every canton, in the monthly or the annual model (FR, GE, TI, VD, VS), with a fixed rate where a ruling sets one; the statement per canton and month as CSV and PDF.",
   'payroll.checkItems': [

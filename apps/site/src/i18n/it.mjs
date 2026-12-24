@@ -1311,7 +1311,7 @@ export default {
   'payroll.cards.yearEnd.title': "Certificato di salario",
   'payroll.cards.yearEnd.text': "A fine anno il certificato di salario (modulo 11) di ogni persona in PDF nei suoi documenti, in tedesco, francese o italiano, e il conto salariale per persona.",
   'payroll.cards.declarations.title': "Dichiarazioni salariali",
-  'payroll.cards.declarations.text': "Le dichiarazioni annuali alla cassa di compensazione, agli assicuratori LAINF e IGM e alla cassa pensione, oltre al giornale dei salari, in CSV e PDF. La trasmissione tramite ELM (Swissdec) è disponibile su richiesta.",
+  'payroll.cards.declarations.text': "Le dichiarazioni annuali alla cassa di compensazione, agli assicuratori LAINF e IGM e alla cassa pensione, oltre al giornale dei salari, in CSV e PDF. Non è prevista la trasmissione tramite ELM (Swissdec).",
   'payroll.cards.withholding.title': "Imposta alla fonte",
   'payroll.cards.withholding.text': "Secondo le tariffe dell’AFC per tutti i cantoni, nel modello mensile o annuale (FR, GE, TI, VD, VS), con un’aliquota fissa dove una decisione la prevede; il conteggio per cantone e mese in CSV e PDF.",
   'payroll.checkItems': [

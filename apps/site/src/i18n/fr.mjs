@@ -1312,7 +1312,7 @@ export default {
   'payroll.cards.yearEnd.title': "Certificat de salaire",
   'payroll.cards.yearEnd.text': "En fin d’année, le certificat de salaire (formulaire 11) de chaque personne en PDF dans ses documents, en allemand, français ou italien, et le compte salarial par personne.",
   'payroll.cards.declarations.title': "Déclarations de salaires",
-  'payroll.cards.declarations.text': "Les déclarations annuelles à la caisse de compensation, aux assureurs LAA et IJM et à la caisse de pension, ainsi que le journal des salaires, en CSV et PDF. La transmission par ELM (Swissdec) est possible sur demande.",
+  'payroll.cards.declarations.text': "Les déclarations annuelles à la caisse de compensation, aux assureurs LAA et IJM et à la caisse de pension, ainsi que le journal des salaires, en CSV et PDF. Il n’y a pas de transmission par ELM (Swissdec).",
   'payroll.cards.withholding.title': "Impôt à la source",
   'payroll.cards.withholding.text': "Selon les barèmes de l’AFC pour tous les cantons, au modèle mensuel ou annuel (FR, GE, TI, VD, VS), avec un taux fixe lorsqu’une décision le prévoit ; le décompte par canton et par mois en CSV et PDF.",
   'payroll.checkItems': [

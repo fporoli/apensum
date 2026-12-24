@@ -1311,7 +1311,7 @@ export default {
   'payroll.cards.yearEnd.title': "Lohnausweis",
   'payroll.cards.yearEnd.text': "Am Jahresende der Lohnausweis (Formular 11) für jede Person als PDF in ihren Dokumenten, auf Deutsch, Französisch oder Italienisch, und das Lohnkonto pro Person.",
   'payroll.cards.declarations.title': "Lohndeklarationen",
-  'payroll.cards.declarations.text': "Die Jahresmeldungen an Ausgleichskasse, UVG- und KTG-Versicherer und Pensionskasse sowie das Lohnjournal, als CSV und PDF. Die Übermittlung über ELM (Swissdec) gibt es auf Anfrage.",
+  'payroll.cards.declarations.text': "Die Jahresmeldungen an Ausgleichskasse, UVG- und KTG-Versicherer und Pensionskasse sowie das Lohnjournal, als CSV und PDF. Eine Übermittlung über ELM (Swissdec) gibt es nicht.",
   'payroll.cards.withholding.title': "Quellensteuer",
   'payroll.cards.withholding.text': "Nach den Tarifen der ESTV für alle Kantone, im Monatsmodell oder im Jahresmodell (FR, GE, TI, VD, VS), mit festem Satz, wo eine Verfügung ihn vorgibt; die Abrechnung pro Kanton und Monat als CSV und PDF.",
   'payroll.checkItems': [
