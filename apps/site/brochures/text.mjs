@@ -29,8 +29,8 @@ const de = {
   // The modules' prices (template.mjs fills them in from ../src/i18n/prices.mjs, as the website's pricing page does).
   modPrices: {
     title: 'Module dazu buchen', lead: 'Preise pro Monat, Einführungspreis 2027', from: 'ab', pricingPath: 'de/preise', anchor: 'module',
-    names: { cases: 'Gutachten', expenses: 'Spesen', roster: 'Dienstplan', hr: 'HR-Prozesse', hrplus: 'HR plus', billing: 'Kundenrechnungen', sales: 'Vertrieb (CRM)', erp: 'ERP', whistle: 'Meldestelle' },
-    units: { writer: 'pro schreibende Person', person: 'pro Person', planned: 'pro Person im Plan', org: 'pro Organisation', seat: 'pro Person im Vertrieb', fleet: 'nach Fahrzeugen', org249: 'pro Organisation' },
+    names: { cases: 'Gutachten', expenses: 'Spesen', roster: 'Dienstplan', hr: 'HR-Prozesse', hrplus: 'HR plus', billing: 'Kundenrechnungen', accounting: 'Buchhaltung', payroll: 'Lohn', sales: 'Vertrieb (CRM)', erp: 'ERP', whistle: 'Meldestelle' },
+    units: { writer: 'pro Autor/in', person: 'pro Person', planned: 'pro Person im Plan', org: 'pro Organisation', seat: 'pro Verkäufer/in', fleet: 'nach Flotte', org249: 'pro Organisation' },
     foot: 'Die ersten 5 Kunden jedes Moduls nutzen es 2027 gratis. Gutachten inkl. Kundenrechnungen; Spesen, Dienstplan, HR und HR plus zusammen höchstens {{cap}} pro Person. Ab 2028 Listenpreise:',
   },
   who: { label: 'Wer dahinter steht', text: ', Dipl. Informatik-Ing. ETH, über 30 Jahre in der IT. Apensum entsteht aus Leidenschaft für gute Software – in Stein am Rhein, für die ganze Schweiz.' },
@@ -182,8 +182,8 @@ const fr = {
   price: { label: 'Prix', value: '0.- pour 2027', lines: ['Pour les 5 premiers clients – chaque module aussi.', 'Sinon gratuit jusqu’à 2 personnes.'] },
   modPrices: {
     title: 'Ajouter des modules', lead: 'Prix par mois, prix de lancement 2027', from: 'dès', pricingPath: 'fr/tarifs', anchor: 'modules',
-    names: { cases: 'Expertises', expenses: 'Frais', roster: 'Planning des services', hr: 'Processus RH', hrplus: 'HR plus', billing: 'Facturation clients', sales: 'Vente (CRM)', erp: 'ERP', whistle: 'Service de signalement' },
-    units: { writer: 'par personne qui rédige', person: 'par personne', planned: 'par personne planifiée', org: 'par organisation', seat: 'par personne en vente', fleet: 'selon les véhicules', org249: 'par organisation' },
+    names: { cases: 'Expertises', expenses: 'Frais', roster: 'Planning des services', hr: 'Processus RH', hrplus: 'HR plus', billing: 'Facturation clients', accounting: 'Comptabilité', payroll: 'Salaires', sales: 'Vente (CRM)', erp: 'ERP', whistle: 'Service de signalement' },
+    units: { writer: 'par auteur', person: 'par personne', planned: 'par pers. planifiée', org: 'par organisation', seat: 'par vendeur', fleet: 'selon la flotte', org249: 'par organisation' },
     foot: 'Les 5 premiers clients de chaque module l’utilisent gratuitement en 2027. Expertises avec facturation clients ; frais, planning, RH et HR plus ensemble au plus {{cap}} par personne. Dès 2028 prix catalogue :',
   },
   who: { label: 'Qui est derrière', text: ', ing. informaticien dipl. EPF, plus de 30 ans dans l’informatique. Apensum naît d’une passion pour les bons logiciels – à Stein am Rhein, pour toute la Suisse.' },
@@ -335,8 +335,8 @@ const it = {
   price: { label: 'Prezzo', value: '0.- per il 2027', lines: ['Per i primi 5 clienti – anche ogni modulo.', 'Altrimenti gratis fino a 2 persone.'] },
   modPrices: {
     title: 'Aggiungere moduli', lead: 'Prezzi al mese, prezzo di lancio 2027', from: 'da', pricingPath: 'it/prezzi', anchor: 'moduli',
-    names: { cases: 'Perizie', expenses: 'Spese', roster: 'Piano turni', hr: 'Processi HR', hrplus: 'HR plus', billing: 'Fatturazione clienti', sales: 'Vendite (CRM)', erp: 'ERP', whistle: 'Servizio di segnalazione' },
-    units: { writer: 'per persona che redige', person: 'per persona', planned: 'per persona pianificata', org: 'per organizzazione', seat: 'per persona in vendita', fleet: 'secondo i veicoli', org249: 'per organizzazione' },
+    names: { cases: 'Perizie', expenses: 'Spese', roster: 'Piano turni', hr: 'Processi HR', hrplus: 'HR plus', billing: 'Fatturazione clienti', accounting: 'Contabilità', payroll: 'Salari', sales: 'Vendite (CRM)', erp: 'ERP', whistle: 'Servizio di segnalazione' },
+    units: { writer: 'per autore', person: 'per persona', planned: 'per pers. pianificata', org: 'per organizzazione', seat: 'per venditore', fleet: 'secondo la flotta', org249: 'per organizzazione' },
     foot: 'I primi 5 clienti di ogni modulo lo usano gratis nel 2027. Perizie con fatturazione clienti; spese, piano turni, HR e HR plus insieme al massimo {{cap}} per persona. Dal 2028 prezzi di listino:',
   },
   who: { label: 'Chi c’è dietro', text: ', ing. informatico dipl. ETH, oltre 30 anni nell’informatica. Apensum nasce dalla passione per il buon software – a Stein am Rhein, per tutta la Svizzera.' },
@@ -488,8 +488,8 @@ const en = {
   price: { label: 'Price', value: '0.- for 2027', lines: ['For the first 5 customers – each module too.', 'Otherwise free for up to 2 people.'] },
   modPrices: {
     title: 'Add modules', lead: 'Prices per month, introductory price 2027', from: 'from', pricingPath: 'en/pricing', anchor: 'modules',
-    names: { cases: 'Assessments', expenses: 'Expenses', roster: 'Shift planning', hr: 'HR processes', hrplus: 'HR plus', billing: 'Customer invoicing', sales: 'Sales (CRM)', erp: 'ERP', whistle: 'Reporting office' },
-    units: { writer: 'per person writing', person: 'per person', planned: 'per scheduled person', org: 'per organisation', seat: 'per sales person', fleet: 'by vehicles', org249: 'per organisation' },
+    names: { cases: 'Assessments', expenses: 'Expenses', roster: 'Shift planning', hr: 'HR processes', hrplus: 'HR plus', billing: 'Customer invoicing', accounting: 'Accounting', payroll: 'Payroll', sales: 'Sales (CRM)', erp: 'ERP', whistle: 'Reporting office' },
+    units: { writer: 'per writer', person: 'per person', planned: 'per rostered person', org: 'per organisation', seat: 'per salesperson', fleet: 'by fleet', org249: 'per organisation' },
     foot: 'The first 5 customers of each module use it free in 2027. Assessments include customer invoicing; expenses, shift planning, HR and HR plus together at most {{cap}} per person. List prices from 2028:',
   },
   who: { label: 'Who is behind it', text: ', computer engineer (Dipl. Informatik-Ing. ETH), more than 30 years in IT. Apensum comes from a passion for good software – in Stein am Rhein, for all of Switzerland.' },

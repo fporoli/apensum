@@ -173,10 +173,10 @@ function footer(t) {
 function modulePrices(t) {
   const m = t.modPrices;
   const pricing = `https://apensum.ch/${m.pricingPath}/#${m.anchor}`;
-  const cells = Object.entries(PRICES.modules).map(([id, p]) => `<div style="display: flex; flex-direction: column; gap: 1px"><h3 style="font-size: 13.5px; font-weight: 600">${esc(m.names[id])}</h3><p style="font-size: 12.5px; line-height: 1.35; color: #475569"><b style="color: ${ACCENT}">${p.tiers ? `${esc(m.from)} ` : ''}${money(introPrice(id))}</b> ${esc(m.units[p.unit])}</p></div>`);
+  const cells = Object.entries(PRICES.modules).map(([id, p]) => `<div style="display: flex; flex-direction: column; gap: 1px"><h3 style="font-size: 13.5px; font-weight: 600">${esc(m.names[id])}</h3><p style="font-size: 11.5px; line-height: 1.35; color: #475569"><b style="color: ${ACCENT}">${p.tiers ? `${esc(m.from)} ` : ''}${money(introPrice(id))}</b> ${esc(m.units[p.unit])}</p></div>`);
   return `<div style="display: flex; flex-direction: column; gap: 8px">
     <div style="display: flex; justify-content: space-between; align-items: baseline">${sectionLabel(m.title)}<span style="font-size: 12.5px; color: #475569">${esc(m.lead)}</span></div>
-    <div style="border-top: 2px solid ${ACCENT}; padding-top: 10px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 24px; row-gap: 6px">
+    <div style="border-top: 2px solid ${ACCENT}; padding-top: 10px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 12px; row-gap: 6px">
       ${cells.join('\n      ')}
     </div>
     <p style="font-size: 12.5px; line-height: 1.4; color: #475569">${esc(m.foot)} ${link(pricing, `apensum.ch/${m.pricingPath}`, `font-weight: 600; color: ${ACCENT}`)}</p>
