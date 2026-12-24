@@ -3862,6 +3862,35 @@ FROM (VALUES
 WHERE u.email = p.email
   AND EXISTS (SELECT 1 FROM organization_memberships m WHERE m.user_id = u.id AND m.organization_id = '108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa')
   AND u.basicdata->'orgs'->'108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa'->'payroll' IS NULL;
+
+-- Acme DE (the core seed's company in Germany) pays through DATEV (docs/DEV.md "DATEV"): the module licensed and on,
+-- the DATEV settings (the same Berater- and Mandantennummer as the books' DATEV export, LODAS, demo wage types, Jonas
+-- paid by the hour) and personnel numbers 101 to 105 as HR's form stores them; only where none are there yet.
+INSERT INTO organization_licenses (organization_id, module_id)
+SELECT id, 'payroll' FROM organizations WHERE id = '05c3db52-0000-4000-8000-000000000000'
+ON CONFLICT DO NOTHING;
+UPDATE organizations
+SET settings = settings || jsonb_build_object('modules', COALESCE(settings->'modules', '{}'::jsonb) || '{"payroll": true}'::jsonb)
+WHERE id = '05c3db52-0000-4000-8000-000000000000' AND NOT COALESCE(settings->'modules' ? 'payroll', false);
+UPDATE organizations
+SET settings = jsonb_set(COALESCE(settings, '{}'::jsonb), '{payrollDatev}', '{
+  "consultant": "1234567", "client": "10001", "program": "lodas",
+  "wageTypes": { "hours": "100", "overtimePayout": "210", "legalOvertime": "220", "unpaidLeave": "", "vacation": "300", "sickness": "310", "absence": "320",
+    "items": { "expenses": { "wageType": "9010", "net": true }, "expensesAllowances": { "wageType": "9011", "net": true } } },
+  "hourly": ["05c3db52-0000-4000-8000-000000000004"]
+}'::jsonb)
+WHERE id = '05c3db52-0000-4000-8000-000000000000' AND NOT COALESCE(settings ? 'payrollDatev', false);
+UPDATE users u
+SET basicdata = jsonb_set(COALESCE(u.basicdata, '{}'::jsonb), '{orgs}',
+  COALESCE(u.basicdata->'orgs', '{}'::jsonb) || jsonb_build_object('05c3db52-0000-4000-8000-000000000000',
+    COALESCE(u.basicdata->'orgs'->'05c3db52-0000-4000-8000-000000000000', '{}'::jsonb) || jsonb_build_object('personnelNumber', p.pnr)))
+FROM (VALUES
+  ('05c3db52-0000-4000-8000-000000000001', '101'), ('05c3db52-0000-4000-8000-000000000002', '102'), ('05c3db52-0000-4000-8000-000000000003', '103'),
+  ('05c3db52-0000-4000-8000-000000000004', '104'), ('05c3db52-0000-4000-8000-000000000005', '105')
+) AS p(id, pnr)
+WHERE u.id = p.id::uuid
+  AND NOT COALESCE(u.basicdata->'orgs'->'05c3db52-0000-4000-8000-000000000000', '{}'::jsonb) ? 'personnelNumber'
+  AND NOT COALESCE(u.basicdata->'orgs'->'05c3db52-0000-4000-8000-000000000000'->'personalien', '{}'::jsonb) ? 'personnelNumber';
 -- ---------------------------------------------------------------- plugins/roster/seed.sql
 -- The roster plugin's demo data (runs after infra/postgres/seeds/seed.sql, same transaction): Acme gets the licensed
 -- shift planning module (switched on), three shift types of a 24-hour service (early, late, night), the demand per
