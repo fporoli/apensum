@@ -1738,7 +1738,7 @@ WHERE m.id IN ('108f47d1-aaaa-aaaa-aaaa-444444444445', '108f47d1-aaaa-aaaa-aaaa-
 ON CONFLICT DO NOTHING;
 
 -- Acme's VAT: the effective method from this year's first day, quarterly (only made while it has none).
-INSERT INTO accounting.vat_settings (organization_id, active, number, period, rate1, method, effective_from)
+INSERT INTO accounting.book_settings (organization_id, vat_active, vat_number, vat_period, vat_rate1, vat_method, vat_effective_from)
 VALUES ('108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa', true, 'CHE-123.456.789 MWST', 'quarter', 0, 'effective',
         date_trunc('year', (now() AT TIME ZONE 'Europe/Zurich')::date)::date)
 ON CONFLICT DO NOTHING;
@@ -1753,12 +1753,9 @@ ON CONFLICT DO NOTHING;
 UPDATE organizations
 SET settings = settings || jsonb_build_object('modules', COALESCE(settings->'modules', '{}'::jsonb) || '{"accounting": true}'::jsonb)
 WHERE id = '05c3db52-0000-4000-8000-000000000000' AND NOT COALESCE(settings->'modules' ? 'accounting', false);
-INSERT INTO accounting.vat_settings (organization_id, active, number, period, rate1, method, effective_from, small_business, cash_basis)
-SELECT id, true, 'DE287654321', 'month', 0, 'effective', date_trunc('year', (now() AT TIME ZONE 'Europe/Berlin')::date)::date, false, false
+INSERT INTO accounting.book_settings (organization_id, vat_active, vat_number, vat_period, vat_rate1, vat_method, vat_effective_from, datev_adviser, datev_client)
+SELECT id, true, 'DE287654321', 'month', 0, 'effective', date_trunc('year', (now() AT TIME ZONE 'Europe/Berlin')::date)::date, 1234567, 10001
 FROM organizations WHERE id = '05c3db52-0000-4000-8000-000000000000'
-ON CONFLICT DO NOTHING;
-INSERT INTO accounting.book_settings (organization_id, datev_adviser, datev_client)
-SELECT id, 1234567, 10001 FROM organizations WHERE id = '05c3db52-0000-4000-8000-000000000000'
 ON CONFLICT DO NOTHING;
 -- ---------------------------------------------------------------- plugins/billing/seed.sql
 -- The billing plugin's demo data (runs after infra/postgres/seeds/seed.sql, same transaction): Acme gets the licensed
@@ -1791,10 +1788,8 @@ VALUES
 ON CONFLICT DO NOTHING;
 
 -- Marco leads product development: his hours on the relaunch at a senior rate.
-INSERT INTO billing.person_rates (project_id, user_id, organization_id, rate)
-SELECT 'a9c5fa4f-cccc-cccc-cccc-cccccccccccc', u.id, '108f47d1-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 180
-FROM users u WHERE u.email = 'marco@acme.example'
-ON CONFLICT DO NOTHING;
+UPDATE billing.project_rates SET person_rates = jsonb_build_array(jsonb_build_object('userId', u.id, 'rate', 180))
+FROM users u WHERE u.email = 'marco@acme.example' AND project_id = 'a9c5fa4f-cccc-cccc-cccc-cccccccccccc' AND person_rates = '[]'::jsonb;
 
 -- How two subprojects are billed: the M365 status assessment at a fixed price agreed in the offer (its hours count as
 -- billed, the effective rate shows whether it paid off), the relaunch's implementation by effort up to a cost cap.
@@ -2750,7 +2745,8 @@ BEGIN
   UPDATE club.settings SET donation_text = 'Der Sportverein Social ist als gemeinnützig anerkannt und von den Steuern befreit. Spenden können gemäss den Bestimmungen des Kantons Zürich vom steuerbaren Einkommen abgezogen werden.'
   WHERE organization_id = org AND donation_text IS NULL;
   -- Last year is closed: the auditors signed in January.
-  INSERT INTO accounting.closed_years (organization_id, year, closed_on) VALUES (org, f - 1, make_date(f, 1, 25)) ON CONFLICT DO NOTHING;
+  INSERT INTO accounting.book_settings (organization_id, closed_years) VALUES (org, jsonb_build_object((f - 1)::text, make_date(f, 1, 25)))
+  ON CONFLICT (organization_id) DO UPDATE SET closed_years = EXCLUDED.closed_years || accounting.book_settings.closed_years;
   -- Cost centres for full accounting: the juniors and the club party, each with this year's budget; their entries'
   -- income and expense lines name them (the Chlausabend and the rest have none).
   INSERT INTO accounting.cost_centres (id, organization_id, number, name) VALUES
