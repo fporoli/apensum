@@ -64,7 +64,7 @@ async function receiptPng(browser) {
 
 /** A one-page PDF for the personnel-file scene. */
 function reviewPdf() {
-  const text = 'BT /F1 18 Tf 72 760 Td (Mitarbeiterbeurteilung 2026 - Ueli A) Tj ET';
+  const text = 'BT /F1 18 Tf 72 760 Td (Mitarbeiterbeurteilung 2026 - Ueli Aregger) Tj ET';
   const objs = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',

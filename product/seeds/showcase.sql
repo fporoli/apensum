@@ -14,18 +14,18 @@
 
 INSERT INTO users (id, email, display_name, first_name, last_name, locale, timezone, status)
 VALUES
-  ('416534ad-1111-1111-1111-111111111111', 'admin@acme.example', 'Admin AG', 'Adam',   'Admin',   'en', 'Europe/Zurich', 'active'),
-  ('1cc86822-2222-2222-2222-222222222222', 'alice@acme.example', 'Alice A',         'Alice',  'Admin',   'en', 'Europe/Zurich', 'active'),
-  ('1cc86822-2222-2222-2222-222222222223', 'adam@acme.example',  'Adam A' ,         'Adam',   'Admin',   'en', 'Europe/Zurich', 'active'),
-  ('1cc86822-2222-2222-2222-222222222224', 'marta@acme.example', 'Marta A',         'Marta',  'Manager', 'en', 'Europe/Zurich', 'active'),
-  ('1cc86822-2222-2222-2222-222222222225', 'marco@acme.example', 'Marco A',         'Marco',  'Manager', 'de', 'Europe/Zurich', 'active'),
-  ('1cc86822-2222-2222-2222-222222222226', 'ulla@acme.example',  'Ulla A' ,         'Ulla',   'User',    'de', 'Europe/Zurich', 'active'),
-  ('1cc86822-2222-2222-2222-222222222227', 'ueli@acme.example',  'Ueli A' ,         'Ueli',   'User',    'de', 'Europe/Zurich', 'active'),
-  ('1cc86822-2222-2222-2222-222222222228', 'uma@acme.example',   'Uma A'  ,         'Uma'  ,  'User',    'en', 'Europe/Zurich', 'active'),
-  ('1cc86822-2222-2222-2222-222222222229', 'fido@acme.example',  'Fido A' ,         'Fido' ,  'Finance', 'de', 'Europe/Zurich', 'active'),
-  -- Super A: a test account holding owner, admin, hr, manager (and, from the expenses plugin's seed, finance),
+  ('416534ad-1111-1111-1111-111111111111', 'admin@acme.example', 'Andreas Gubler', 'Andreas', 'Gubler',   'en', 'Europe/Zurich', 'active'),
+  ('1cc86822-2222-2222-2222-222222222222', 'alice@acme.example', 'Alice Amsler', 'Alice', 'Amsler',   'en', 'Europe/Zurich', 'active'),
+  ('1cc86822-2222-2222-2222-222222222223', 'adam@acme.example', 'Adam Aeschbacher', 'Adam', 'Aeschbacher',   'en', 'Europe/Zurich', 'active'),
+  ('1cc86822-2222-2222-2222-222222222224', 'marta@acme.example', 'Marta Albrecht', 'Marta', 'Albrecht', 'en', 'Europe/Zurich', 'active'),
+  ('1cc86822-2222-2222-2222-222222222225', 'marco@acme.example', 'Marco Arcangeli', 'Marco', 'Arcangeli', 'de', 'Europe/Zurich', 'active'),
+  ('1cc86822-2222-2222-2222-222222222226', 'ulla@acme.example', 'Ulla Ammann', 'Ulla', 'Ammann',    'de', 'Europe/Zurich', 'active'),
+  ('1cc86822-2222-2222-2222-222222222227', 'ueli@acme.example', 'Ueli Aregger', 'Ueli', 'Aregger',    'de', 'Europe/Zurich', 'active'),
+  ('1cc86822-2222-2222-2222-222222222228', 'uma@acme.example', 'Uma Anliker', 'Uma', 'Anliker',    'en', 'Europe/Zurich', 'active'),
+  ('1cc86822-2222-2222-2222-222222222229', 'fido@acme.example', 'Fido Arnold', 'Fido', 'Arnold',    'de', 'Europe/Zurich', 'active'),
+  -- Simon Aebi (super@): a test account holding owner, admin, hr, manager (and, from the expenses plugin's seed, finance),
   -- so one login acts on every step of a flow.
-  ('1cc86822-2222-2222-2222-22222222222a', 'super@acme.example', 'Super A',         'Super',  'Admin',   'de', 'Europe/Zurich', 'active')
+  ('1cc86822-2222-2222-2222-22222222222a', 'super@acme.example', 'Simon Aebi', 'Simon', 'Aebi',   'de', 'Europe/Zurich', 'active')
 ON CONFLICT (id) DO NOTHING;
 
 -- Directory: the demo users' internal phone (basic data phone1) and a fantasy portrait. Avatars are
@@ -59,9 +59,26 @@ ON CONFLICT (slug) DO NOTHING;
 -- Admin and Alice in Globx: their own rows (ids md5(Acme row's id || Globx's id), as changeset 178 splits an account).
 INSERT INTO users (id, organization_id, email, display_name, first_name, last_name, locale, timezone, status)
 VALUES
-  ('8da6b553-c7dd-8c9d-3277-ab9f8a9f6ee1', '9c72ca04-eeee-eeee-eeee-eeeeeeeeeeee', 'admin@acme.example', 'Admin AG', 'Adam',  'Admin', 'en', 'America/New_York', 'active'),
-  ('764ae273-4f95-d565-51b5-ec3d7b20908b', '9c72ca04-eeee-eeee-eeee-eeeeeeeeeeee', 'alice@acme.example', 'Alice A',  'Alice', 'Admin', 'en', 'America/New_York', 'active')
+  ('8da6b553-c7dd-8c9d-3277-ab9f8a9f6ee1', '9c72ca04-eeee-eeee-eeee-eeeeeeeeeeee', 'admin@acme.example', 'Andreas Gubler', 'Andreas', 'Gubler', 'en', 'America/New_York', 'active'),
+  ('764ae273-4f95-d565-51b5-ec3d7b20908b', '9c72ca04-eeee-eeee-eeee-eeeeeeeeeeee', 'alice@acme.example', 'Alice Amsler', 'Alice', 'Amsler', 'en', 'America/New_York', 'active')
 ON CONFLICT DO NOTHING;
+
+-- Acme's people had placeholder names until 2026-12 ("Uma A"); a database seeded before gets the real ones, but only
+-- where the old name is still there (a name someone changed stays), in Acme and in Globx alike.
+UPDATE users u SET display_name = v.display_name, first_name = v.first_name, last_name = v.last_name
+FROM (VALUES
+  ('admin@acme.example', 'Admin AG', 'Andreas Gubler', 'Andreas', 'Gubler'),
+  ('alice@acme.example', 'Alice A', 'Alice Amsler', 'Alice', 'Amsler'),
+  ('adam@acme.example', 'Adam A', 'Adam Aeschbacher', 'Adam', 'Aeschbacher'),
+  ('marta@acme.example', 'Marta A', 'Marta Albrecht', 'Marta', 'Albrecht'),
+  ('marco@acme.example', 'Marco A', 'Marco Arcangeli', 'Marco', 'Arcangeli'),
+  ('ulla@acme.example', 'Ulla A', 'Ulla Ammann', 'Ulla', 'Ammann'),
+  ('ueli@acme.example', 'Ueli A', 'Ueli Aregger', 'Ueli', 'Aregger'),
+  ('uma@acme.example', 'Uma A', 'Uma Anliker', 'Uma', 'Anliker'),
+  ('fido@acme.example', 'Fido A', 'Fido Arnold', 'Fido', 'Arnold'),
+  ('super@acme.example', 'Super A', 'Simon Aebi', 'Simon', 'Aebi')
+) AS v(email, old_name, display_name, first_name, last_name)
+WHERE u.email = v.email AND u.display_name = v.old_name;
 
 -- Look and feel (organizations.settings.branding, edited in Organization settings). Logos are
 -- base64 copies of infra/postgres/seeds/branding/*.svg (test/api/branding.test.ts checks they

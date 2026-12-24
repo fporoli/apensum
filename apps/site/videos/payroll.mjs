@@ -1,6 +1,6 @@
 // The payroll page's screenshots (feature-payroll-<shot>-de.jpg in apps/site/media, not in git), from the dev stack's
 // demo data (the public demo has no payroll runs: HR creates them there): Acme's December run with its payslips and
-// one payslip opened (Uma, taxed at source), signed in as HR (Ulla), the year end, and Acme DE's DATEV export for
+// one payslip opened (Uma Anliker, taxed at source), signed in as HR (Ulla Ammann), the year end, and Acme DE's DATEV export for
 // November (Anna). Read only: nothing is created or changed. The runs of November and December must be approved on the
 // stack (create, compute and approve them as Ulla once after `npm run dev:seed`).
 //
@@ -51,7 +51,7 @@ async function main() {
   // 1. The December run: its figures and the payslips.
   await open('payroll', () => page.getByText('Dezember 2026').first().waitFor({ timeout: 60_000 }));
   await page.getByText('Dezember 2026').first().click();
-  await page.getByText(/Uma/).first().waitFor({ timeout: 60_000 });
+  await page.getByText(/Uma Anliker/).first().waitFor({ timeout: 60_000 });
   await page.mouse.move(2, H - 2);
   await sleep(1500);
   {
@@ -60,9 +60,10 @@ async function main() {
   }
 
   // 2. Uma's payslip: the lines, withholding tax included.
-  await page.getByText(/Uma/).first().click();
+  await page.getByText(/Uma Anliker/).first().click();
   const dialog = page.locator('[role="dialog"]').first();
   await dialog.waitFor({ timeout: 30_000 });
+  await page.mouse.move(2, 2);
   await sleep(1200);
   {
     const box = await page.locator('.MuiDialog-paper').first().boundingBox();

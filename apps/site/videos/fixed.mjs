@@ -136,7 +136,7 @@ async function run(browser, lang) {
     const d = page.getByRole('dialog');
     await s.type(d.getByLabel(exact('management.projectName')), D.project);
     await s.choose(d.getByLabel(L('approvals.col.type'), { exact: true }), L('management.projectType.customer'));
-    await s.choose(d.getByLabel(L('management.projectOwner'), { exact: true }), /^Marco A/);
+    await s.choose(d.getByLabel(L('management.projectOwner'), { exact: true }), /^Marco A(rcangeli)?\b/);
     // (The type select reads "Art Kunde" now: the customer's select by its own name.)
     await s.choose(d.getByRole('combobox', { name: L('customers.customer'), exact: true }), D.client.name);
     await sleep(800);
