@@ -75,6 +75,12 @@ test('builds every page; internal links resolve; nothing loads from third partie
         if (/^#/.test(url) || [fullConfig.appUrl, fullConfig.demoUrl, fullConfig.about.linkedin, fullConfig.sourceUrl, fullConfig.productSourceUrl, fullConfig.coreUrl, fullConfig.lawSourceUrl].includes(url)) continue;
         // Files in the source repository (the plugin page links its developer docs).
         if (fullConfig.sourceUrl && url.startsWith(`${fullConfig.sourceUrl.replace(/\/$/, '')}/blob/`)) continue;
+        // Files in this repository (the payroll page links docs/payroll): they must exist.
+        const own = `${fullConfig.productSourceUrl.replace(/\/$/, '')}/blob/main/`;
+        if (url.startsWith(own)) {
+          assert.ok(existsSync(new URL(`../../../${url.slice(own.length)}`, import.meta.url)), `${file}: missing file ${url}`);
+          continue;
+        }
         if (/^https:\/\//.test(url)) {
           assert.ok(url.startsWith(`https://${fullConfig.domain}/`), `${file}: external link ${url}`);
           continue;

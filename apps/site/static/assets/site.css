@@ -412,6 +412,8 @@ a:hover { color: var(--brand-strong); }
     var(--shot-bar);
 }
 .window img, .window video { display: block; width: 100%; height: auto; background: var(--bg-alt); }
+/* A document's page has no browser window around it. */
+.frame > img { display: block; width: 100%; height: auto; border-radius: 6px; box-shadow: var(--shot-shadow); }
 .shot a { cursor: zoom-in; }
 .shot a:hover .window { box-shadow: var(--shot-shadow), 0 0 0 3px var(--brand-soft); }
 .shot figcaption { margin-top: 8px; font-size: 0.86rem; color: var(--muted); }
