@@ -1748,7 +1748,7 @@ const LICENSED_MODULES = {
 };
 
 /** The screenshots a module page shows under its hero (media/feature-<id>-<lang>.jpg; the page goes without them). */
-const MODULE_SHOTS = { sales: ['sales-leads', 'sales-call', 'sales-template'], erp: ['erp-week', 'erp-map', 'erp-variants', 'erp-orders', 'erp-games'] };
+const MODULE_SHOTS = { payroll: ['payroll-run', 'payroll-slip', 'payroll-year', 'payroll-datev'], sales: ['sales-leads', 'sales-call', 'sales-template'], erp: ['erp-week', 'erp-map', 'erp-variants', 'erp-orders', 'erp-games'] };
 
 /** HR Plus's case reviews (Fallabklärung), its own section under the hero; true to plugins/hrplus/README.md "Case reviews". */
 const HR_AI_STEPS = [['facts', 'user'], ['draft', 'sparkle'], ['sources', 'doc'], ['decide', 'lock'], ['follow', 'sync']];
@@ -1809,11 +1809,17 @@ function moduleShots(ctx, id) {
   const shots = (MODULE_SHOTS[id] ?? []).map((s) => shot(ctx, s, ctx.t(`${id}.shot.${s.slice(id.length + 1)}`))).filter(Boolean);
   if (!shots.length) return '';
   const [first, ...rest] = shots;
+  // After the first, pairs side by side; an odd one left over takes the whole width.
+  const pairs = rest.length > 1 && rest.length % 2 ? rest.slice(0, -1) : rest;
+  const last = pairs.length < rest.length ? rest.at(-1) : null;
   return `<div class="shots" style="margin-bottom: 24px;">
         ${first}
-      </div>${rest.length ? `
-      <div class="shots${rest.length > 1 ? ' two' : ''}" style="margin-bottom: 40px;">
-        ${rest.join('\n        ')}
+      </div>${pairs.length ? `
+      <div class="shots${pairs.length > 1 ? ' two' : ''}" style="margin-bottom: ${last ? 24 : 40}px;">
+        ${pairs.join('\n        ')}
+      </div>` : ''}${last ? `
+      <div class="shots" style="margin-bottom: 40px;">
+        ${last}
       </div>` : ''}`;
 }
 
