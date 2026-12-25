@@ -10,7 +10,7 @@ Das Dokument ersetzt weder eine Zertifizierung noch die Prüfung der eigenen Lö
 
 ## 1. Ergebnis
 
-Alle 91 Vergleiche stimmen überein.\
+Alle 110 Vergleiche stimmen überein.\
 Was die Software nicht rechnet, steht in Kapitel 7.
 
 | Gruppe | Vergleiche | stimmen | weichen ab |
@@ -24,12 +24,14 @@ Was die Software nicht rechnet, steht in Kapitel 7.
 | Höchstbeträge und Alter | 8 | 8 | – |
 | Familienzulagen | 8 | 8 | – |
 | Lohn | 10 | 10 | – |
+| Nachzahlung und Rückforderung | 8 | 8 | – |
+| Korrektur der Quellensteuer | 11 | 11 | – |
 | Abstimmungen im Musterjahr | 4 | 4 | – |
 
 | Stand |  |
 | --- | --- |
-| Lohnmodul | Version `24bd0d3` vom 24.12.2026 |
-| Automatische Tests | 61 erfolgreich, 0 fehlgeschlagen |
+| Lohnmodul | Version `4d56b41` vom 25.12.2026 |
+| Automatische Tests | 84 erfolgreich, 0 fehlgeschlagen |
 | Gesetzliche Werte | 2026, 2027 |
 | Steuertarife | 2026, 2027 |
 
@@ -262,6 +264,61 @@ Bei Ein- und Austritt im Monat ein Dreissigstel pro Tag, auf 5 Rappen aufgerunde
 | Überstunden, 4 von 184 Sollstunden | 4 × 8’200 ÷ 184 = 178.26 | 178.25 | 178.25 | ✓ |
 | Überzeit, 2 Stunden mit 25 % Zuschlag | 2 × 8’200 ÷ 184 × 1.25 = 111.41 | 111.40 | 111.40 | ✓ |
 | Unbezahlter Urlaub, 8 Stunden | 8 × 8’200 ÷ 184 = 356.52 | −356.50 | −356.50 | ✓ |
+
+### 4.5 Nachzahlung und Rückforderung
+
+Ein freigegebener Monat wird nicht mehr geändert.\
+Was darin zu wenig oder zu viel bezahlt wurde, kommt in den laufenden Lohnlauf und wird dort abgerechnet (Realisierungsprinzip).\
+Apensum rechnet die früheren Monate mit den heutigen Lohndaten nochmals und schlägt die Differenz vor; die Personalabteilung prüft und speichert sie.
+
+| Fall | Rechnung von Hand | erwartet | berechnet |  |
+| --- | --- | ---: | ---: | --- |
+| Lohn ab Januar 8’500 statt 8’200, erfasst im März | 2 × 300 | 600.00 | 600.00 | ✓ |
+| AHV/IV/EO im März auf Lohn und Nachzahlung | (8’500 + 600) × 5.3 % | −482.30 | −482.30 | ✓ |
+| BVG im März: ohne die Nachzahlung | (92’160 − 26’880) ÷ 12 × 6 % | −326.40 | −326.40 | ✓ |
+| Lohn ab Januar 8’000 statt 8’200 | 2 × −200 | −400.00 | −400.00 | ✓ |
+| Kind, geboren am 10. Januar, gemeldet im März | 2 × 215 | 430.00 | 430.00 | ✓ |
+| Februar: 110 statt 100 Stunden gemeldet | 10 × 32.50 | 325.00 | 325.00 | ✓ |
+| Quellensteuer auf Lohn und Nachzahlung, 5’300 statt 5’000 ab Januar | (5’300 + 600) × 6.40 % (ZH, A0N, 5’900) | −377.60 | −377.60 | ✓ |
+| Zweiter Vorschlag nach der Freigabe | nichts mehr offen | 0.00 | 0.00 | ✓ |
+
+Beiträge werden zu den Sätzen und Höchstbeträgen des laufenden Monats abgerechnet.\
+Für die Quellensteuer gilt ein neuer Anspruch (Lohnerhöhung, Kind) als aperiodisch, nur verspätet gemeldete Stunden als periodisch.\
+Deckt der Lohn des Monats eine Rückforderung nicht, lässt sich der Lauf nicht freigeben; sie ist auf mehrere Monate zu verteilen.
+
+### 4.6 Korrektur der Quellensteuer früherer Monate
+
+Galt in einem freigegebenen Monat ein falscher Tarif, ein falscher Kanton oder eine falsche Steuerpflicht, darf der Arbeitgeber selbst korrigieren, bis zum 31. März des Folgejahres ([Kreisschreiben Nr. 45](https://www.estv2.admin.ch/dvs/kreisschreiben/dbst-ks-2019-1-045-d-de.pdf), Ziffer 9.4; Fälle nach den Swissdec-Richtlinien ELM 5.0, Ziffer 9.9.1).\
+Jeder Monat wird mit den Tarifen seines Jahres neu gerechnet; die Differenz steht im laufenden Lohnlauf als Lohnart 5051.\
+Lohn in allen Fällen 5’000 im Monat; ein positiver Betrag geht an die Person zurück.
+
+| Fall | Rechnung von Hand | erwartet | berechnet |  |
+| --- | --- | ---: | ---: | --- |
+| Heirat im Januar, gemeldet im April: Februar und März mit B0N statt A0N | 2 × (264.00 − 148.00) | 232.00 | 232.00 | ✓ |
+| … Abrechnung ZH im April: April neu, Februar und März storniert und neu | 148 − 264 + 148 − 264 + 148 | −84.00 | −84.00 | ✓ |
+| … Bezugsprovision ZH auf dem Saldo | −84.00 × 2 %, auf 5 Rappen | −1.70 | −1.70 | ✓ |
+| März: Kanton AG statt ZH, Differenz für die Person | 264.00 − 295.00 | −31.00 | −31.00 | ✓ |
+| … Abrechnung ZH: nur das Storno | −264.00 | −264.00 | −264.00 | ✓ |
+| … Abrechnung AG: April und März | 2 × 295.00 | 590.00 | 590.00 | ✓ |
+| Februar und März gar nicht quellensteuerpflichtig | 2 × 264.00 | 528.00 | 528.00 | ✓ |
+| März doch quellensteuerpflichtig | 264.00 nachbelastet | −264.00 | −264.00 | ✓ |
+| Dezember 2026, korrigiert im Februar 2027: Tarife 2026 | 276.00 − 150.50 | 125.50 | 125.50 | ✓ |
+| Zweite Korrektur des März, B1N statt B0N: Ausgangspunkt ist die erste | 148.00 − 66.00 | 82.00 | 82.00 | ✓ |
+| Jahresmodell (GE), 2026 ab Juli B0N statt A0N, korrigiert im Januar 2027 | 12 × 381.00 − (6 × 381.00 + 6 × 8.50) | 2’235.00 | 2’235.00 | ✓ |
+
+Die Abrechnung für den Kanton zeigt jeden korrigierten Monat zweimal: die gemeldeten Werte mit negativem Vorzeichen und die richtigen.\
+Beim ersten Fall sieht sie im April so aus:
+
+| Monat |  | Tarif | Quellensteuerpflichtiger Lohn | Satzbestimmend | Quellensteuer |
+| --- | --- | --- | ---: | ---: | ---: |
+| 04/2027 |  | B0N | 5’000.00 | 5’000.00 | 148.00 |
+| 02/2027 | Storno | A0N | −5’000.00 | −5’000.00 | −264.00 |
+| 02/2027 | Neu | B0N | 5’000.00 | 5’000.00 | 148.00 |
+| 03/2027 | Storno | A0N | −5’000.00 | −5’000.00 | −264.00 |
+| 03/2027 | Neu | B0N | 5’000.00 | 5’000.00 | 148.00 |
+
+Nach dem 31. März des Folgejahres nimmt Apensum eine Korrektur nur an, wenn bestätigt ist, dass der Kanton einverstanden ist.\
+Swissdec hat zu solchen Korrekturen eigene Rechenbeispiele (Richtlinien ELM 5.0, Anhang 1); damit sind diese Fälle noch nicht verglichen.
 
 ## 5. Ein ganzes Lohnjahr mit allen Belegen
 
@@ -501,9 +558,22 @@ Die Datei: [Zahlungsdatei-2027-03.xml](beispiele/Zahlungsdatei-2027-03.xml) (pai
 
 ## 6. Automatische Tests
 
-Das Lohnmodul hat eigene Tests, die bei jeder Änderung laufen; für diese Fassung liefen 61, davon 61 erfolgreich und 0 fehlgeschlagen.\
+Das Lohnmodul hat eigene Tests, die bei jeder Änderung laufen; für diese Fassung liefen 84, davon 84 erfolgreich und 0 fehlgeschlagen.\
 Die Namen sind englisch, wie der Code.\
 Fehlen die gesetzlichen Werte oder die Steuertarife des laufenden Jahres, ab Oktober auch des kommenden, schlägt ein Test fehl.
+
+**backpay.test.ts**
+
+- months, across a year
+- a raise: the difference per month, and nothing a second time
+- a child told late; a bonus and expenses stay out
+- hours reported late are regular pay, a higher hourly wage is a new claim
+- withholding tax: back pay is not converted to the workload of all jobs, late hours are; a reclaim lowers the income
+- withholding tax, annual model: back pay counts once in the year’s income
+- the 13th in December gets the back pay of the same year only
+- an hourly wage’s BVG leaves back pay out
+- a line for a month: an earlier one, of pay or an allowance
+- the payslip sums back pay per wage type
 
 **booking.test.ts**
 
@@ -529,9 +599,25 @@ Fehlen die gesetzlichen Werte oder die Steuertarife des laufenden Jahres, ab Okt
 - past the reference age: the allowance, no ALV, no BVG; young people pay nothing yet
 - hourly wages with holiday pay; overtime, unpaid leave and allowances on a monthly salary
 - a partial month, the plugins’ items and HR’s lines
+- withholding tax is never an own line; taking back more than the month covers is seen
 - days of a month of 30, as the social insurances count them (ESTV Kreisschreiben 45, 6.6)
 - family allowances run to the end of the month of the 16th, in education of the 25th birthday (Art. 3 FamZG)
 - family allowances by the day when the person starts or leaves in the month (FamZWL 511, 512)
+
+**corrections.test.ts**
+
+- a marriage told late: the difference per month, the canton gets the old values back and the new ones
+- the refund is booked against the withholding tax’s own liability and paid out
+- not liable after all: everything back, only the cancellation on the statement
+- liable after all: the tax is withheld later, only new values on the statement
+- a wrong canton: the old one gets the cancellation, the right one the new values
+- the year before: with that year’s tariffs, until 31 March
+- a second correction starts from the first one’s values
+- a month that comes out as it was, or without an approved slip, is no correction
+- a wage type wrongly taxed: the month computed again without it
+- annual model: December settles with the corrected months as if they had been right from the start
+- annual model: a settled December is computed again when a month before it is corrected in the next year
+- more tax than the month’s net pay is refused; terms are those of the month
 
 **datev.test.ts**
 
@@ -600,9 +686,12 @@ Fehlen die gesetzlichen Werte oder die Steuertarife des laufenden Jahres, ab Okt
 - Im Ausland geleistete Arbeitstage und Leistungen nach dem Austritt.
 - Beiträge der Arbeitnehmenden, die nur einzelne Kantone kennen (zum Beispiel Familienzulagen im Wallis, Mutterschaftsversicherung in Genf): als eigene Lohnart und von Hand.
 - Wegzug aus einem Kanton mit Jahresmodell während des Jahres: der alte Kanton wird nicht automatisch ausgeglichen, seine Monate bleiben wie abgezogen.
+- Quellensteuer von Personen, die ausgetreten sind: ihre früheren Monate lassen sich nicht mehr korrigieren.
+- Pensionskasse bei rückwirkenden Lohnänderungen: Beiträge für frühere Monate werden nicht nachgerechnet, das ist mit der Kasse zu klären.
 - Beginn während des Jahres: Löhne, die vorher mit einer anderen Software abgerechnet wurden, fehlen für Höchstbeträge, 13. Monatslohn und Jahresausgleich.
 
 **Festgelegt, aber Ansichtssache**
 
 - Der Stundenansatz für Überstunden ist der Monatslohn geteilt durch die Sollstunden dieses Monats; er ist in kurzen Monaten höher als in langen.
+- Eine im Februar korrigierte Quellensteuer vom Dezember steht im Lohnausweis des Jahres, in dem sie ausgeglichen wird, nicht in dem des Vorjahres.
 - Der 13. Monatslohn im Stundenlohn wird ohne die Ferienentschädigung gerechnet.

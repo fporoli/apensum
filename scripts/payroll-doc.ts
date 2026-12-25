@@ -10,10 +10,12 @@ import { join } from 'node:path';
 import { pain001 } from '../.core/packages/shared/src/pain001';
 import { CANTONS } from '../.core/packages/shared/src/worktime';
 import { runBookingLines } from '../.core/plugins/payroll/shared/booking';
+import { backpayLines, monthsBetween, paidFor } from '../.core/plugins/payroll/shared/backpay';
 import { EMPTY_YTD, computeSlip, insuranceDays, type MonthInput, type Slip, type YearToDate } from '../.core/plugins/payroll/shared/compute';
+import { correctionsOf, effectiveFacts, withholdingYearOf, type CorrectionRequest } from '../.core/plugins/payroll/shared/corrections';
 import { YEAR_PARAMS, paramsFor, referenceAgeMonth } from '../.core/plugins/payroll/shared/params';
 import { DEFAULT_SETTINGS, EMPTY_PERSON, STANDARD_WAGE_TYPES, type PayrollSettings, type PersonPayroll } from '../.core/plugins/payroll/shared/payroll';
-import { EMPTY_WITHHOLDING_YEAR, addToYear, computeWithholding, type TariffFile, type WithholdingInput } from '../.core/plugins/payroll/shared/withholding';
+import { EMPTY_WITHHOLDING_YEAR, addToYear, computeWithholding, statementEntries, statementsOf, type TariffFile, type WithholdingInput } from '../.core/plugins/payroll/shared/withholding';
 import { CERTIFICATE_ORDER, SUM_NAMES, certificateOf, payrollAccountOf, yearBasesOf, type YearSlip } from '../.core/plugins/payroll/shared/yearend';
 import { payslipPdf } from '../.core/plugins/payroll/api/payslip-pdf';
 import { FIELD_LABELS, certificatePdf } from '../.core/plugins/payroll/api/yearend-pdf';
@@ -116,6 +118,29 @@ function annualTax(months: AnnualMonth[], canton = 'GE'): number {
   return Math.round(year.filter((x) => x.canton === canton).reduce((t, x) => t + x.tax, 0) * 100) / 100;
 }
 const times = (n: number, m: AnnualMonth): AnnualMonth[] => Array.from({ length: n }, () => ({ ...m }));
+
+// ---- Corrections of earlier months, over several runs
+type Tax = NonNullable<PersonPayroll['withholding']>;
+const taxed = (tariff: string, canton = 'ZH'): Tax => ({ tariff, canton, percent: 0, otherJobs: false, totalPercent: 0 });
+/** The slip of `m` after the approved ones in `before`, with HR's corrections, as a run computes it. */
+function runSlip(m: string, before: YearSlip[], who: Partial<PersonPayroll>, requests: CorrectionRequest[] = [], over: Partial<MonthInput> = {}): Slip {
+  const corrections = correctionsOf(requests, before, SETTINGS, (x) => x.slip.taxTerms!, tariffOf);
+  const facts = effectiveFacts(before);
+  for (const c of corrections) facts.set(c.month, c.new);
+  const w = who.withholding;
+  return computeSlip(SETTINGS, person(who), month({
+    month: m, ytd: { ...EMPTY_YTD, withholding: withholdingYearOf(m.slice(0, 4), facts) }, corrections, tariff: w ? tariffOf(Number(m.slice(0, 4)), w.canton) : null, ...over,
+  }), paramsFor(Number(m.slice(0, 4)))!);
+}
+function runs(from: string, to: string, who: Partial<PersonPayroll>, before: YearSlip[] = []): YearSlip[] {
+  const all = [...before];
+  for (const m of monthsBetween(from, to)) all.push({ month: m, slip: runSlip(m, all, who) });
+  return all;
+}
+/** What the module proposes for `months` once the pay data are `now`. */
+const proposal = (before: YearSlip[], now: Partial<PersonPayroll>, months: string[], over: Partial<MonthInput> = {}) =>
+  months.flatMap((m) => backpayLines(m, paidFor(m, before, SETTINGS), paidFor(m, [{ month: m, slip: runSlip(m, [], now, [], over) }], SETTINGS)));
+const sumOfLines = (lines: readonly { number: string; amount: number }[], n: string) => lines.filter((l) => l.number === n).reduce((x, l) => x + l.amount, 0);
 
 // ---- The sample year: two invented people, computed month by month as the runs do
 interface Sample { name: string; ahv: string; iban: string; address: string; number: string; birthDate: string; gender: string; start: string; pay: PersonPayroll; over: (m: number) => Partial<MonthInput>; from: number }
@@ -337,6 +362,73 @@ async function main() {
     { what: 'Unbezahlter Urlaub, 8 Stunden', why: '8 × 8’200 ÷ 184 = 356.52', expected: -356.5, actual: lineOf(slip({}, hours({ unpaidLeave: 8 })), '2000') },
   ]);
 
+  p('### 4.5 Nachzahlung und Rückforderung', '');
+  para('Ein freigegebener Monat wird nicht mehr geändert.', 'Was darin zu wenig oder zu viel bezahlt wurde, kommt in den laufenden Lohnlauf und wird dort abgerechnet (Realisierungsprinzip).',
+    'Apensum rechnet die früheren Monate mit den heutigen Lohndaten nochmals und schlägt die Differenz vor; die Personalabteilung prüft und speichert sie.');
+  const JanFeb = ['2027-01', '2027-02'];
+  const paid = runs('2027-01', '2027-02', {});
+  const raise = proposal(paid, { amount: 8500 }, JanFeb);
+  const raised = slip({ amount: 8500 }, { manual: raise });
+  const lowered = proposal(paid, { amount: 8000 }, JanFeb);
+  const child = proposal(paid, { children: [{ born: '2027-01-10', education: false }] }, JanFeb);
+  const hourlyPay = { salaryType: 'hourly' as const, amount: 32.5 };
+  const lateHours = proposal([{ month: '2027-02', slip: slip(hourlyPay, { month: '2027-02', ...hours({ actual: 100, target: 0 }) }) }], hourlyPay, ['2027-02'], hours({ actual: 110, target: 0 }));
+  const small = { amount: 5000, withholding: taxed('A0N') };
+  const smallPaid = runs('2027-01', '2027-02', small);
+  const smallRaise = proposal(smallPaid, { ...small, amount: 5300 }, JanFeb);
+  const smallRaised = runSlip('2027-03', smallPaid, { ...small, amount: 5300 }, [], { manual: smallRaise });
+  checks('Nachzahlung und Rückforderung', [
+    { what: 'Lohn ab Januar 8’500 statt 8’200, erfasst im März', why: '2 × 300', expected: 600, actual: sumOfLines(raise, '1000') },
+    { what: 'AHV/IV/EO im März auf Lohn und Nachzahlung', why: '(8’500 + 600) × 5.3 %', expected: -482.3, actual: lineOf(raised, '5000') },
+    { what: 'BVG im März: ohne die Nachzahlung', why: '(92’160 − 26’880) ÷ 12 × 6 %', expected: -326.4, actual: lineOf(raised, '5040') },
+    { what: 'Lohn ab Januar 8’000 statt 8’200', why: '2 × −200', expected: -400, actual: sumOfLines(lowered, '1000') },
+    { what: 'Kind, geboren am 10. Januar, gemeldet im März', why: '2 × 215', expected: 430, actual: sumOfLines(child, '3500') },
+    { what: 'Februar: 110 statt 100 Stunden gemeldet', why: '10 × 32.50', expected: 325, actual: sumOfLines(lateHours, '1005') },
+    { what: 'Quellensteuer auf Lohn und Nachzahlung, 5’300 statt 5’000 ab Januar', why: '(5’300 + 600) × 6.40 % (ZH, A0N, 5’900)', expected: -377.6, actual: lineOf(smallRaised, '5050') },
+    { what: 'Zweiter Vorschlag nach der Freigabe', why: 'nichts mehr offen', expected: 0, actual: proposal([...paid, { month: '2027-03', slip: raised }], { amount: 8500 }, JanFeb).reduce((x, l) => x + l.amount, 0) },
+  ]);
+  para('Beiträge werden zu den Sätzen und Höchstbeträgen des laufenden Monats abgerechnet.',
+    'Für die Quellensteuer gilt ein neuer Anspruch (Lohnerhöhung, Kind) als aperiodisch, nur verspätet gemeldete Stunden als periodisch.',
+    'Deckt der Lohn des Monats eine Rückforderung nicht, lässt sich der Lauf nicht freigeben; sie ist auf mehrere Monate zu verteilen.');
+
+  p('### 4.6 Korrektur der Quellensteuer früherer Monate', '');
+  para(`Galt in einem freigegebenen Monat ein falscher Tarif, ein falscher Kanton oder eine falsche Steuerpflicht, darf der Arbeitgeber selbst korrigieren, bis zum 31. März des Folgejahres ([Kreisschreiben Nr. 45](${KS45}), Ziffer 9.4; Fälle nach den Swissdec-Richtlinien ELM 5.0, Ziffer 9.9.1).`,
+    'Jeder Monat wird mit den Tarifen seines Jahres neu gerechnet; die Differenz steht im laufenden Lohnlauf als Lohnart 5051.',
+    'Lohn in allen Fällen 5’000 im Monat; ein positiver Betrag geht an die Person zurück.');
+  const five = (w: Tax | null) => ({ amount: 5000, withholding: w });
+  const wrong = runs('2027-02', '2027-03', five(taxed('A0N')));
+  const ask = (months: string[], withholding: Tax | null): CorrectionRequest[] => months.map((m) => ({ month: m, withholding }));
+  const FebMar = ['2027-02', '2027-03'];
+  const married = runSlip('2027-04', wrong, five(taxed('B0N')), ask(FebMar, taxed('B0N')));
+  const otherCanton = runSlip('2027-04', wrong, five(taxed('A0N', 'AG')), ask(['2027-03'], taxed('A0N', 'AG')));
+  const free = runSlip('2027-04', wrong, five(null), ask(FebMar, null));
+  const due = runSlip('2027-04', runs('2027-02', '2027-03', five(null)), five(taxed('A0N')), ask(['2027-03'], taxed('A0N')));
+  const lastYear = runSlip('2027-02', runs('2026-12', '2027-01', five(taxed('A0N'))), five(taxed('B0N')), ask(['2026-12'], taxed('B0N')));
+  const again = runSlip('2027-05', [...wrong, { month: '2027-04', slip: married }], five(taxed('B1N')), ask(['2027-03'], taxed('B1N')));
+  const geneva = runs('2026-01', '2026-12', five(taxed('A0N', 'GE')));
+  const genevaFixed = runSlip('2027-01', geneva, five(taxed('B0N', 'GE')), ask(monthsBetween('2026-07', '2026-12'), taxed('B0N', 'GE')));
+  const stOf = (s: Slip) => statementsOf(statementEntries('x', s), (c) => tariffOf(2027, c)!.provision.PEL);
+  const cantonTax = (s: Slip, c: string) => stOf(s).find((x) => x.canton === c)?.tax ?? 0;
+  const difference = (s: Slip) => sumOfLines(s.lines, '5051');
+  checks('Korrektur der Quellensteuer', [
+    { what: 'Heirat im Januar, gemeldet im April: Februar und März mit B0N statt A0N', why: '2 × (264.00 − 148.00)', expected: 232, actual: difference(married) },
+    { what: '… Abrechnung ZH im April: April neu, Februar und März storniert und neu', why: '148 − 264 + 148 − 264 + 148', expected: -84, actual: cantonTax(married, 'ZH') },
+    { what: '… Bezugsprovision ZH auf dem Saldo', why: '−84.00 × 2 %, auf 5 Rappen', expected: -1.7, actual: stOf(married)[0].provision },
+    { what: 'März: Kanton AG statt ZH, Differenz für die Person', why: '264.00 − 295.00', expected: -31, actual: difference(otherCanton) },
+    { what: '… Abrechnung ZH: nur das Storno', why: '−264.00', expected: -264, actual: cantonTax(otherCanton, 'ZH') },
+    { what: '… Abrechnung AG: April und März', why: '2 × 295.00', expected: 590, actual: cantonTax(otherCanton, 'AG') },
+    { what: 'Februar und März gar nicht quellensteuerpflichtig', why: '2 × 264.00', expected: 528, actual: difference(free) },
+    { what: 'März doch quellensteuerpflichtig', why: '264.00 nachbelastet', expected: -264, actual: difference(due) },
+    { what: 'Dezember 2026, korrigiert im Februar 2027: Tarife 2026', why: '276.00 − 150.50', expected: 125.5, actual: difference(lastYear) },
+    { what: 'Zweite Korrektur des März, B1N statt B0N: Ausgangspunkt ist die erste', why: '148.00 − 66.00', expected: 82, actual: difference(again) },
+    { what: 'Jahresmodell (GE), 2026 ab Juli B0N statt A0N, korrigiert im Januar 2027', why: '12 × 381.00 − (6 × 381.00 + 6 × 8.50)', expected: 2235, actual: difference(genevaFixed) },
+  ]);
+  para('Die Abrechnung für den Kanton zeigt jeden korrigierten Monat zweimal: die gemeldeten Werte mit negativem Vorzeichen und die richtigen.', 'Beim ersten Fall sieht sie im April so aus:');
+  table(['Monat', '', 'Tarif', 'Quellensteuerpflichtiger Lohn', 'Satzbestimmend', 'Quellensteuer'], stOf(married)[0].rows.map((x) =>
+    [(x.month ?? '2027-04').split('-').reverse().join('/'), x.entry === 'old' ? 'Storno' : x.entry === 'new' ? 'Neu' : '', x.tariff, chf(x.base), chf(x.rateIncome), chf(x.tax)]), [3, 4, 5]);
+  para('Nach dem 31. März des Folgejahres nimmt Apensum eine Korrektur nur an, wenn bestätigt ist, dass der Kanton einverstanden ist.',
+    'Swissdec hat zu solchen Korrekturen eigene Rechenbeispiele (Richtlinien ELM 5.0, Anhang 1); damit sind diese Fälle noch nicht verglichen.');
+
   // ---- Samples
   p('## 5. Ein ganzes Lohnjahr mit allen Belegen', '');
   para('Zwei erfundene Personen, Monat für Monat gerechnet wie im Lohnlauf.', 'Namen, Adressen, AHV-Nummern und Konten sind Muster.');
@@ -423,9 +515,12 @@ async function main() {
     '- Im Ausland geleistete Arbeitstage und Leistungen nach dem Austritt.',
     '- Beiträge der Arbeitnehmenden, die nur einzelne Kantone kennen (zum Beispiel Familienzulagen im Wallis, Mutterschaftsversicherung in Genf): als eigene Lohnart und von Hand.',
     '- Wegzug aus einem Kanton mit Jahresmodell während des Jahres: der alte Kanton wird nicht automatisch ausgeglichen, seine Monate bleiben wie abgezogen.',
+    '- Quellensteuer von Personen, die ausgetreten sind: ihre früheren Monate lassen sich nicht mehr korrigieren.',
+    '- Pensionskasse bei rückwirkenden Lohnänderungen: Beiträge für frühere Monate werden nicht nachgerechnet, das ist mit der Kasse zu klären.',
     '- Beginn während des Jahres: Löhne, die vorher mit einer anderen Software abgerechnet wurden, fehlen für Höchstbeträge, 13. Monatslohn und Jahresausgleich.', '',
     '**Festgelegt, aber Ansichtssache**', '',
     '- Der Stundenansatz für Überstunden ist der Monatslohn geteilt durch die Sollstunden dieses Monats; er ist in kurzen Monaten höher als in langen.',
+    '- Eine im Februar korrigierte Quellensteuer vom Dezember steht im Lohnausweis des Jahres, in dem sie ausgeglichen wird, nicht in dem des Vorjahres.',
     '- Der 13. Monatslohn im Stundenlohn wird ohne die Ferienentschädigung gerechnet.', '');
 
   // ---- Head
