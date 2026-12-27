@@ -7,7 +7,7 @@
 //   node scripts/core.mjs modules [--set]   # the modules as PRIVATE_PLUGINS says them; --set writes the repository variable
 //   node scripts/core.mjs setup [--no-install]  # .core: the core at core.json's commit, product/ applied, the modules in
 //                                              # its plugins/ (cloned, or pulled when clean), .env.dev/.env.local linked,
-//                                              # npm install; .vscode from the core's
+//                                              # npm install; .vscode from the core's; apensum.code-workspace
 //   node scripts/core.mjs run <script> [args]  # the core's npm script in .core, as Apensum's (PRODUCT_ROOT; npm run dev:up, ...)
 //
 // CORE_SOURCE (a path or URL) fetches the core from there instead of GitHub, e.g. a local afundum with commits not yet pushed.
@@ -223,7 +223,24 @@ function setup(args) {
     else run('npm', ['install', '--no-audit', '--no-fund'], opts);
   }
   vscode();
+  workspace(core);
   console.log(`\n.core is ready: ${core.repository}@${coreGit('rev-parse', '--short', 'HEAD')} with Apensum's product and ${Object.keys(core.modules).length} modules.`);
+}
+
+/**
+ * apensum.code-workspace (ignored: each person's own): this repository, .core and every module in .core/plugins as
+ * folders of one VS Code window, so Source Control shows each repository (.core is ignored here, and VS Code does not
+ * open repositories in ignored folders by itself). Made when missing; else only its folders are brought up to date.
+ */
+function workspace(core) {
+  const file = join(ROOT, 'apensum.code-workspace');
+  const modules = Object.keys(core.modules).filter((id) => existsSync(join(CORE, 'plugins', id))).sort();
+  const folders = [{ name: 'apensum', path: '.' }, { name: 'core', path: '.core' }, ...modules.map((id) => ({ name: id, path: `.core/plugins/${id}` }))];
+  let ws = { folders, settings: {} };
+  if (existsSync(file)) {
+    try { ws = { ...JSON.parse(readFileSync(file, 'utf8')), folders }; } catch { console.warn('Note: apensum.code-workspace is not plain JSON: left as it is.'); return; }
+  }
+  writeFileSync(file, `${JSON.stringify(ws, null, 2)}\n`.replace(/\r?\n/g, EOL));
 }
 
 /** The core's npm script in .core, as Apensum's: PRODUCT_ROOT makes `stack` push, build and deploy this repository. */

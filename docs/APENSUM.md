@@ -134,4 +134,5 @@ npm run dev:api           # http://localhost:8001; npm run dev:web: http://local
 A module is changed in `.core/plugins/<id>` and committed in its repository; `sitechat` there is a worktree of this repository's branch `sitechat`.\
 `core:setup` leaves a `.core` with uncommitted changes where it is; a module folder that exists it fetches and fast-forwards to its branch's upstream, and leaves as it is (with a note) when it is not on a branch with an upstream, has uncommitted changes or commits not pushed.\
 The VS Code launches and tasks (`.vscode`, made by `core:setup` from the core's) run the core's in `.core` with Apensum's ports.\
-`.vscode/settings.json` (Apensum's own) has VS Code's Source Control show `.core` and each module in `.core/plugins` beside this repository.
+`core:setup` also makes `apensum.code-workspace` (ignored, each person's own; later runs only bring its folders up to date): this repository, `.core` and each module as folders of one VS Code window, so Source Control shows every repository; open it with File > Open Workspace from File.\
+`.vscode/settings.json` (Apensum's own) asks VS Code to look for repositories in `.core` and `.core/plugins` too, for a window with only this folder open.
