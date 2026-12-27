@@ -1,0 +1,8 @@
+{
+  // The core's checkout and each module's repository (.core/plugins/<id>, sitechat a worktree of this one) in Source
+  // Control beside this repository, though .core is ignored here; a module cloned later is found too.
+  "git.scanRepositories": [".core", ".core/plugins"],
+  "git.repositoryScanMaxDepth": 1,
+  "git.autoRepositoryDetection": true,
+  "git.openRepositoryInParentFolders": "never"
+}
