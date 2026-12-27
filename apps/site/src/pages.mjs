@@ -321,7 +321,7 @@ ${homeClub(ctx)}
   </div>
 </section>
 
-<section class="section band">
+<section class="section band" id="countries">
   <div class="wrap split">
     <div>
       <p class="eyebrow">${icon('globe')}${t('swiss.eyebrow')}</p>
@@ -568,7 +568,10 @@ export function law(ctx) {
     </article>`,
   ).join('\n  ')}
   </div>
-  <div class="wrap"><p class="muted small note-block">${t('law.note')}</p></div>
+  <div class="wrap">
+    <p class="note-block">${t('law.germany.text')} <a class="link-arrow" href="${ctx.link('home')}#countries">${t('law.germany.link')}${icon('arrow')}</a></p>
+    <p class="muted small note-block">${t('law.note')}</p>
+  </div>
 </section>
 ${ctaBand(ctx)}`;
   return layout(ctx, { title: t('law.meta.title'), description: t('law.meta.description'), body });

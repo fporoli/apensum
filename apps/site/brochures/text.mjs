@@ -17,7 +17,7 @@ const de = {
   secure: {
     title: 'Sicher. Schweizerisch. Offen.',
     items: [
-      ['Hosting in der Schweiz.', 'Ihre Daten bleiben im Land.'],
+      ['Hosting in der Schweiz.', 'Ihre Daten bleiben dort.'],
       ['AES-256 pro Dokument.', 'Jedes Dokument mit eigenem Schlüssel.'],
       ['Zwei-Faktor-Anmeldung.', 'Für alle, auf Wunsch Pflicht für Admin und HR.'],
       ['Feine Berechtigungen.', 'Vorgesetzte sehen nur ihr eigenes Team.'],
@@ -33,7 +33,7 @@ const de = {
     units: { writer: 'pro Autor/in', person: 'pro Person', planned: 'pro Person im Plan', org: 'pro Organisation', seat: 'pro Verkäufer/in', fleet: 'nach Flotte', org249: 'pro Organisation' },
     foot: 'Die ersten 5 Kunden jedes Moduls nutzen es 2027 gratis. Gutachten inkl. Kundenrechnungen; Spesen, Dienstplan, HR und HR plus zusammen höchstens {{cap}} pro Person. Ab 2028 Listenpreise:',
   },
-  who: { label: 'Wer dahinter steht', text: ', Dipl. Informatik-Ing. ETH, über 30 Jahre in der IT. Apensum entsteht aus Leidenschaft für gute Software – in Stein am Rhein, für die ganze Schweiz.' },
+  who: { label: 'Wer dahinter steht', text: ', Dipl. Informatik-Ing. ETH, über 30 Jahre in der IT. Apensum entsteht aus Leidenschaft für gute Software – in Stein am Rhein, für die Schweiz und Deutschland.' },
   contact: 'Kontakt',
   demo: 'Demo',
   trustees: {
@@ -69,13 +69,13 @@ const de = {
     },
   },
   customers: {
-    tagline: 'Für Schweizer Unternehmen · Swiss made in Stein am Rhein',
+    tagline: 'Für die Schweiz und Deutschland · Swiss made in Stein am Rhein',
     title: 'Arbeitszeit erfassen. Ohne Excel, ohne Ärger.',
     lead: 'Apensum ist die Schweizer Software für Arbeitszeit, Absenzen und Spesen – im Browser und als Handy-App. Mitarbeitende stempeln mit einem Klick, Vorgesetzte geben frei, HR hat alle Saldi im Blick.',
     whyTitle: 'Was Sie gewinnen',
     why: [
-      ['Rechtlich sicher', 'Arbeitszeit muss nach ArGV 1 erfasst und aufbewahrt werden. Zeitblätter werden monatlich freigegeben und als PDF archiviert.'],
-      ['Weniger Admin', 'Saldi rechnen sich selbst, Anträge finden die richtige Führungsperson, der Lohnexport geht direkt nach Abacus oder Bexio.'],
+      ['Rechtlich sicher', 'Arbeitszeit muss erfasst und aufbewahrt werden, in der Schweiz wie in Deutschland. Zeitblätter werden monatlich freigegeben und als PDF archiviert.'],
+      ['Weniger Admin', 'Saldi rechnen sich selbst, Anträge finden die richtige Führungsperson, der Lohnexport geht direkt nach Abacus, Bexio oder DATEV.'],
       ['Gern genutzt', 'Einfach auf dem Handy, in der eigenen Sprache. Wer seine Saldi selbst sieht, fragt seltener nach.'],
     ],
     can: [
@@ -85,7 +85,7 @@ const de = {
       ['Überstunden & Überzeit', 'Zwei getrennte Konten, mit monatlichen Warnungen.'],
       ['Projektzeit', 'Stunden auf Projekte, Rapport automatisch als PDF.'],
       ['Spesen mit KI', 'Belegfoto genügt – Betrag, Datum, Währung werden erkannt.'],
-      ['26 Kantone', 'Alle kantonalen Feiertage, plus eigene Firmenfeiertage.'],
+      ['Feiertage', 'Alle 26 Kantone und 16 Bundesländer, plus eigene Firmenfeiertage.'],
       ['Flows', 'Eigene Abläufe mit festen Schritten, im Flow-Designer eingerichtet.'],
       ['KI-Assistent', 'Beantwortet Fragen und erledigt Routinearbeit – nur im Rahmen der Berechtigungen.'],
     ],
@@ -101,7 +101,7 @@ const de = {
       title: 'So einfach starten Sie',
       steps: [
         ['Demo ansehen', 'Auf appdemo.apensum.ch, ohne Registrierung.'],
-        ['Gemeinsam einrichten', 'Arbeitszeitmodelle, Standorte, Kanton und Logo.'],
+        ['Gemeinsam einrichten', 'Land, Arbeitszeitmodelle, Standorte und Logo.'],
         ['Team einladen', 'Per E-Mail – und ab dann einfach einstempeln.'],
       ],
     },
@@ -113,7 +113,7 @@ const de = {
     lead: 'Apensum ist eine Schweizer Plattform für Arbeitszeit, Absenzen und Spesen mit Open-Source-Kern. Sie bringen Kundennähe und Know-how, Apensum bringt ein fertiges, erweiterbares Produkt.',
     whyTitle: 'Warum Apensum in Ihr Portfolio passt',
     why: [
-      ['Schweiz fertig gelöst', 'Feiertage aller 26 Kantone, Überzeit nach Gesetz, Pensen, Export nach Abacus und Bexio. Das müssen Sie nicht mehr selbst bauen.'],
+      ['Schweiz und Deutschland gelöst', 'Feiertage aller Kantone und Bundesländer, Überzeit nach Gesetz, Pensen, Export nach Abacus, Bexio und DATEV. Das müssen Sie nicht mehr selbst bauen.'],
       ['Offen & erweiterbar', 'Kern unter AGPL-3.0 auf GitHub. Eigene Module lassen sich ergänzen – Apensum ist auch ein Framework für Fachlösungen.'],
       ['Mandantenfähig', 'Mehrere Organisationen in einer Installation, je mit eigenen Einstellungen, Logo und Farben.'],
     ],
@@ -128,7 +128,7 @@ const de = {
     techTitle: 'Technik im Überblick',
     tech: [
       ['Web & Mobile.', 'Im Browser und als Handy-App.'],
-      ['Hosting in der Schweiz.', 'Daten bleiben im Land.'],
+      ['Hosting in der Schweiz.', 'Daten bleiben dort.'],
       ['AES-256 pro Dokument.', 'Jedes Dokument mit eigenem Schlüssel.'],
       ['2FA & feine Rechte.', 'Rollen bis auf Team-Ebene, 2FA erzwingbar.'],
       ['Audit-Log.', 'Versionierte Daten, heikle Aktionen protokolliert.'],
@@ -171,7 +171,7 @@ const fr = {
   secure: {
     title: 'Sûr. Suisse. Ouvert.',
     items: [
-      ['Hébergement en Suisse.', 'Vos données restent dans le pays.'],
+      ['Hébergement en Suisse.', 'Vos données y restent.'],
       ['AES-256 par document.', 'Chaque document avec sa propre clé.'],
       ['Double authentification.', 'Pour tous, imposable pour l’admin et les RH.'],
       ['Autorisations fines.', 'Les responsables ne voient que leur propre équipe.'],
@@ -186,7 +186,7 @@ const fr = {
     units: { writer: 'par auteur', person: 'par personne', planned: 'par pers. planifiée', org: 'par organisation', seat: 'par vendeur', fleet: 'selon la flotte', org249: 'par organisation' },
     foot: 'Les 5 premiers clients de chaque module l’utilisent gratuitement en 2027. Expertises avec facturation clients ; frais, planning, RH et HR plus ensemble au plus {{cap}} par personne. Dès 2028 prix catalogue :',
   },
-  who: { label: 'Qui est derrière', text: ', ing. informaticien dipl. EPF, plus de 30 ans dans l’informatique. Apensum naît d’une passion pour les bons logiciels – à Stein am Rhein, pour toute la Suisse.' },
+  who: { label: 'Qui est derrière', text: ', ing. informaticien dipl. EPF, plus de 30 ans dans l’informatique. Apensum naît d’une passion pour les bons logiciels – à Stein am Rhein, pour la Suisse et l’Allemagne.' },
   contact: 'Contact',
   demo: 'Démo',
   trustees: {
@@ -222,13 +222,13 @@ const fr = {
     },
   },
   customers: {
-    tagline: 'Pour les entreprises suisses · Swiss made à Stein am Rhein',
+    tagline: 'Pour la Suisse et l’Allemagne · Swiss made à Stein am Rhein',
     title: 'Saisir le temps de travail. Sans Excel, sans tracas.',
     lead: 'Apensum est le logiciel suisse pour le temps de travail, les absences et les frais – dans le navigateur et en app mobile. Les collaborateurs pointent en un clic, les responsables valident, les RH voient tous les soldes.',
     whyTitle: 'Ce que vous y gagnez',
     why: [
-      ['Juridiquement sûr', 'Le temps de travail doit être saisi et conservé selon l’OLT 1. Les feuilles d’heures sont validées chaque mois et archivées en PDF.'],
-      ['Moins d’administration', 'Les soldes se calculent seuls, les demandes trouvent le bon responsable, l’export des salaires va directement vers Abacus ou Bexio.'],
+      ['Juridiquement sûr', 'Le temps de travail doit être saisi et conservé, en Suisse comme en Allemagne. Les feuilles d’heures sont validées chaque mois et archivées en PDF.'],
+      ['Moins d’administration', 'Les soldes se calculent seuls, les demandes trouvent le bon responsable, l’export des salaires va directement vers Abacus, Bexio ou DATEV.'],
       ['Volontiers utilisé', 'Simple sur le mobile, dans sa propre langue. Qui voit ses soldes pose moins de questions.'],
     ],
     can: [
@@ -238,7 +238,7 @@ const fr = {
       ['Heures & travail suppl.', 'Deux comptes séparés, avec des alertes chaque mois.'],
       ['Temps de projet', 'Heures sur des projets, rapport automatique en PDF.'],
       ['Frais avec l’IA', 'Une photo du justificatif suffit – montant, date et devise sont reconnus.'],
-      ['26 cantons', 'Tous les jours fériés cantonaux, plus ceux de l’entreprise.'],
+      ['Jours fériés', 'Les 26 cantons et les 16 Länder, plus ceux de l’entreprise.'],
       ['Flows', 'Vos propres processus aux étapes fixes, définis dans le Flow-Designer.'],
       ['Assistant IA', 'Répond aux questions et fait le travail de routine – dans le cadre des autorisations.'],
     ],
@@ -254,7 +254,7 @@ const fr = {
       title: 'Démarrer en toute simplicité',
       steps: [
         ['Voir la démo', 'Sur appdemo.apensum.ch, sans inscription.'],
-        ['Configurer ensemble', 'Horaires de travail, sites, canton et logo.'],
+        ['Configurer ensemble', 'Pays, horaires de travail, sites et logo.'],
         ['Inviter l’équipe', 'Par e-mail – et ensuite, simplement pointer.'],
       ],
     },
@@ -266,7 +266,7 @@ const fr = {
     lead: 'Apensum est une plateforme suisse pour le temps de travail, les absences et les frais, avec un cœur open source. Vous apportez la proximité client et le savoir-faire, Apensum un produit prêt et extensible.',
     whyTitle: 'Pourquoi Apensum a sa place dans votre offre',
     why: [
-      ['La Suisse, déjà résolue', 'Jours fériés des 26 cantons, travail supplémentaire selon la loi, taux d’activité, export vers Abacus et Bexio. Plus besoin de le développer vous-même.'],
+      ['Suisse et Allemagne, déjà résolues', 'Jours fériés des cantons et des Länder, travail supplémentaire selon la loi, taux d’activité, export vers Abacus, Bexio et DATEV. Plus besoin de le développer vous-même.'],
       ['Ouvert & extensible', 'Cœur sous AGPL-3.0 sur GitHub. Vos propres modules s’ajoutent – Apensum est aussi un framework pour des solutions métier.'],
       ['Multi-mandants', 'Plusieurs organisations dans une installation, chacune avec ses réglages, son logo et ses couleurs.'],
     ],
@@ -281,7 +281,7 @@ const fr = {
     techTitle: 'La technique en bref',
     tech: [
       ['Web & mobile.', 'Dans le navigateur et en app mobile.'],
-      ['Hébergement en Suisse.', 'Les données restent dans le pays.'],
+      ['Hébergement en Suisse.', 'Les données y restent.'],
       ['AES-256 par document.', 'Chaque document avec sa propre clé.'],
       ['2FA & droits fins.', 'Rôles jusqu’au niveau de l’équipe, 2FA imposable.'],
       ['Journal d’audit.', 'Données versionnées, actions sensibles consignées.'],
@@ -324,7 +324,7 @@ const it = {
   secure: {
     title: 'Sicuro. Svizzero. Aperto.',
     items: [
-      ['Hosting in Svizzera.', 'I vostri dati restano nel paese.'],
+      ['Hosting in Svizzera.', 'I vostri dati restano lì.'],
       ['AES-256 per documento.', 'Ogni documento con la propria chiave.'],
       ['Autenticazione a due fattori.', 'Per tutti, imponibile per admin e HR.'],
       ['Autorizzazioni precise.', 'I superiori vedono solo il proprio team.'],
@@ -339,7 +339,7 @@ const it = {
     units: { writer: 'per autore', person: 'per persona', planned: 'per pers. pianificata', org: 'per organizzazione', seat: 'per venditore', fleet: 'secondo la flotta', org249: 'per organizzazione' },
     foot: 'I primi 5 clienti di ogni modulo lo usano gratis nel 2027. Perizie con fatturazione clienti; spese, piano turni, HR e HR plus insieme al massimo {{cap}} per persona. Dal 2028 prezzi di listino:',
   },
-  who: { label: 'Chi c’è dietro', text: ', ing. informatico dipl. ETH, oltre 30 anni nell’informatica. Apensum nasce dalla passione per il buon software – a Stein am Rhein, per tutta la Svizzera.' },
+  who: { label: 'Chi c’è dietro', text: ', ing. informatico dipl. ETH, oltre 30 anni nell’informatica. Apensum nasce dalla passione per il buon software – a Stein am Rhein, per la Svizzera e la Germania.' },
   contact: 'Contatto',
   demo: 'Demo',
   trustees: {
@@ -375,13 +375,13 @@ const it = {
     },
   },
   customers: {
-    tagline: 'Per aziende svizzere · Swiss made a Stein am Rhein',
+    tagline: 'Per la Svizzera e la Germania · Swiss made a Stein am Rhein',
     title: 'Registrare il tempo di lavoro. Senza Excel, senza fastidi.',
     lead: 'Apensum è il software svizzero per il tempo di lavoro, le assenze e le spese – nel browser e come app. I collaboratori timbrano con un clic, i superiori approvano, le risorse umane vedono tutti i saldi.',
     whyTitle: 'Cosa ci guadagnate',
     why: [
-      ['Sicuro dal punto di vista legale', 'Il tempo di lavoro va registrato e conservato secondo l’OLL 1. I fogli ore vengono approvati ogni mese e archiviati in PDF.'],
-      ['Meno amministrazione', 'I saldi si calcolano da soli, le richieste trovano il superiore giusto, l’esportazione dei salari va direttamente in Abacus o Bexio.'],
+      ['Sicuro dal punto di vista legale', 'Il tempo di lavoro va registrato, in Svizzera come in Germania. Fogli ore approvati ogni mese e archiviati in PDF.'],
+      ['Meno amministrazione', 'I saldi si calcolano da soli, le richieste trovano il superiore giusto, l’esportazione dei salari va direttamente in Abacus, Bexio o DATEV.'],
       ['Usato volentieri', 'Semplice sul telefono, nella propria lingua. Chi vede i propri saldi chiede meno spesso.'],
     ],
     can: [
@@ -391,7 +391,7 @@ const it = {
       ['Ore suppl. & straordinario', 'Due conti separati, con avvisi ogni mese.'],
       ['Tempo di progetto', 'Ore sui progetti, rapporto automatico in PDF.'],
       ['Spese con l’IA', 'Basta la foto del giustificativo – importo, data e valuta vengono riconosciuti.'],
-      ['26 cantoni', 'Tutti i giorni festivi cantonali, più quelli aziendali.'],
+      ['Giorni festivi', 'Tutti i 26 cantoni e i 16 Länder, più quelli aziendali.'],
       ['Flow', 'Processi propri con fasi fisse, definiti nel Flow-Designer.'],
       ['Assistente IA', 'Risponde alle domande e svolge il lavoro di routine – entro le autorizzazioni.'],
     ],
@@ -407,7 +407,7 @@ const it = {
       title: 'Iniziare è semplice',
       steps: [
         ['Guardare la demo', 'Su appdemo.apensum.ch, senza registrazione.'],
-        ['Configurare insieme', 'Orari di lavoro, sedi, cantone e logo.'],
+        ['Configurare insieme', 'Paese, orari di lavoro, sedi e logo.'],
         ['Invitare il team', 'Via e-mail – e da lì basta timbrare.'],
       ],
     },
@@ -419,7 +419,7 @@ const it = {
     lead: 'Apensum è una piattaforma svizzera per il tempo di lavoro, le assenze e le spese, con un nucleo open source. Voi portate vicinanza ai clienti e know-how, Apensum un prodotto pronto ed estendibile.',
     whyTitle: 'Perché Apensum si adatta alla vostra offerta',
     why: [
-      ['La Svizzera già risolta', 'Giorni festivi dei 26 cantoni, lavoro straordinario secondo la legge, gradi d’occupazione, esportazione verso Abacus e Bexio. Non dovete più svilupparlo voi.'],
+      ['Svizzera e Germania già risolte', 'Giorni festivi dei cantoni e dei Länder, lavoro straordinario secondo la legge, gradi d’occupazione, esportazione verso Abacus, Bexio e DATEV. Non dovete più svilupparlo voi.'],
       ['Aperto & estendibile', 'Nucleo sotto AGPL-3.0 su GitHub. Si aggiungono moduli propri – Apensum è anche un framework per soluzioni settoriali.'],
       ['Multi-mandante', 'Più organizzazioni in un’installazione, ognuna con impostazioni, logo e colori propri.'],
     ],
@@ -434,7 +434,7 @@ const it = {
     techTitle: 'La tecnica in breve',
     tech: [
       ['Web & mobile.', 'Nel browser e come app.'],
-      ['Hosting in Svizzera.', 'I dati restano nel paese.'],
+      ['Hosting in Svizzera.', 'I dati restano lì.'],
       ['AES-256 per documento.', 'Ogni documento con la propria chiave.'],
       ['2FA & diritti precisi.', 'Ruoli fino al livello del team, 2FA imponibile.'],
       ['Registro di audit.', 'Dati versionati, azioni delicate registrate.'],
@@ -477,7 +477,7 @@ const en = {
   secure: {
     title: 'Secure. Swiss. Open.',
     items: [
-      ['Hosted in Switzerland.', 'Your data stays in the country.'],
+      ['Hosted in Switzerland.', 'Your data stays there.'],
       ['AES-256 per document.', 'Every document with its own key.'],
       ['Two-step login.', 'For everyone, required for admin and HR if you wish.'],
       ['Fine-grained permissions.', 'Managers see only their own team.'],
@@ -492,7 +492,7 @@ const en = {
     units: { writer: 'per writer', person: 'per person', planned: 'per rostered person', org: 'per organisation', seat: 'per salesperson', fleet: 'by fleet', org249: 'per organisation' },
     foot: 'The first 5 customers of each module use it free in 2027. Assessments include customer invoicing; expenses, shift planning, HR and HR plus together at most {{cap}} per person. List prices from 2028:',
   },
-  who: { label: 'Who is behind it', text: ', computer engineer (Dipl. Informatik-Ing. ETH), more than 30 years in IT. Apensum comes from a passion for good software – in Stein am Rhein, for all of Switzerland.' },
+  who: { label: 'Who is behind it', text: ', computer engineer (Dipl. Informatik-Ing. ETH), more than 30 years in IT. Apensum comes from a passion for good software – in Stein am Rhein, for Switzerland and Germany.' },
   contact: 'Contact',
   demo: 'Demo',
   trustees: {
@@ -528,13 +528,13 @@ const en = {
     },
   },
   customers: {
-    tagline: 'For Swiss companies · Swiss made in Stein am Rhein',
+    tagline: 'For Switzerland and Germany · Swiss made in Stein am Rhein',
     title: 'Record working time. Without Excel, without hassle.',
     lead: 'Apensum is the Swiss software for working time, absences and expenses – in the browser and as a phone app. Employees check in with one click, managers approve, HR sees every balance.',
     whyTitle: 'What you gain',
     why: [
-      ['Legally sound', 'Working time must be recorded and kept under ArGV 1. Timesheets are approved every month and archived as PDFs.'],
-      ['Less admin', 'Balances work themselves out, requests find the right manager, the payroll export goes straight to Abacus or Bexio.'],
+      ['Legally sound', 'Working time must be recorded and kept, in Switzerland as in Germany. Timesheets are approved every month and archived as PDFs.'],
+      ['Less admin', 'Balances work themselves out, requests find the right manager, the payroll export goes straight to Abacus, Bexio or DATEV.'],
       ['Gladly used', 'Simple on the phone, in one’s own language. Whoever sees their own balances asks less often.'],
     ],
     can: [
@@ -544,7 +544,7 @@ const en = {
       ['Overtime & Überzeit', 'Two separate accounts, with monthly alerts.'],
       ['Project time', 'Hours on projects, report as a PDF automatically.'],
       ['Expenses with AI', 'A photo of the receipt is enough – amount, date and currency are recognized.'],
-      ['26 cantons', 'Every cantonal holiday, plus your company’s own.'],
+      ['Holidays', 'All 26 cantons and 16 German states, plus your company’s own.'],
       ['Flows', 'Your own processes with set steps, set up in the Flow designer.'],
       ['AI assistant', 'Answers questions and does routine work – within the permissions.'],
     ],
@@ -560,7 +560,7 @@ const en = {
       title: 'How easy it is to start',
       steps: [
         ['See the demo', 'On appdemo.apensum.ch, no sign-up.'],
-        ['Set it up together', 'Work schedules, locations, canton and logo.'],
+        ['Set it up together', 'Country, work schedules, locations and logo.'],
         ['Invite the team', 'By e-mail – and from then on, just check in.'],
       ],
     },
@@ -572,7 +572,7 @@ const en = {
     lead: 'Apensum is a Swiss platform for working time, absences and expenses with an open-source core. You bring closeness to customers and know-how, Apensum brings a finished, extensible product.',
     whyTitle: 'Why Apensum fits your portfolio',
     why: [
-      ['Switzerland, solved', 'Holidays of all 26 cantons, Überzeit by law, Pensum, export to Abacus and Bexio. No need to build it yourself any more.'],
+      ['Switzerland and Germany, solved', 'Holidays of all cantons and German states, Überzeit by law, Pensum, export to Abacus, Bexio and DATEV. No need to build it yourself any more.'],
       ['Open & extensible', 'Core under AGPL-3.0 on GitHub. Your own modules can be added – Apensum is also a framework for specialist solutions.'],
       ['Multi-tenant', 'Several organizations in one installation, each with its own settings, logo and colors.'],
     ],
@@ -587,7 +587,7 @@ const en = {
     techTitle: 'The technology at a glance',
     tech: [
       ['Web & mobile.', 'In the browser and as a phone app.'],
-      ['Hosted in Switzerland.', 'Data stays in the country.'],
+      ['Hosted in Switzerland.', 'Data stays there.'],
       ['AES-256 per document.', 'Every document with its own key.'],
       ['2FA & fine-grained rights.', 'Roles down to team level, 2FA can be enforced.'],
       ['Audit log.', 'Versioned records, sensitive actions logged.'],
