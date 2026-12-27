@@ -132,5 +132,5 @@ npm run dev:api           # http://localhost:8001; npm run dev:web: http://local
 
 `.core` is a git checkout of afundum (detached at `core.json`'s commit): a core change can be made there, committed on a branch and pushed to afundum (Apensum's replaced files are skip-worktree there and stay out of it), then taken in with `npm run core:bump -- <commit>`.\
 A module is changed in `.core/plugins/<id>` and committed in its repository; `sitechat` there is a worktree of this repository's branch `sitechat`.\
-`core:setup` leaves a `.core` with uncommitted changes where it is, and a module folder that exists as it is.\
+`core:setup` leaves a `.core` with uncommitted changes where it is; a module folder that exists it fetches and fast-forwards to its branch's upstream, and leaves as it is (with a note) when it is not on a branch with an upstream, has uncommitted changes or commits not pushed.\
 The VS Code launches and tasks (`.vscode`, made by `core:setup` from the core's) run the core's in `.core` with Apensum's ports.

@@ -6,7 +6,8 @@
 //   node scripts/core.mjs check             # do the workflows and the product folder fit core.json's commit? (CI)
 //   node scripts/core.mjs modules [--set]   # the modules as PRIVATE_PLUGINS says them; --set writes the repository variable
 //   node scripts/core.mjs setup [--no-install]  # .core: the core at core.json's commit, product/ applied, the modules in
-//                                              # its plugins/, .env.dev/.env.local linked, npm install; .vscode from the core's
+//                                              # its plugins/ (cloned, or pulled when clean), .env.dev/.env.local linked,
+//                                              # npm install; .vscode from the core's
 //   node scripts/core.mjs run <script> [args]  # the core's npm script in .core, as Apensum's (PRODUCT_ROOT; npm run dev:up, ...)
 //
 // CORE_SOURCE (a path or URL) fetches the core from there instead of GitHub, e.g. a local afundum with commits not yet pushed.
@@ -152,12 +153,35 @@ function linkEnvironments() {
   }
 }
 
-/** The modules in .core/plugins/<id>: cloned when missing (sitechat, a branch of this repository: a worktree). */
+/**
+ * An existing module brought up to its branch's upstream: fetched, then fast-forwarded when it is on a branch with an
+ * upstream, has no uncommitted changes and no commits of its own; otherwise left where it is, with a note.
+ */
+function pullModule(id, dir) {
+  const git = (...a) => tryRun('git', ['-C', dir, ...a]);
+  const leave = (why) => console.warn(`module ${id}: left as it is (${why}).`);
+  const branch = git('branch', '--show-current');
+  if (!branch) return leave('not on a branch');
+  if (git('rev-parse', '--abbrev-ref', '@{u}') === null) return leave(`${branch} has no upstream`);
+  if (git('fetch', '-q') === null) return leave('fetch failed');
+  if (git('status', '--porcelain')) return leave('uncommitted changes');
+  const behind = Number(git('rev-list', '--count', 'HEAD..@{u}') ?? 0);
+  const ahead = Number(git('rev-list', '--count', '@{u}..HEAD') ?? 0);
+  if (ahead) return leave(`${ahead} commit${ahead === 1 ? '' : 's'} not pushed${behind ? `, ${behind} behind` : ''}`);
+  if (!behind) return;
+  if (git('merge', '-q', '--ff-only', '@{u}') === null) return leave('fast-forward failed');
+  console.log(`module ${id}: ${behind} commit${behind === 1 ? '' : 's'} pulled (${git('log', '-1', '--format=%h')}).`);
+}
+
+/** The modules in .core/plugins/<id>: cloned when missing (sitechat, a branch of this repository: a worktree), else pulled. */
 function cloneModules(core) {
   const own = tryRun('git', ['-C', ROOT, 'remote', 'get-url', 'origin']) ?? '';
   for (const [id, spec] of Object.entries(core.modules)) {
     const dir = join(CORE, 'plugins', id);
-    if (existsSync(dir)) continue;
+    if (existsSync(dir)) {
+      pullModule(id, dir);
+      continue;
+    }
     const [repo, ref] = spec.split('@');
     if (ref && own.replace(/\.git$/, '').endsWith(repo)) {
       if (tryRun('git', ['-C', ROOT, 'rev-parse', '--verify', '-q', `refs/heads/${ref}`]) === null) run('git', ['-C', ROOT, 'fetch', '-q', 'origin', `${ref}:${ref}`]);
