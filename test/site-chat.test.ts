@@ -47,6 +47,7 @@ test('it knows the modules (ERP, CRM, clubs), the backups and each module\'s pri
   assert.match(k, /^erp\./m);
   assert.match(k, /^sales\./m);
   assert.match(k, /^clubs\./m);
+  assert.match(k, /^why\.faq\.a: /m);
   assert.match(k, /^pillars\.absences\.title: Absenzen/m);
   assert.match(k, /^swiss\.items: Feiertage aller 26 Kantone/m);
   assert.match(k, /^secTeaser\.title: /m);

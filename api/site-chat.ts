@@ -36,7 +36,7 @@ export function cleanHistory(raw: unknown): ChatMessage[] | null {
 }
 
 /** The website's text keys that describe Apensum (the home page, pages, modules, prices, security, support); not menus, forms or legal pages. */
-const KNOWLEDGE_KEYS = /^(home|hero|pillars|swiss|secTeaser|features|cases|kesb|expenses|roster|hr|hrplus|billing|accounting|payroll|germany|whistle|sales|erp|clubs|club|platform|plugins|module|modprice|pricing|monthly|security|law|opensource|support|about|references|facts|more|roles|showcases|story|fixed)\./;
+const KNOWLEDGE_KEYS = /^(home|hero|pillars|swiss|secTeaser|features|cases|kesb|expenses|roster|hr|hrplus|billing|accounting|payroll|germany|whistle|sales|erp|clubs|club|platform|plugins|module|modprice|pricing|monthly|security|law|opensource|support|why|about|references|facts|more|roles|showcases|story|fixed)\./;
 const SKIP_KEYS = /(\.meta\.|^slug\.|\.cta|shot\.|\.alt$|\.form\.|placeholder|brochure)/;
 
 /** The website's texts of one language as plain lines, `key: text` (lists joined), markup removed. */
