@@ -74,6 +74,7 @@ test('builds every page; internal links resolve; nothing loads from third partie
         const url = m[1];
         if (/^#/.test(url) || [fullConfig.appUrl, fullConfig.demoUrl, fullConfig.about.linkedin, fullConfig.sourceUrl, fullConfig.productSourceUrl, fullConfig.coreUrl, fullConfig.lawSourceUrl].includes(url)) continue;
         // Files in the source repository (the plugin page links its developer docs).
+        if (url === `${fullConfig.sourceUrl.replace(/\/$/, '')}/actions/workflows/ci.yml`) continue;
         if (fullConfig.sourceUrl && url.startsWith(`${fullConfig.sourceUrl.replace(/\/$/, '')}/blob/`)) continue;
         // Files in this repository (the payroll page links docs/payroll): they must exist.
         const own = `${fullConfig.productSourceUrl.replace(/\/$/, '')}/blob/main/`;
@@ -390,6 +391,23 @@ test('prices switch between francs and euros: every price of ours is marked, amo
     }
     assert.match(page('de'), /<data class="cur" value="CHF">CHF<\/data>&nbsp;0/);
     assert.doesNotMatch(page('de/impressum'), /currency\.js/, 'no script where there is no price');
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test('why Apensum: who makes it, the evidence, what does not fit yet; linked from the home page, About and the footer', () => {
+  const out = mkdtempSync(join(tmpdir(), 'apensum-site-'));
+  try {
+    build({ outDir: out, config: fullConfig, log: { warn() {} } });
+    const page = (path) => readFileSync(join(out, path, 'index.html'), 'utf8');
+    const de = page('de/warum-apensum');
+    assert.match(de, /Test Person, Informatik-Ingenieur ETH/);
+    assert.match(de, /Mehr als 2000 automatische Tests/);
+    assert.ok(de.includes(`href="${fullConfig.sourceUrl.replace(/\/$/, '')}/actions/workflows/ci.yml"`), 'the test runs on GitHub');
+    for (const id of ['law', 'accounting', 'payroll']) assert.ok(de.includes(`href="${pagePath(DICTS, 'de', id)}"`), id);
+    assert.match(de, /"@type":"FAQPage"/);
+    for (const path of ['de', 'de/ueber-uns', 'de/preise']) assert.match(page(path), /href="\/de\/warum-apensum\/"/, path);
   } finally {
     rmSync(out, { recursive: true, force: true });
   }

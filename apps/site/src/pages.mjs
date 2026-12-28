@@ -389,6 +389,17 @@ ${homeClub(ctx)}
   <div class="wrap">
     <div class="card pricing-teaser">
       <div>
+        <h2>${t('why.teaser.title')}</h2>
+        <p class="lead">${t('why.teaser.text')}</p>
+        <a class="link-arrow" href="${link('why')}">${t('why.teaser.link')}${icon('arrow')}</a>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="section tight-bottom">
+  <div class="wrap">
+    <div class="card pricing-teaser">
+      <div>
         <p class="eyebrow">${icon('layers')}${t('nav.platform')}</p>
         <h2>${t('home.platform.title')}</h2>
         <p class="lead">${t('home.platform.text')}</p>
@@ -1099,8 +1110,96 @@ ${ctaBand(ctx)}`;
   return layout(ctx, { title: t('brochures.meta.title'), description: t('brochures.meta.description'), body });
 }
 
+const WHY_CARDS = [['open', 'code'], ['grow', 'plug'], ['data', 'lock']];
+const WHY_QUALITY = [['tests', 'check'], ['gate', 'shield'], ['access', 'key'], ['backup', 'history'], ['modules', 'layers'], ['open', 'code']];
+const WHY_HOW = [['human', 'user'], ['ai', 'sparkle'], ['check', 'check']];
+/** Why a small company or a club may choose Apensum: how it is made, whom it suits, and what it cannot do yet. */
+export function why(ctx) {
+  const { t, link, config } = ctx;
+  const answers = t.list('why.faq.a');
+  const faq = t.list('why.faq.q').map((q, i) => [q, answers[i]]);
+  const card = (key, ic, vars) => `<article class="card feature">
+      <div class="feature-icon">${icon(ic)}</div>
+      <h3 class="h3">${t(`${key}.title`)}</h3>
+      <p>${t(`${key}.text`, vars)}</p>
+    </article>`;
+  const audience = (id, page, ic) => `<article class="card feature">
+      <div class="feature-icon">${icon(ic)}</div>
+      <h3 class="h3">${t(`why.for.${id}.title`)}</h3>
+      ${checklist(t.list(`why.for.${id}.items`))}
+      <a class="link-arrow" href="${link(page)}">${t(`why.for.${id}.link`)}${icon('arrow')}</a>
+    </article>`;
+  const body = `
+<section class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">${t('nav.why')}</p>
+    <h1>${t('why.title')}</h1>
+    <p class="lead">${t('why.lead')}</p>
+    <p class="actions"><a class="btn btn-primary" href="${ctx.demo}">${t('cta.demo')}${icon('arrow')}</a>${sourceButtons(ctx)}</p>
+  </div>
+</section>
+<section class="section tight">
+  <div class="wrap grid grid-3">
+    ${WHY_CARDS.map(([k, ic]) => card(`why.cards.${k}`, ic).replaceAll('h3 class', 'h2 class').replaceAll('</h3>', '</h2>')).join('\n    ')}
+  </div>
+</section>
+<section class="section band">
+  <div class="wrap">
+    <p class="eyebrow">${icon('code')}${t('why.quality.eyebrow')}</p>
+    <h2>${t('why.quality.title')}</h2>
+    <p class="lead">${t('why.quality.lead')}</p>
+    <div class="grid grid-3 why-how">
+    ${WHY_QUALITY.map(([k, ic]) => card(`why.quality.${k}`, ic)).join('\n    ')}
+    </div>
+    ${config.sourceUrl ? `<p class="actions why-proof"><a class="btn btn-ghost" href="${esc(`${config.sourceUrl.replace(/\/$/, '')}/actions/workflows/ci.yml`)}" rel="noopener">${githubMark()}${t('why.quality.link')}</a></p>` : ''}
+  </div>
+</section>
+<section class="section">
+  <div class="wrap">
+    <p class="eyebrow">${icon('sparkle')}${t('why.how.eyebrow')}</p>
+    <h2>${t('why.how.title')}</h2>
+    <p class="lead">${t('why.how.lead')}</p>
+    <div class="grid grid-3 why-how">
+    ${WHY_HOW.map(([k, ic]) => card(`why.how.${k}`, ic, k === 'human' ? { name: config.operator.name } : undefined)).join('\n    ')}
+    </div>
+    <p class="why-proof">${t('why.how.links')} ${['law', 'accounting', 'payroll'].map((p) => `<a href="${link(p)}">${t(`why.how.link.${p}`)}</a>`).join(' · ')}</p>
+  </div>
+</section>
+<section class="section band">
+  <div class="wrap">
+    <h2>${t('why.for.title')}</h2>
+    <div class="grid grid-2 why-how">
+    ${audience('sme', 'pricing', 'layers')}
+    ${audience('club', 'clubs', 'handshake')}
+    </div>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap grid grid-2">
+    <div class="prose why-small">
+      <p class="eyebrow">${t('why.small.eyebrow')}</p>
+      <h2>${t('why.small.title')}</h2>
+      ${t.list('why.small.text').map((p) => `<p>${p}</p>`).join('\n      ')}
+      <p class="actions"><a class="btn btn-ghost" href="${ctx.contactLink('general')}">${icon('mail')}${t('cta.contact')}</a><a class="link-arrow" href="${link('about')}">${t('nav.about')}${icon('arrow')}</a></p>
+    </div>
+    <div class="card">
+      <h2 class="h3">${t('why.not.title')}</h2>
+      <ul class="why-not">${t.list('why.not.items').map((i) => `<li>${i}</li>`).join('')}</ul>
+    </div>
+  </div>
+</section>
+<section class="section tight-bottom">
+  <div class="wrap narrow">
+    <h2>${t('why.faqTitle')}</h2>
+    ${faq.map(([q, a]) => `<h3 class="h3">${q}</h3>\n    <p>${a}</p>`).join('\n    ')}
+  </div>
+</section>
+${ctaBand(ctx)}`;
+  return layout(ctx, { title: t('why.meta.title'), description: t('why.meta.description'), body, faq });
+}
+
 export function about(ctx) {
-  const { t, config } = ctx;
+  const { t, config, link } = ctx;
   const name = config.operator.name;
   const initials = name
     .split(/\s+/)
@@ -1136,6 +1235,7 @@ export function about(ctx) {
       ${t.list('about.bio', { name }).map((p) => `<p>${p}</p>`).join('\n      ')}
       <h2>${t('about.status.title')}</h2>
       ${checklist(t.list('about.status.items'))}
+      <p><a class="link-arrow" href="${link('why')}">${t('nav.why')}${icon('arrow')}</a></p>
     </div>
   </div>
 </section>
@@ -2594,4 +2694,4 @@ ${ctaBand(ctx)}`;
   return layout(ctx, { title: t('kesb.meta.title'), description: t('kesb.meta.description'), body, faq });
 }
 
-export const RENDER = { home, showcases, features, platform, opensource, cases, kesb, story, fixed, monthly, club, expenses, roster, clubs, hr, hrplus, billing, accounting, payroll, sales, erp, whistle, plugins, brochures: brochuresPage, support, pricing, security, law, ownai, about, references, contact, news, impressum, privacy, terms };
+export const RENDER = { home, showcases, features, platform, opensource, cases, kesb, story, fixed, monthly, club, expenses, roster, clubs, hr, hrplus, billing, accounting, payroll, sales, erp, whistle, plugins, brochures: brochuresPage, support, pricing, security, law, ownai, why, about, references, contact, news, impressum, privacy, terms };
