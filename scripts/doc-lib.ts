@@ -1,4 +1,4 @@
-// What the generated documents share (scripts/payroll-doc.ts, scripts/accounting-doc.ts): writing Markdown, comparing
+// What the generated documents share (scripts/payroll-doc.ts, scripts/accounting-doc.ts, scripts/accounting-de-doc.ts): writing Markdown, comparing
 // a value written by hand with the module's, and running a module's own tests.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -10,13 +10,18 @@ export const chf = (x: number) => {
   const [i, d] = Math.abs(x).toFixed(2).split('.');
   return `${x < 0 ? '−' : ''}${i.replace(/\B(?=(\d{3})+(?!\d))/g, '’')}.${d}`;
 };
+/** An amount as Germany writes it: 1.234,50. */
+export const eur = (x: number) => {
+  const [i, d] = Math.abs(x).toFixed(2).split('.');
+  return `${x < 0 ? '−' : ''}${i.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${d}`;
+};
 export const pct = (x: number) => `${x} %`;
 export const git = (dir: string, ...a: string[]) => execFileSync('git', ['-C', dir, ...a]).toString().trim();
 
 export interface Check { what: string; why: string; expected: number; actual: number; tolerance?: number }
 
-/** One document: its lines so far and its comparisons. */
-export function createDoc() {
+/** One document: its lines so far and its comparisons; `money` writes the amounts. */
+export function createDoc(money: (x: number) => string = chf) {
   const out: string[] = [];
   const results: { ok: boolean; group: string }[] = [];
   const p = (...s: string[]) => { out.push(...s); };
@@ -30,7 +35,7 @@ export function createDoc() {
   const note = (group: string, ok: boolean) => { results.push({ ok, group }); return ok ? '✓' : '**weicht ab**'; };
   const verdict = (group: string, expected: number, actual: number, tolerance = 0.005) => note(group, Math.abs(expected - actual) <= tolerance);
   const checks = (group: string, rows: Check[]) =>
-    table(['Fall', 'Rechnung von Hand', 'erwartet', 'berechnet', ''], rows.map((r) => [r.what, r.why, chf(r.expected), chf(r.actual), verdict(group, r.expected, r.actual, r.tolerance)]), [2, 3]);
+    table(['Fall', 'Rechnung von Hand', 'erwartet', 'berechnet', ''], rows.map((r) => [r.what, r.why, money(r.expected), money(r.actual), verdict(group, r.expected, r.actual, r.tolerance)]), [2, 3]);
   /** The comparisons per group, for the summary. */
   const summary = () => {
     const groups = [...new Set(results.map((r) => r.group))].map((g) => { const r = results.filter((x) => x.group === g); return { name: g, all: r.length, ok: r.filter((x) => x.ok).length }; });

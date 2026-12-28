@@ -30,8 +30,8 @@ Was das Modul nicht kann oder was die Firma selbst entscheiden muss, steht in Ka
 
 | Stand |  |
 | --- | --- |
-| Buchhaltungsmodul | Version `b1e05d4` vom 28.12.2026 |
-| Automatische Tests | 119 erfolgreich, 0 fehlgeschlagen |
+| Buchhaltungsmodul | Version `f28e691` vom 28.12.2026 |
+| Automatische Tests | 124 erfolgreich, 0 fehlgeschlagen |
 | Amtliche Grundlagen | [MWST-Info 12](https://www.swissvat.ch/fileadmin/user_upload/MI_12_20.03.2026.pdf) (20.03.2026), [MWST-Info 15](https://www.swissvat.ch/fileadmin/user_upload/MI_15_27.05.2026.pdf) (27.05.2026), [MWST-Info 16](https://www.swissvat.ch/fileadmin/user_upload/MI16_06.02.2025.pdf) (06.02.2025), Schema eCH-0217 V2.0.0 |
 
 Die MWST-Infos stammen von der ESTV; verlinkt sind die datierten Ausgaben, die swissvat.ch aufbewahrt.
@@ -434,7 +434,7 @@ Nach der [MWST-Info 12](https://www.swissvat.ch/fileadmin/user_upload/MI_12_20.0
 
 ## 8. Automatische Tests
 
-Das Modul hat eigene Tests, die bei jeder Änderung laufen; für diese Fassung liefen 119, davon 119 erfolgreich und 0 fehlgeschlagen.\
+Das Modul hat eigene Tests, die bei jeder Änderung laufen; für diese Fassung liefen 124, davon 124 erfolgreich und 0 fehlgeschlagen.\
 Sie decken auch Deutschland und Österreich ab.\
 Die Namen sind englisch, wie der Code.
 
@@ -534,6 +534,11 @@ Die Namen sind englisch, wie der Code.
 - the data export for a tax audit: index.xml describes the three files, zipped
 - the Verfahrensdokumentation: RTF with the facts filled in and the gaps in brackets
 - the SKR charts propose Germany's codes; the Swiss rule does not read their numbers
+- § 13b UStG: a service of an EU business in 46/47, the other cases in 84/85, both deducted in 67
+- DATEV: every automatic account of the chart is known, its own tax takes no key, another line's the key 40
+- the EÜR counts what is paid to the Finanzamt on its own accounts, not what moves between them
+- a Kleinunternehmer's revenue is on DATEV's account for it
+- Germany's balance sheet by the items of the HGB, in its words, the same on SKR03 and SKR04
 
 **ledger.test.ts**
 
