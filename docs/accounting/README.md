@@ -30,8 +30,8 @@ Was das Modul nicht kann oder was die Firma selbst entscheiden muss, steht in Ka
 
 | Stand |  |
 | --- | --- |
-| Buchhaltungsmodul | Version `f28e691` vom 28.12.2026 |
-| Automatische Tests | 124 erfolgreich, 0 fehlgeschlagen |
+| Buchhaltungsmodul | Version `655a4e4` vom 28.12.2026 |
+| Automatische Tests | 129 erfolgreich, 0 fehlgeschlagen |
 | Amtliche Grundlagen | [MWST-Info 12](https://www.swissvat.ch/fileadmin/user_upload/MI_12_20.03.2026.pdf) (20.03.2026), [MWST-Info 15](https://www.swissvat.ch/fileadmin/user_upload/MI_15_27.05.2026.pdf) (27.05.2026), [MWST-Info 16](https://www.swissvat.ch/fileadmin/user_upload/MI16_06.02.2025.pdf) (06.02.2025), Schema eCH-0217 V2.0.0 |
 
 Die MWST-Infos stammen von der ESTV; verlinkt sind die datierten Ausgaben, die swissvat.ch aufbewahrt.
@@ -434,7 +434,7 @@ Nach der [MWST-Info 12](https://www.swissvat.ch/fileadmin/user_upload/MI_12_20.0
 
 ## 8. Automatische Tests
 
-Das Modul hat eigene Tests, die bei jeder Änderung laufen; für diese Fassung liefen 124, davon 124 erfolgreich und 0 fehlgeschlagen.\
+Das Modul hat eigene Tests, die bei jeder Änderung laufen; für diese Fassung liefen 129, davon 129 erfolgreich und 0 fehlgeschlagen.\
 Sie decken auch Deutschland und Österreich ab.\
 Die Namen sind englisch, wie der Code.
 
@@ -444,6 +444,8 @@ Die Namen sind englisch, wie der Code.
 - Bauleistungen received are entered net, their tax owed and deducted at once
 - the UVA: Kennzahlen from the codes in euros and cents, the ministry's sums hold, 095 what remains
 - a Kennzahl below zero is 0 on the form, its tax a correction in 090 or 067; the payment and the entry stay right
+- Austria's balance sheet by the items of the UGB, in its words
+- the supply in a triangular deal is in no Kennzahl
 - the UVA is due on the 15th of the second month after its period
 
 **bank.test.ts**
@@ -514,12 +516,17 @@ Die Namen sind englisch, wie der Code.
 - a supplier invoice filled from it: the supplier by IBAN or name, else a new one
 - only VAT of the organization's own country is proposed as input tax
 
+**files.test.ts**
+
+- a name longer than its column takes lines of its own, on every page
+- amounts as the organization's country writes them
+
 **finanzonline.test.ts**
 
 - U30: every Kennzahl the return can have fits the schema from July 2026
 - U30: a month before July 2026 fits the schema of 2022, an empty one has 000 alone
 - U30 is refused without the tax number, without the number of § 6 for box 020, and with a correction
-- U13: goods, services and a credit note fit the schema; an empty statement has no file
+- U13: goods, services, a triangular deal and a credit note fit the schema; an empty statement has no file
 - the tax number and the number of § 6 as typed; one left out is not emptied
 
 **germany.test.ts**
@@ -616,6 +623,7 @@ Die Namen sind englisch, wie der Code.
 - Germany: by the quarter up to 50,000 euros of goods, whatever the period of the UStVA
 - Germany: by the month from the quarter above 50,000 and for the four after it, the services in its last month
 - per VAT number and kind, credit notes off, cents cut off; what names no usable number is told
+- a triangular deal is marked, apart from the goods supplied to the same customer
 - goods billed as a service and moved to the goods account come out as goods
 - in a monthly quarter the last month takes the whole quarter's services, the others none
 

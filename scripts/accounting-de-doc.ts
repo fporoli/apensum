@@ -85,7 +85,7 @@ function closeQuarter(b: Books, i: number) {
   const period = vatPeriods(YEAR, 'quarter')[i];
   const form = ustvaForm(b.accounts, dated(b.entries), period.from, period.to, b.returns);
   const lines = settleLines(form, { ...b.tax, difference: b.difference });
-  if (lines.length) b.returns.add(entry(b, period.to, vatEntryText('de', period.from, period.to), lines.map((l) => [b.skr === 'skr03' ? l.accountId : back(b, l.accountId), l.debit, l.credit])).id);
+  if (lines.length) b.returns.add(entry(b, period.to, vatEntryText('de', period.from, period.to, 'DE'), lines.map((l) => [b.skr === 'skr03' ? l.accountId : back(b, l.accountId), l.debit, l.credit])).id);
   b.forms.push({ ...period, form });
 }
 /** The chart's number back to SKR03's, for `entry`. */

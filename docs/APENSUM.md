@@ -123,10 +123,10 @@ On a VPS it runs inside the API container as the Whale workflow does it (`docker
 
 ## The documents that show how it computes
 
-`docs/payroll/README.md` (Swiss wages), `docs/accounting/README.md` (Swiss books and VAT) and `docs/accounting-de/README.md` (German books: Umsatzsteuer-Voranmeldung, Zusammenfassende Meldung, EÜR, DATEV) are written for fiduciaries, auditors and customers: official examples, cases worked by hand, a sample year with its documents, the tests and the limits.\
-They are generated, never edited: `scripts/payroll-doc.ts`, `scripts/accounting-doc.ts` and `scripts/accounting-de-doc.ts` (shared: `scripts/doc-lib.ts`) take every computed value from the module in `.core/plugins/` and every expected one from the script, and show a difference as one.\
+`docs/payroll/README.md` (Swiss wages), `docs/accounting/README.md` (Swiss books and VAT), `docs/accounting-de/README.md` (German books: Umsatzsteuer-Voranmeldung, Zusammenfassende Meldung, EÜR, DATEV) and `docs/accounting-at/README.md` (Austrian books: Umsatzsteuervoranmeldung, Zusammenfassende Meldung, the files for FinanzOnline) are written for fiduciaries, auditors and customers: official examples, cases worked by hand, a sample year with its documents, the tests and the limits.\
+They are generated, never edited: `scripts/payroll-doc.ts`, `scripts/accounting-doc.ts`, `scripts/accounting-de-doc.ts` and `scripts/accounting-at-doc.ts` (shared: `scripts/doc-lib.ts`) take every computed value from the module in `.core/plugins/` and every expected one from the script, and show a difference as one.\
 Generate them again after a change to the module (from `.core/apps/api`: `NODE_PATH=./node_modules npx tsx --conditions=source ../../../scripts/accounting-doc.ts`).\
-The VAT returns' XML is validated against the eCH schemas in the accounting module (`.core/plugins/accounting/test/xsd`: eCH-0217 V2.0.0 and what it imports, from www.ech.ch).
+The VAT returns' XML is validated against the schemas in the accounting module (`.core/plugins/accounting/test/xsd`): Switzerland's eCH-0217 V2.0.0 and what it imports (www.ech.ch), Austria's U30 and U13 (www.bmf.gv.at).
 
 ## Local development
 

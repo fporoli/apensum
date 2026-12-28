@@ -1,5 +1,6 @@
-// What the generated documents share (scripts/payroll-doc.ts, scripts/accounting-doc.ts, scripts/accounting-de-doc.ts): writing Markdown, comparing
-// a value written by hand with the module's, and running a module's own tests.
+// What the generated documents share (scripts/payroll-doc.ts, scripts/accounting-doc.ts, scripts/accounting-de-doc.ts,
+// scripts/accounting-at-doc.ts): writing Markdown, comparing a value written by hand with the module's, and running a
+// module's own tests.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';

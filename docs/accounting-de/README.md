@@ -34,8 +34,8 @@ Was das Modul nicht kann oder was die Firma selbst entscheiden muss, steht in Ka
 
 | Stand |  |
 | --- | --- |
-| Buchhaltungsmodul | Version `f28e691` vom 28.12.2026 |
-| Automatische Tests | 124 erfolgreich, 0 fehlgeschlagen |
+| Buchhaltungsmodul | Version `655a4e4` vom 28.12.2026 |
+| Automatische Tests | 129 erfolgreich, 0 fehlgeschlagen |
 | Grundlagen | [Vordruckmuster und Anleitung zur Umsatzsteuer-Voranmeldung 2027](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/2026-12-22-vordruckmuster-USt-voranmeldung-2027.pdf?__blob=publicationFile&v=5) (Bundesfinanzministerium, 22.12.2026), Umsatzsteuer-Anwendungserlass im Umsatzsteuer-Handbuch 2024, [Anlage EÜR 2025](https://www.steuerschroeder.de/blog/wp-content/uploads/2025/09/2025-08-29-anlage-EUER-2025.pdf), [Benutzeranleitung ZM-Import](https://download.elster.de/bop/importsheet/Benutzeranleitung_ZM_Import.pdf), [DATEV-Kontenrahmen für 2026](https://www.datev.de/web/de/shop/produkt-details/kontenrahmen-datev-skr-03-11174) |
 
 **Inhalt:** 1 Ergebnis · 2 Steuersätze · 3 Rechenbeispiele der Finanzverwaltung · 4 Kennzahlen · 5 Ein ganzes Geschäftsjahr mit allen Belegen · 6 Einnahmenüberschussrechnung · 7 DATEV · 8 Betriebsprüfung · 9 Schutz · 10 Automatische Tests · 11 Grenzen
@@ -512,7 +512,7 @@ Mit der Prüfsoftware der Finanzverwaltung (IDEA) wurde der Export noch nicht ei
 
 ## 10. Automatische Tests
 
-Das Modul hat eigene Tests, die bei jeder Änderung laufen; für diese Fassung liefen 124, davon 124 erfolgreich und 0 fehlgeschlagen.\
+Das Modul hat eigene Tests, die bei jeder Änderung laufen; für diese Fassung liefen 129, davon 129 erfolgreich und 0 fehlgeschlagen.\
 Die für Deutschland sind hier genannt; die Namen sind englisch, wie der Code.
 
 **charts.test.ts**
@@ -559,6 +559,7 @@ Die für Deutschland sind hier genannt; die Namen sind englisch, wie der Code.
 - Germany: by the quarter up to 50,000 euros of goods, whatever the period of the UStVA
 - Germany: by the month from the quarter above 50,000 and for the four after it, the services in its last month
 - per VAT number and kind, credit notes off, cents cut off; what names no usable number is told
+- a triangular deal is marked, apart from the goods supplied to the same customer
 - goods billed as a service and moved to the goods account come out as goods
 - in a monthly quarter the last month takes the whole quarter's services, the others none
 
