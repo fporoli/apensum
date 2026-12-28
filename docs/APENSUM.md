@@ -121,6 +121,13 @@ cd .core && SIM_COMPANY=egalix APENSUM_ROOT=$PWD node scripts/with-env.mjs dev n
 
 On a VPS it runs inside the API container as the Whale workflow does it (`docker cp` the file, then `docker exec -e APENSUM_ROOT=/app -e SIM_COMPANY=egalix … node life.cjs vps-<env>`); prod needs `-e SIM_CONFIRM='SIMULATE Egalix on prod'`.
 
+## The documents that show how it computes
+
+`docs/payroll/README.md` (Swiss wages) and `docs/accounting/README.md` (Swiss books and VAT) are written for fiduciaries, auditors and customers: official examples, cases worked by hand, a sample year with its documents, the tests and the limits.\
+Both are generated, never edited: `scripts/payroll-doc.ts` and `scripts/accounting-doc.ts` (shared: `scripts/doc-lib.ts`) take every computed value from the module in `.core/plugins/` and every expected one from the script, and show a difference as one.\
+Generate them again after a change to the module (from `.core/apps/api`: `NODE_PATH=./node_modules npx tsx --conditions=source ../../../scripts/accounting-doc.ts`).\
+The VAT returns' XML is validated against the eCH schemas in the accounting module (`.core/plugins/accounting/test/xsd`: eCH-0217 V2.0.0 and what it imports, from www.ech.ch).
+
 ## Local development
 
 ```sh

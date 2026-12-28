@@ -4,9 +4,9 @@
 //
 //   npm run core:setup && (cd .core && npm install)
 //   cd .core/apps/api && NODE_PATH=./node_modules npx tsx --conditions=source ../../../scripts/payroll-doc.ts
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { ROOT, chf, createDoc, git, pct, runTests } from './doc-lib';
 import { pain001 } from '../.core/packages/shared/src/pain001';
 import { CANTONS } from '../.core/packages/shared/src/worktime';
 import { runBookingLines } from '../.core/plugins/payroll/shared/booking';
@@ -21,7 +21,6 @@ import { payslipPdf } from '../.core/plugins/payroll/api/payslip-pdf';
 import { FIELD_LABELS, certificatePdf } from '../.core/plugins/payroll/api/yearend-pdf';
 import { tariffOf, tariffYears } from '../.core/plugins/payroll/api/tariffs';
 
-const ROOT = join(__dirname, '..');
 const MODULE = join(ROOT, '.core/plugins/payroll');
 const OUT = join(ROOT, 'docs/payroll');
 mkdirSync(join(OUT, 'beispiele'), { recursive: true });
@@ -30,32 +29,7 @@ const KS45 = 'https://www.estv2.admin.ch/dvs/kreisschreiben/dbst-ks-2019-1-045-d
 const FAMZWL = 'https://sozialversicherungen.admin.ch/de/d/6348/download';
 const NEW2027 = 'https://sozialesicherheit.ch/de/sozialversicherungen-was-aendert-sich-2027/';
 
-// ---- Writing
-const out: string[] = [];
-const p = (...s: string[]) => out.push(...s);
-/** A paragraph: one sentence per line, joined with a backslash. */
-const para = (...sentences: string[]) => p(sentences.join('\\\n'), '');
-const table = (head: string[], rows: (string | number)[][], right: number[] = []) => {
-  p(`| ${head.join(' | ')} |`, `| ${head.map((_, i) => (right.includes(i) ? '---:' : '---')).join(' | ')} |`);
-  for (const r of rows) p(`| ${r.join(' | ')} |`);
-  p('');
-};
-const chf = (x: number) => {
-  const [i, d] = Math.abs(x).toFixed(2).split('.');
-  return `${x < 0 ? '−' : ''}${i.replace(/\B(?=(\d{3})+(?!\d))/g, '’')}.${d}`;
-};
-const pct = (x: number) => `${x} %`;
-const git = (dir: string, ...a: string[]) => execFileSync('git', ['-C', dir, ...a]).toString().trim();
-
-// ---- Comparing
-interface Result { ok: boolean; group: string }
-const results: Result[] = [];
-const same = (a: number, b: number, tolerance = 0.005) => Math.abs(a - b) <= tolerance;
-function verdict(group: string, expected: number, actual: number, tolerance?: number): string {
-  const ok = same(expected, actual, tolerance);
-  results.push({ ok, group });
-  return ok ? '✓' : '**weicht ab**';
-}
+const { out, p, para, table, verdict, checks, summary, text } = createDoc();
 
 // ---- The organization and the months of the worked cases
 const SETTINGS: PayrollSettings = {
@@ -77,11 +51,6 @@ const person = (over: Partial<PersonPayroll> = {}): PersonPayroll => ({ ...EMPTY
 const slip = (who: Partial<PersonPayroll>, when: Partial<MonthInput> = {}) => computeSlip(SETTINGS, person(who), month(when), P);
 const lineOf = (s: Slip, n: string) => [...s.lines, ...s.employer].find((l) => l.number === n)?.amount ?? 0;
 const names = new Map(STANDARD_WAGE_TYPES.map((w) => [w.number, w.names.de]));
-
-interface Check { what: string; why: string; expected: number; actual: number }
-function checks(group: string, rows: Check[]) {
-  table(['Fall', 'Rechnung von Hand', 'erwartet', 'berechnet', ''], rows.map((r) => [r.what, r.why, chf(r.expected), chf(r.actual), verdict(group, r.expected, r.actual)]), [2, 3]);
-}
 
 // ---- Withholding tax: the circular's examples
 const ZH = tariffOf(2027, 'ZH')!;
@@ -183,26 +152,8 @@ const slipTable = (s: Slip) => {
   ], [2, 3, 4]);
 };
 
-/** The module's own test suite: run now, counted from node:test's summary. */
-function runTests(): { files: { name: string; tests: string[] }[]; pass: number; fail: number } {
-  const dir = join(MODULE, 'test');
-  const files = readdirSync(dir).filter((f) => /\.test\.(ts|mjs)$/.test(f)).sort().map((name) => ({
-    name, tests: [...readFileSync(join(dir, name), 'utf8').matchAll(/^test\((['"`])(.*?)\1,/gm)].map((m) => m[2]),
-  }));
-  let log = '';
-  try {
-    log = execFileSync(process.execPath, ['scripts/plugins.mjs', 'test', 'payroll'], { cwd: join(ROOT, '.core'), env: { PATH: process.env.PATH, HOME: process.env.HOME }, maxBuffer: 1 << 28 }).toString();
-  } catch (e) {
-    log = String((e as { stdout?: Buffer }).stdout ?? '');
-  }
-  const section = /plugin payroll: \d+ test files([\s\S]*?)(?=\nplugin [a-z]+: \d+ test files|$)/.exec(log)?.[1] ?? '';
-  const count = (word: string) => [...section.matchAll(new RegExp(`^(?:#|ℹ) ${word} (\\d+)`, 'gm'))].reduce((s, m) => s + Number(m[1]), 0);
-  return { files, pass: count('pass'), fail: count('fail') };
-}
-
 async function main() {
-  const tests = runTests();
-  if (!tests.pass) throw new Error('the module\'s tests gave no result');
+  const tests = runTests('payroll');
   const version = git(MODULE, 'rev-parse', '--short', 'HEAD');
   const dirty = git(MODULE, 'status', '--porcelain');
 
@@ -524,8 +475,7 @@ async function main() {
     '- Der 13. Monatslohn im Stundenlohn wird ohne die Ferienentschädigung gerechnet.', '');
 
   // ---- Head
-  const ok = results.filter((r) => r.ok).length;
-  const groups = [...new Set(results.map((r) => r.group))];
+  const { groups, all, ok } = summary();
   const body = out.splice(0);
   p('# Wie Apensum Löhne rechnet: Regeln, Beispiele, Belege', '');
   p('> Noch nicht von einer Fachperson geprüft.', '');
@@ -534,8 +484,8 @@ async function main() {
   para('Apensum ist nicht von Swissdec zertifiziert und übermittelt keine Lohndaten über ELM.',
     'Das Dokument ersetzt weder eine Zertifizierung noch die Prüfung der eigenen Löhne.');
   p('## 1. Ergebnis', '');
-  para(`${ok === results.length ? `Alle ${ok} Vergleiche stimmen überein.` : `${ok} von ${results.length} Vergleichen stimmen überein, ${results.length - ok} weichen ab.`}`, 'Was die Software nicht rechnet, steht in Kapitel 7.');
-  table(['Gruppe', 'Vergleiche', 'stimmen', 'weichen ab'], groups.map((g) => { const r = results.filter((x) => x.group === g); const good = r.filter((x) => x.ok).length; return [g, r.length, good, r.length - good || '–']; }), [1, 2, 3]);
+  para(`${ok === all ? `Alle ${ok} Vergleiche stimmen überein.` : `${ok} von ${all} Vergleichen stimmen überein, ${all - ok} weichen ab.`}`, 'Was die Software nicht rechnet, steht in Kapitel 7.');
+  table(['Gruppe', 'Vergleiche', 'stimmen', 'weichen ab'], groups.map((g) => [g.name, g.all, g.ok, g.all - g.ok || '–']), [1, 2, 3]);
   table(['Stand', ''], [['Lohnmodul', `Version \`${version}\`${dirty ? ' mit noch nicht veröffentlichten Änderungen' : ''} vom ${git(MODULE, 'log', '-1', '--format=%cd', '--date=format:%d.%m.%Y')}`], ['Automatische Tests', `${tests.pass} erfolgreich, ${tests.fail} fehlgeschlagen`], ['Gesetzliche Werte', Object.keys(YEAR_PARAMS).join(', ')], ['Steuertarife', tariffYears().join(', ')]]);
   p('**Inhalt:** 1 Ergebnis · 2 Gesetzliche Werte · 3 Offizielle Rechenbeispiele der Quellensteuer · 4 Regeln mit Rechnung von Hand · 5 Ein ganzes Lohnjahr mit allen Belegen · 6 Automatische Tests · 7 Grenzen und bekannte Abweichungen', '');
   p('## 2. Gesetzliche Werte', '');
@@ -549,8 +499,8 @@ async function main() {
   ], ys.map((_, i) => i + 1));
   para(`Quelle für 2027: [Sozialversicherungen: Was ändert sich 2027?](${NEW2027})`,
     'Sätze der Familienausgleichskasse, der Unfall- und Taggeldversicherung und der Pensionskasse gibt jede Firma selbst ein, so wie sie in ihren Policen stehen.');
-  writeFileSync(join(OUT, 'README.md'), `${[...out, ...body].join('\n').replace(/\n{3,}/g, '\n\n').trimEnd()}\n`);
-  console.log(`${ok}/${results.length} agree; tests ${tests.pass}/${tests.pass + tests.fail}`);
-  for (const g of groups) { const r = results.filter((x) => x.group === g); if (r.some((x) => !x.ok)) console.log('  differs:', g, r.filter((x) => !x.ok).length); }
+  writeFileSync(join(OUT, 'README.md'), text([...out, ...body]));
+  console.log(`${ok}/${all} agree; tests ${tests.pass}/${tests.pass + tests.fail}`);
+  for (const g of groups) if (g.ok < g.all) console.log('  differs:', g.name, g.all - g.ok);
 }
 void main().catch((e) => { console.error(e); process.exit(1); });

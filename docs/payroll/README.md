@@ -30,8 +30,8 @@ Was die Software nicht rechnet, steht in Kapitel 7.
 
 | Stand |  |
 | --- | --- |
-| Lohnmodul | Version `4d56b41` vom 25.12.2026 |
-| Automatische Tests | 84 erfolgreich, 0 fehlgeschlagen |
+| Lohnmodul | Version `868542f` vom 28.12.2026 |
+| Automatische Tests | 99 erfolgreich, 0 fehlgeschlagen |
 | Gesetzliche Werte | 2026, 2027 |
 | Steuertarife | 2026, 2027 |
 
@@ -558,7 +558,7 @@ Die Datei: [Zahlungsdatei-2027-03.xml](beispiele/Zahlungsdatei-2027-03.xml) (pai
 
 ## 6. Automatische Tests
 
-Das Lohnmodul hat eigene Tests, die bei jeder Änderung laufen; für diese Fassung liefen 84, davon 84 erfolgreich und 0 fehlgeschlagen.\
+Das Lohnmodul hat eigene Tests, die bei jeder Änderung laufen; für diese Fassung liefen 99, davon 99 erfolgreich und 0 fehlgeschlagen.\
 Die Namen sind englisch, wie der Code.\
 Fehlen die gesetzlichen Werte oder die Steuertarife des laufenden Jahres, ab Oktober auch des kommenden, schlägt ein Test fehl.
 
@@ -619,6 +619,27 @@ Fehlen die gesetzlichen Werte oder die Steuertarife des laufenden Jahres, ab Okt
 - annual model: a settled December is computed again when a month before it is corrected in the next year
 - more tax than the month’s net pay is refused; terms are those of the month
 
+**country.test.ts**
+
+- payroll by country: computed in Switzerland, DATEV in Germany, none elsewhere
+- no Swiss run is made, computed, changed, approved or reopened outside Switzerland
+- runs from before the country changed stay readable, without the button for a new one; Switzerland goes on as before
+- the module is offered where it works out or hands over wages: Switzerland and Germany
+
+**datev-lodas.test.ts**
+
+- DATEV's Mustersatzbeschreibung: overtime, surcharges and vacation days book the same
+- DATEV's LS_Muster_BWG.txt: a gross amount and hours book the same
+- the sample's person 1005 from a month in Apensum: overtime paid out and 5.5 days of vacation
+- the handbook's rules for the file (part 2) and the table's fields (4, 3.9; A.1)
+
+**datev-lug.test.ts**
+
+- DATEV's sample data: monthly hours and a salary
+- DATEV's sample data from a month in Apensum: hours of an hourly paid person, vacation and sickness
+- the rules for the fields (4.1 to 4.3): monthly and calendar records
+- the format description names the fields as DATEV's sample INI file
+
 **datev.test.ts**
 
 - checkDatev: numbers, programme, wage types, people
@@ -638,6 +659,9 @@ Fehlen die gesetzlichen Werte oder die Steuertarife des laufenden Jahres, ab Okt
 - a person's stored data are read from this organization's section only
 - only whoever holds nav.payroll on everyone (HR) sees pay data; without edit nothing is written
 - HR saves a member's pay data into the organization's section (plain where nothing is sealed) and the settings
+- children: name and date from the basic data, the decision kept when one of them is corrected, never lost silently
+- a new child shows as to check and is paid nothing until HR decides; payroll adds no child of its own
+- the pay data's history: this organization's approved versions, newest first, only what changed, only for payroll
 
 **texts.test.mjs**
 

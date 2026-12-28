@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<eCH-0217:VATDeclaration xmlns:eCH-0217="http://www.ech.ch/xmlns/eCH-0217/2" xmlns:eCH-0058="http://www.ech.ch/xmlns/eCH-0058/5" xmlns:eCH-0108="http://www.ech.ch/xmlns/eCH-0108/7">
+  <eCH-0217:generalInformation>
+    <eCH-0217:uid>CHE123456788</eCH-0217:uid>
+    <eCH-0217:organisationName>Muster Handel AG</eCH-0217:organisationName>
+    <eCH-0217:generationTime>2028-01-15T08:00:00Z</eCH-0217:generationTime>
+    <eCH-0217:reportingPeriodFrom>2027-10-01</eCH-0217:reportingPeriodFrom>
+    <eCH-0217:reportingPeriodTill>2027-12-31</eCH-0217:reportingPeriodTill>
+    <eCH-0217:typeOfSubmission>1</eCH-0217:typeOfSubmission>
+    <eCH-0217:formOfReporting>1</eCH-0217:formOfReporting>
+    <eCH-0217:businessReferenceId>VAT-2027-10-01-2027-12-31</eCH-0217:businessReferenceId>
+    <eCH-0217:sendingApplication>
+      <eCH-0058:manufacturer>Apensum</eCH-0058:manufacturer>
+      <eCH-0058:product>Apensum accounting</eCH-0058:product>
+      <eCH-0058:productVersion>0.1.0</eCH-0058:productVersion>
+    </eCH-0217:sendingApplication>
+  </eCH-0217:generalInformation>
+  <eCH-0217:turnoverComputation>
+    <eCH-0217:totalConsideration>60067.88</eCH-0217:totalConsideration>
+    <eCH-0217:suppliesExemptFromTax>12.50</eCH-0217:suppliesExemptFromTax>
+  </eCH-0217:turnoverComputation>
+  <eCH-0217:effectiveReportingMethod>
+    <eCH-0217:grossOrNet>1</eCH-0217:grossOrNet>
+    <eCH-0217:suppliesPerTaxRate>
+      <eCH-0217:taxRate>8.10</eCH-0217:taxRate>
+      <eCH-0217:turnover>60055.38</eCH-0217:turnover>
+    </eCH-0217:suppliesPerTaxRate>
+    <eCH-0217:inputTaxMaterialAndServices>648.00</eCH-0217:inputTaxMaterialAndServices>
+    <eCH-0217:inputTaxInvestments>97.20</eCH-0217:inputTaxInvestments>
+  </eCH-0217:effectiveReportingMethod>
+  <eCH-0217:payableTax>4119.29</eCH-0217:payableTax>
+  <eCH-0217:otherFlowsOfFunds>
+    <eCH-0217:donations>500.00</eCH-0217:donations>
+  </eCH-0217:otherFlowsOfFunds>
+</eCH-0217:VATDeclaration>
