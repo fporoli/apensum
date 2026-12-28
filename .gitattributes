@@ -1,0 +1,3 @@
+
+# Files a module made, kept byte for byte (DATEV and the audit data end their lines with CRLF).
+docs/*/beispiele/** -text
