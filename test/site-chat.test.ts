@@ -39,6 +39,7 @@ test('it knows the website\'s pages about Apensum, not its menus, forms or legal
   assert.match(prompt, /umlauts ä, ö, ü/);
   assert.match(prompt, /quote them word for word/);
   assert.match(prompt, /Never calculate, round, compare or summarize prices/);
+  assert.match(prompt, /all others the same numbers in euros/);
 });
 
 test('it knows the modules (ERP, CRM, clubs), the backups and each module\'s price in the website\'s words', () => {
@@ -51,10 +52,10 @@ test('it knows the modules (ERP, CRM, clubs), the backups and each module\'s pri
   assert.match(k, /^secTeaser\.title: /m);
   assert.match(k, /security\.backup\.text: Jede Organisation wird einzeln gesichert/);
   const p = priceKnowledge(de as Record<string, unknown>, prices);
-  assert.match(p, /price\.expenses: Spesen: CHF 1\.50 \(Einführungspreis 2027\), CHF 3\.– \(Ab 2028\), pro Person und Monat/);
-  assert.match(p, /price\.erp: ERP \(Lager und Touren\): bis 3 Fahrzeuge: CHF 90\.– .*mehr als 10 Fahrzeuge: CHF 390\.– \(Einführungspreis 2027\), auf Anfrage \(Ab 2028\)/);
+  assert.match(p, /price\.expenses: Spesen: CHF\/EUR 1\.50 \(Einführungspreis 2027\), CHF\/EUR 3\.– \(Ab 2028\), pro Person und Monat/);
+  assert.match(p, /price\.erp: ERP \(Lager und Touren\): bis 3 Fahrzeuge: CHF\/EUR 90\.– .*mehr als 10 Fahrzeuge: CHF\/EUR 390\.– \(Einführungspreis 2027\), auf Anfrage \(Ab 2028\)/);
   assert.match(p, /price\.cases: Gutachten: .*Inklusive Kundenrechnungen\./);
-  assert.match(p, /price\.cap: .*höchstens CHF 6\.– .*höchstens CHF 12\.–/);
+  assert.match(p, /price\.cap: .*höchstens CHF\/EUR 6\.– .*höchstens CHF\/EUR 12\.–/);
   assert.doesNotMatch(p, /\{\{|undefined/);
   assert.equal(priceKnowledge(de as Record<string, unknown>, undefined), '');
 });

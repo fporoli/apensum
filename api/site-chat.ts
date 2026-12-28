@@ -61,7 +61,8 @@ export interface SitePrices {
   personCap?: [number, number];
 }
 
-const chf = (n: number | null | undefined, onRequest: string) => (n == null ? onRequest : Number.isInteger(n) ? `CHF ${n}.–` : `CHF ${n.toFixed(2)}`);
+/** A price in both currencies: the numbers are the same in francs and in euros. */
+const price = (n: number | null | undefined, onRequest: string) => (n == null ? onRequest : Number.isInteger(n) ? `CHF/EUR ${n}.–` : `CHF/EUR ${n.toFixed(2)}`);
 
 /** The module prices as plain lines in the website's words (`nav.<id>`, `modprice.*`), so the chatbot quotes the website's numbers. */
 export function priceKnowledge(dict: Record<string, unknown>, prices: SitePrices | undefined): string {
@@ -71,13 +72,13 @@ export function priceKnowledge(dict: Record<string, unknown>, prices: SitePrices
   const list = text('modprice.list') || 'from 2028';
   const onRequest = text('modprice.onRequest') || 'on request';
   const lines = Object.entries(prices.modules).map(([id, p]) => {
-    const price = p.tiers
-      ? p.tiers.map(([tier, a, b]) => `${text(`modprice.tier.${tier}`) || tier}: ${chf(a, onRequest)} (${intro}), ${chf(b, onRequest)} (${list})`).join('; ')
-      : `${chf(p.intro, onRequest)} (${intro}), ${chf(p.list, onRequest)} (${list})`;
-    return `price.${id}: ${text(`nav.${id}`) || id}: ${price}, ${text(`modprice.unit.${p.unit}`) || p.unit}. ${p.note ? text(`modprice.note.${p.note}`) : ''}`.trim();
+    const amounts = p.tiers
+      ? p.tiers.map(([tier, a, b]) => `${text(`modprice.tier.${tier}`) || tier}: ${price(a, onRequest)} (${intro}), ${price(b, onRequest)} (${list})`).join('; ')
+      : `${price(p.intro, onRequest)} (${intro}), ${price(p.list, onRequest)} (${list})`;
+    return `price.${id}: ${text(`nav.${id}`) || id}: ${amounts}, ${text(`modprice.unit.${p.unit}`) || p.unit}. ${p.note ? text(`modprice.note.${p.note}`) : ''}`.trim();
   });
   if (prices.personCap) {
-    lines.push(`price.cap: ${text('modprice.cap').replace('{{intro}}', chf(prices.personCap[0], onRequest)).replace('{{list}}', chf(prices.personCap[1], onRequest))}`);
+    lines.push(`price.cap: ${text('modprice.cap').replace('{{intro}}', price(prices.personCap[0], onRequest)).replace('{{list}}', price(prices.personCap[1], onRequest))}`);
   }
   return lines.join('\n');
 }
@@ -91,6 +92,7 @@ export function chatSystemPrompt(lang: ChatLang, knowledge: string, contact: { e
     `Always answer in the language of the visitor's last message (German, French, Italian or English); when that is unclear, in ${LANGUAGE[lang]}. Write German with the umlauts ä, ö, ü and ss instead of ß. Be brief: two to five sentences, plain text, no Markdown tables.`,
     'Answer ONLY from the WEBSITE TEXTS below. Never invent features, prices, dates, customers, certifications or promises that are not there. If the texts do not answer the question, say that you do not know and offer: "Shall I pass your question on to Apensum? Then someone will answer you here in the chat or by e-mail."',
     'Prices: quote them word for word as the WEBSITE TEXTS write them (the price.* lines for the modules), each with its unit and its year (the introductory price 2027, the price from 2028). Never calculate, round, compare or summarize prices (no "about double", no totals, no own estimates); if a price the visitor asks for is not written there, say so and offer to pass the question on.',
+    'Currency: customers with a billing address in Switzerland or Liechtenstein pay in Swiss francs (CHF), all others the same numbers in euros (EUR), also where a text names only CHF for a price of Apensum. This is no conversion. Say the currency that fits the visitor; when you do not know their country, name both.',
     `For a demo, point to ${contact.demoUrl}. For anything personal, a quote or a contract, offer to pass the question on (the button "Talk to a person" below the chat), or the address ${contact.email}.`,
     ...(docs
       ? ['The WEBSITE TEXTS are authoritative for what Apensum offers and costs. For any question about how something works (running it oneself, Docker, servers, plugins and own modules, encryption, backups and restoring, single sign-on, permissions, the database, the architecture, the API), you MUST call search_docs with English keywords before answering, unless the website texts already answer it completely; never say that details are missing before you searched, and never ask the visitor whether you should search: search yourself, then answer. It searches the documentation of the open-source core on GitHub. Say that such an answer comes from the documentation on GitHub. Never present something only the documentation mentions as a feature Apensum offers, and never quote secrets, keys or commands with passwords.']
