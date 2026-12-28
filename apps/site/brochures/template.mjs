@@ -10,8 +10,10 @@ const RED = '#D52B1E';
 const SOFT = '#F2B8B2';
 const ON_ACCENT = '#DBE4F5';
 
-/** CHF as the website writes it (src/pages.mjs `money`): `CHF 2.–`, `CHF 1.50`, with a no-break space. */
-const money = (n) => (Number.isInteger(n) ? `CHF\u00a0${n}.–` : `CHF\u00a0${n.toFixed(2)}`);
+/** A price as the website writes it (src/pages.mjs `money`), in both currencies as paper cannot switch: `CHF/EUR 2.–`, `CHF/EUR 1.50`. */
+const money = (n) => (Number.isInteger(n) ? `CHF/EUR\u00a0${n}.–` : `CHF/EUR\u00a0${n.toFixed(2)}`);
+/** The number alone, for the modules' grid, whose heading names the currencies. */
+const amount = (n) => money(n).replace('CHF/EUR\u00a0', '');
 /** A module's introductory price, or its smallest tier's (ERP). */
 const introPrice = (id) => { const p = PRICES.modules[id]; return p.tiers ? p.tiers[0][1] : p.intro; };
 /** `{{cap}}` (the person modules' cap) and `{{<module>}}` (its introductory price) in a text, from prices.mjs. */
@@ -173,7 +175,7 @@ function footer(t) {
 function modulePrices(t) {
   const m = t.modPrices;
   const pricing = `https://apensum.ch/${m.pricingPath}/#${m.anchor}`;
-  const cells = Object.entries(PRICES.modules).map(([id, p]) => `<div style="display: flex; flex-direction: column; gap: 1px"><h3 style="font-size: 13.5px; font-weight: 600">${esc(m.names[id])}</h3><p style="font-size: 11.5px; line-height: 1.35; color: #475569"><b style="color: ${ACCENT}">${p.tiers ? `${esc(m.from)} ` : ''}${money(introPrice(id))}</b> ${esc(m.units[p.unit])}</p></div>`);
+  const cells = Object.entries(PRICES.modules).map(([id, p]) => `<div style="display: flex; flex-direction: column; gap: 1px"><h3 style="font-size: 13.5px; font-weight: 600">${esc(m.names[id])}</h3><p style="font-size: 11.5px; line-height: 1.35; color: #475569"><b style="color: ${ACCENT}">${p.tiers ? `${esc(m.from)} ` : ''}${amount(introPrice(id))}</b> ${esc(m.units[p.unit])}</p></div>`);
   return `<div style="display: flex; flex-direction: column; gap: 8px">
     <div style="display: flex; justify-content: space-between; align-items: baseline">${sectionLabel(m.title)}<span style="font-size: 12.5px; color: #475569">${esc(m.lead)}</span></div>
     <div style="border-top: 2px solid ${ACCENT}; padding-top: 10px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 12px; row-gap: 6px">

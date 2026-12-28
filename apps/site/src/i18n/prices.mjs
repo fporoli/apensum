@@ -1,4 +1,4 @@
-// What the licensed modules cost, in CHF per month (pages.mjs shows them on the pricing page and each module page; the
+// What the licensed modules cost per month, in CHF and with the same numbers in EUR (assets/currency.js; pages.mjs shows them on the pricing page and each module page; the
 // website's chatbot, sitechat, reads them beside the texts). `intro` is the introductory price in 2027, `list` the list
 // price from 2028; the first 5 customers of each module use it free in 2027. `unit` names what is counted
 // (`modprice.unit.*` in the texts), `note` a remark (`modprice.note.*`); ERP has tiers by its active vehicles

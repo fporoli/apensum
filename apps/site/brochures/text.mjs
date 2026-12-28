@@ -28,7 +28,7 @@ const de = {
   price: { label: 'Preis', value: '0.- für 2027', lines: ['Für die ersten 5 Kunden – auch jedes Modul.', 'Sonst bis 2 Personen gratis.'] },
   // The modules' prices (template.mjs fills them in from ../src/i18n/prices.mjs, as the website's pricing page does).
   modPrices: {
-    title: 'Module dazu buchen', lead: 'Preise pro Monat, Einführungspreis 2027', from: 'ab', pricingPath: 'de/preise', anchor: 'module',
+    title: 'Module dazu buchen', lead: 'CHF oder EUR pro Monat, Einführungspreis 2027', from: 'ab', pricingPath: 'de/preise', anchor: 'module',
     names: { cases: 'Gutachten', expenses: 'Spesen', roster: 'Dienstplan', hr: 'HR-Prozesse', hrplus: 'HR plus', billing: 'Kundenrechnungen', accounting: 'Buchhaltung', payroll: 'Lohn', sales: 'Vertrieb (CRM)', erp: 'ERP', whistle: 'Meldestelle' },
     units: { writer: 'pro Autor/in', person: 'pro Person', planned: 'pro Person im Plan', org: 'pro Organisation', seat: 'pro Verkäufer/in', fleet: 'nach Flotte', org249: 'pro Organisation' },
     foot: 'Die ersten 5 Kunden jedes Moduls nutzen es 2027 gratis. Gutachten inkl. Kundenrechnungen; Spesen, Dienstplan, HR und HR plus zusammen höchstens {{cap}} pro Person. Ab 2028 Listenpreise:',
@@ -181,10 +181,10 @@ const fr = {
   },
   price: { label: 'Prix', value: '0.- pour 2027', lines: ['Pour les 5 premiers clients – chaque module aussi.', 'Sinon gratuit jusqu’à 2 personnes.'] },
   modPrices: {
-    title: 'Ajouter des modules', lead: 'Prix par mois, prix de lancement 2027', from: 'dès', pricingPath: 'fr/tarifs', anchor: 'modules',
+    title: 'Ajouter des modules', lead: 'CHF ou EUR par mois, prix de lancement 2027', from: 'dès', pricingPath: 'fr/tarifs', anchor: 'modules',
     names: { cases: 'Expertises', expenses: 'Frais', roster: 'Planning des services', hr: 'Processus RH', hrplus: 'HR plus', billing: 'Facturation clients', accounting: 'Comptabilité', payroll: 'Salaires', sales: 'Vente (CRM)', erp: 'ERP', whistle: 'Service de signalement' },
     units: { writer: 'par auteur', person: 'par personne', planned: 'par pers. planifiée', org: 'par organisation', seat: 'par vendeur', fleet: 'selon la flotte', org249: 'par organisation' },
-    foot: 'Les 5 premiers clients de chaque module l’utilisent gratuitement en 2027. Expertises avec facturation clients ; frais, planning, RH et HR plus ensemble au plus {{cap}} par personne. Dès 2028 prix catalogue :',
+    foot: 'Gratuit en 2027 pour les 5 premiers clients de chaque module. Expertises avec facturation clients ; frais, planning, RH et HR plus ensemble au plus {{cap}} par personne. Dès 2028 prix catalogue :',
   },
   who: { label: 'Qui est derrière', text: ', ing. informaticien dipl. EPF, plus de 30 ans dans l’informatique. Apensum naît d’une passion pour les bons logiciels – à Stein am Rhein, pour la Suisse et l’Allemagne.' },
   contact: 'Contact',
@@ -334,7 +334,7 @@ const it = {
   },
   price: { label: 'Prezzo', value: '0.- per il 2027', lines: ['Per i primi 5 clienti – anche ogni modulo.', 'Altrimenti gratis fino a 2 persone.'] },
   modPrices: {
-    title: 'Aggiungere moduli', lead: 'Prezzi al mese, prezzo di lancio 2027', from: 'da', pricingPath: 'it/prezzi', anchor: 'moduli',
+    title: 'Aggiungere moduli', lead: 'CHF o EUR al mese, prezzo di lancio 2027', from: 'da', pricingPath: 'it/prezzi', anchor: 'moduli',
     names: { cases: 'Perizie', expenses: 'Spese', roster: 'Piano turni', hr: 'Processi HR', hrplus: 'HR plus', billing: 'Fatturazione clienti', accounting: 'Contabilità', payroll: 'Salari', sales: 'Vendite (CRM)', erp: 'ERP', whistle: 'Servizio di segnalazione' },
     units: { writer: 'per autore', person: 'per persona', planned: 'per pers. pianificata', org: 'per organizzazione', seat: 'per venditore', fleet: 'secondo la flotta', org249: 'per organizzazione' },
     foot: 'I primi 5 clienti di ogni modulo lo usano gratis nel 2027. Perizie con fatturazione clienti; spese, piano turni, HR e HR plus insieme al massimo {{cap}} per persona. Dal 2028 prezzi di listino:',
@@ -487,7 +487,7 @@ const en = {
   },
   price: { label: 'Price', value: '0.- for 2027', lines: ['For the first 5 customers – each module too.', 'Otherwise free for up to 2 people.'] },
   modPrices: {
-    title: 'Add modules', lead: 'Prices per month, introductory price 2027', from: 'from', pricingPath: 'en/pricing', anchor: 'modules',
+    title: 'Add modules', lead: 'CHF or EUR per month, introductory price 2027', from: 'from', pricingPath: 'en/pricing', anchor: 'modules',
     names: { cases: 'Assessments', expenses: 'Expenses', roster: 'Shift planning', hr: 'HR processes', hrplus: 'HR plus', billing: 'Customer invoicing', accounting: 'Accounting', payroll: 'Payroll', sales: 'Sales (CRM)', erp: 'ERP', whistle: 'Reporting office' },
     units: { writer: 'per writer', person: 'per person', planned: 'per rostered person', org: 'per organisation', seat: 'per salesperson', fleet: 'by fleet', org249: 'per organisation' },
     foot: 'The first 5 customers of each module use it free in 2027. Assessments include customer invoicing; expenses, shift planning, HR and HR plus together at most {{cap}} per person. List prices from 2028:',

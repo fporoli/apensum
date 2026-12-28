@@ -852,3 +852,10 @@ a.card.feature:hover { border-color: var(--brand, #1a56db); }
 .price-badge span + span { margin-top: 2px; }
 .price-badge span { max-width: 15em; }
 .ownai-prompt { margin: 12px 0 16px; padding: 6px 16px; border-left: 3px solid var(--brand); font-style: italic; color: var(--muted); }
+
+/* Francs or euros (pages.mjs currencySwitch, assets/currency.js). */
+.currency { display: inline-flex; width: fit-content; margin-top: 14px; padding: 3px; gap: 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
+.currency[hidden] { display: none; }
+.currency button { min-height: 32px; padding: 4px 14px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+.currency button:hover { color: var(--ink); }
+.currency button[aria-pressed='true'] { background: var(--brand-soft); color: var(--brand-strong); }

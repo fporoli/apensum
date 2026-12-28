@@ -7,7 +7,7 @@
 // 6 weeks ahead (section 14), so date it in TERMS_UPDATED.
 
 /** The date of this version (UTC). */
-export const TERMS_UPDATED = new Date(Date.UTC(2026, 11, 24));
+export const TERMS_UPDATED = new Date(Date.UTC(2026, 11, 28));
 
 export const TERMS_SECTIONS = [
   ['Geltungsbereich und Vertragspartner', [
@@ -34,7 +34,7 @@ export const TERMS_SECTIONS = [
     '3.7 Bezahlte Gebühren erstatten wir bei einer Kündigung durch den Kunden nicht zurück. Kündigen wir ohne wichtigen Grund, erstatten wir den nicht genutzten Teil.',
   ]],
   ['Preise und Zahlung', [
-    '4.1 Es gelten die Preise auf apensum.ch bei Vertragsschluss, in Schweizer Franken. Wir sind nicht mehrwertsteuerpflichtig und stellen keine Mehrwertsteuer in Rechnung; werden wir es, kommt sie zu den Preisen hinzu, und wir teilen das nach Ziffer 4.5 mit.',
+    '4.1 Es gelten die Preise auf apensum.ch bei Vertragsschluss: für Kunden mit Rechnungsadresse in der Schweiz oder in Liechtenstein in Schweizer Franken, für alle anderen mit denselben Zahlen in Euro. Wir sind nicht mehrwertsteuerpflichtig und stellen keine Mehrwertsteuer in Rechnung; werden wir es, kommt sie zu den Preisen hinzu, und wir teilen das nach Ziffer 4.5 mit.',
     '4.2 Massgebend für die Lizenzgebühren der Unternehmen ist die Zahl der aktiven Personen der Organisation, für Vereine die Grösse des Mitgliederverzeichnisses nach Ziffer 13.',
     '4.3 Die Preise sind pro Monat angegeben; Rechnungen stellen wir jährlich im Voraus, für Unternehmen auf das Vertragsjahr und für Vereine auf das Kalenderjahr. Personen und Module, die während des Vertragsjahres hinzukommen, verrechnen wir anteilig ab dem Monat, in dem sie hinzukommen, bis zu dessen Ende mit einer Nachtragsrechnung. Rechnungen sind innert 30 Tagen zu bezahlen; danach ist der Kunde ohne Mahnung in Verzug.',
     '4.4 Bei Zahlungsverzug mahnen wir mit einer Frist von 14 Tagen. Danach können wir die lizenzierten Funktionen auf den Stand nach Ziffer 2.3 beschränken (lesen, stempeln, eigene Zeiterfassung), bis bezahlt ist. Gelöscht wird dabei nichts.',

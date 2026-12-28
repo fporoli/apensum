@@ -378,10 +378,10 @@ ${homeClub(ctx)}
       <div>
         <p class="eyebrow">${icon('tag')}${t('nav.pricing')}</p>
         <h2>${t('home.pricing.title')}</h2>
-        <p class="lead">${t('home.pricing.text')}</p>
+        <p class="lead">${prices(t('home.pricing.text'))}</p>
         <a class="link-arrow" href="${link('pricing')}">${t('home.pricing.link')}${icon('arrow')}</a>
       </div>
-      <div class="price-badge"><strong>CHF&nbsp;0</strong><span>${t('pricing.app.period')}</span></div>
+      <div class="price-badge"><strong>${prices('CHF&nbsp;0')}</strong><span>${t('pricing.app.period')}</span>${currencySwitch(ctx)}</div>
     </div>
   </div>
 </section>
@@ -980,6 +980,7 @@ export function pricing(ctx) {
     <p class="eyebrow">${t('nav.pricing')}</p>
     <h1>${t('pricing.title')}</h1>
     <p class="lead">${t('pricing.lead')}</p>
+    ${currencySwitch(ctx)}
   </div>
 </section>
 <section class="section tight">
@@ -1038,7 +1039,7 @@ export function pricing(ctx) {
 </section>
 ${brochures(ctx)}
 ${ctaBand(ctx)}`;
-  return layout(ctx, { title: t('pricing.meta.title'), description: t('pricing.meta.description'), body });
+  return layout(ctx, { title: t('pricing.meta.title'), description: t('pricing.meta.description'), body: prices(body) });
 }
 
 /**
@@ -1303,7 +1304,7 @@ export function expenses(ctx) {
   <div class="wrap">
     <p class="eyebrow">${t('expenses.hero.eyebrow')} · ${priceChip(ctx, 'expenses')}</p>
     <h1>${t('expenses.hero.title')}</h1>
-    <p class="lead">${t('expenses.hero.lead')}</p>
+    <p class="lead">${prices(t('expenses.hero.lead'))}</p>
     <div class="actions" style="margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap;">
       <a class="btn btn-primary" href="${ctx.demo}">${t('cta.demo')}${icon('arrow')}</a>
       <a class="btn btn-ghost" href="${ctx.contactLink('demo')}">${icon('mail')}${t('cta.contact')}</a>
@@ -1338,7 +1339,7 @@ export function expenses(ctx) {
       <p class="eyebrow">${icon('receipt')}${t('expenses.hero.eyebrow')}</p>
       <h2>${t('expenses.features.title')}</h2>
       <p class="lead">${t('expenses.features.lead')}</p>
-      ${checklist(t.list('expenses.checkItems'))}
+      ${prices(checklist(t.list('expenses.checkItems')))}
     </div>
     <div class="card">
       <div class="feature-icon">${icon('sync')}</div>
@@ -1459,12 +1460,13 @@ const chf = (n) => `CHF&nbsp;${n}.–`;
 /** The club prices (clubs page, anchor clubs.pricing.anchor; the pricing page links there). */
 function clubPricing(ctx) {
   const { t } = ctx;
-  return `<section class="section band" id="${t('clubs.pricing.anchor')}">
+  return prices(`<section class="section band" id="${t('clubs.pricing.anchor')}">
   <div class="wrap">
     <div class="section-head">
       <p class="eyebrow">${icon('tag')}${t('nav.pricing')}</p>
       <h2>${t('clubs.pricing.title')}</h2>
       <p class="lead">${t('clubs.pricing.lead')}</p>
+      ${currencySwitch(ctx)}
     </div>
     <div class="card pricing-teaser" style="margin-bottom: 24px;">
       <div>
@@ -1490,7 +1492,7 @@ function clubPricing(ctx) {
     <div style="margin-top: 32px;">${checklist(t.list('clubs.pricing.items'))}</div>
     <p class="muted small note-block">${t('clubs.pricing.note')}</p>
   </div>
-</section>`;
+</section>`);
 }
 
 export function clubs(ctx) {
@@ -1664,13 +1666,23 @@ function homeClub(ctx) {
  */
 const { modules: MODULE_PRICES, personModules: PERSON_MODULES, personCap: PERSON_CAP } = PRICES;
 
+/**
+ * Marks our own prices in a piece of HTML, so assets/currency.js can show them in euros: the numbers are the same in both
+ * currencies. Only for what Apensum costs, never for the amounts in examples. A `data` element, as the styles of the
+ * price boxes speak of their `span`s.
+ */
+const prices = (html) => html.replace(/CHF(?=(?:&nbsp;|\u00a0| )\d)/g, '<data class="cur" value="CHF">CHF</data>');
+
+/** The switch between francs and euros; hidden until its script runs. */
+const currencySwitch = (ctx) => `<div class="currency" role="group" aria-label="${ctx.t('currency.label')}" hidden><button type="button" data-currency="CHF" aria-pressed="true">CHF</button><button type="button" data-currency="EUR" aria-pressed="false">EUR</button></div>`;
+
 /** CHF 15.– or CHF 1.50. */
 // A no-break space as a character, not an entity: the texts escape their placeholders.
 const money = (n) => (Number.isInteger(n) ? `CHF\u00a0${n}.–` : `CHF\u00a0${n.toFixed(2)}`);
 /** A module's lowest introductory price (ERP: its smallest tier). */
 const priceFrom = (id) => { const p = MODULE_PRICES[id]; return p.tiers ? p.tiers[0][1] : p.intro; };
 /** The chip in a module page's hero: "ab CHF 2.– im Monat". */
-const priceChip = (ctx, id) => `<span class="chip chip-ok"><b></b>${ctx.t('modprice.chip', { price: money(priceFrom(id)) })}</span>`;
+const priceChip = (ctx, id) => prices(`<span class="chip chip-ok"><b></b>${ctx.t('modprice.chip', { price: money(priceFrom(id)) })}</span>`);
 
 /** A module's price, introductory or list (`which` 1 or 2), as a table cell or a card's lines; ERP by its tiers. */
 function priceText(ctx, id, which) {
@@ -1692,7 +1704,7 @@ function modulePriceCard(ctx, id, ic) {
     p.note ? t(`modprice.note.${p.note}`) : null,
     PERSON_MODULES.includes(id) ? capText(ctx) : null,
   ].filter(Boolean);
-  return `<div class="card pricing-teaser" style="margin-bottom: 40px;">
+  return prices(`<div class="card pricing-teaser" style="margin-bottom: 40px;">
       <div>
         <p class="eyebrow">${icon(ic)}${t('modprice.eyebrow')}</p>
         <h2>${t('modprice.title', { name })}</h2>
@@ -1702,8 +1714,8 @@ function modulePriceCard(ctx, id, ic) {
         ${extra.map((x) => `<p class="muted small">${x}</p>`).join('')}
         <a class="link-arrow" href="${ctx.link('pricing')}#${t('modprice.anchor')}">${t('modprice.allLink')}${icon('arrow')}</a>
       </div>
-      <div class="price-badge"><strong>${p.tiers ? t('modprice.from', { price: money(priceFrom(id)) }) : money(p.intro)}</strong><span>${t(`modprice.unit.${p.unit}`)}</span><span>${t('modprice.intro')}</span></div>
-    </div>`;
+      <div class="price-badge"><strong>${p.tiers ? t('modprice.from', { price: money(priceFrom(id)) }) : money(p.intro)}</strong><span>${t(`modprice.unit.${p.unit}`)}</span><span>${t('modprice.intro')}</span>${currencySwitch(ctx)}</div>
+    </div>`);
 }
 
 /** The pricing page's table of the modules. */

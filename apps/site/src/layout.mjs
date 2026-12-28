@@ -349,6 +349,7 @@ export function layout(ctx, { title, description, body, noindex = false, reveal 
   ${reveal && config.operator.phone ? `<script src="${assets.reveal}" defer></script>` : ''}
   ${form ? `<script src="${assets.contact}" defer></script>` : ''}
   ${news ? `<script src="${assets.news}" defer></script>` : ''}
+  ${body.includes('class="cur"') ? `<script src="${assets.currency}" defer></script>` : ''}
   ${body.includes('data-showcase') ? `<script src="${assets.hero}" defer></script>` : ''}
   ${news || body.includes('class="shot') ? `<script src="${assets.zoom}" data-close="${t('shot.close')}" defer></script>` : ''}
   ${noindex ? '' : structuredData(ctx, description, faq)}

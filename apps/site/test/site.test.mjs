@@ -110,7 +110,7 @@ test('builds every page; internal links resolve; nothing loads from third partie
     // The hourly rate is only in the popup behind a button ("ab CHF 120.–"), and 130 nowhere.
     const pricing = readFileSync(join(out, 'de', 'preise', 'index.html'), 'utf8');
     assert.match(pricing, /<button type="button" class="rate-button" popovertarget="rate">/);
-    assert.match(pricing, /<div id="rate" popover[^>]*>[\s\S]*<span>ab<\/span><strong>CHF&nbsp;120\.–<\/strong>/);
+    assert.match(pricing, /<div id="rate" popover[^>]*>[\s\S]*<span>ab<\/span><strong><data class="cur" value="CHF">CHF<\/data>&nbsp;120\.–<\/strong>/);
     assert.doesNotMatch(pricing, /130/);
     assert.match(readFileSync(join(out, 'fr', 'a-propos', 'index.html'), 'utf8'), /Bonjour, je suis Test Person, ingénieur/);
     const impressum = readFileSync(join(out, 'de', 'impressum', 'index.html'), 'utf8');
@@ -369,6 +369,27 @@ test('month-end showcase: its video, 9 steps in two chapters with their screens,
     assert.match(overview, /story-monthly-drafts-de\.jpg[\s\S]*href="\/de\/beispiel-monatsabrechnung\/"/);
     assert.match(readFileSync(join(out, 'a', pagePath(DICTS, 'de', 'billing'), 'index.html'), 'utf8'), /href="\/de\/beispiel-monatsabrechnung\/"/);
     assert.match(de, /<a class="nav-accent" href="\/de\/praxisbeispiele\/" aria-current="page">/);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test('prices switch between francs and euros: every price of ours is marked, amounts in examples are not', () => {
+  const out = mkdtempSync(join(tmpdir(), 'apensum-site-'));
+  try {
+    build({ outDir: out, config: fullConfig, log: { warn() {} } });
+    const page = (path) => readFileSync(join(out, path, 'index.html'), 'utf8');
+    const unmarked = (html) => html.slice(html.indexOf('<main')).split('</main>')[0].match(/CHF(?:&nbsp;|\u00a0| )\d/g) ?? [];
+    for (const path of ['de/preise', 'en/pricing', 'fr/tarifs', 'it/prezzi']) {
+      const html = page(path);
+      assert.deepEqual(unmarked(html), [], path);
+      assert.match(html, /<div class="currency" role="group" aria-label="[^"]+" hidden>/, path);
+      assert.match(html, /<script src="[^"]*currency\.js[^"]*" defer><\/script>/, path);
+      // A price inside an attribute would break the tag.
+      assert.doesNotMatch(html, /="[^"<>]*<data/, path);
+    }
+    assert.match(page('de'), /<data class="cur" value="CHF">CHF<\/data>&nbsp;0/);
+    assert.doesNotMatch(page('de/impressum'), /currency\.js/, 'no script where there is no price');
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
