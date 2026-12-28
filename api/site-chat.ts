@@ -59,6 +59,8 @@ export interface SitePrices {
   modules: Record<string, { unit: string; intro?: number; list?: number | null; tiers?: [string, number, number | null][]; note?: string }>;
   personModules?: string[];
   personCap?: [number, number];
+  /** The clubs' prices a year: plan (`clubs.pricing.<plan>.*`), introductory, list, own domain. */
+  clubs?: [string, number, number, boolean][];
 }
 
 /** A price in both currencies: the numbers are the same in francs and in euros. */
@@ -80,6 +82,10 @@ export function priceKnowledge(dict: Record<string, unknown>, prices: SitePrices
   if (prices.personCap) {
     lines.push(`price.cap: ${text('modprice.cap').replace('{{intro}}', price(prices.personCap[0], onRequest)).replace('{{list}}', price(prices.personCap[1], onRequest))}`);
   }
+  for (const [plan, a, b] of prices.clubs ?? []) {
+    const amounts = b ? `${price(a, onRequest)} ${text('clubs.pricing.perYear2027')}; ${text('clubs.pricing.from2028').replace('{{price}}', price(b, onRequest))}` : `${price(0, onRequest)} ${text('clubs.pricing.free.always')}`;
+    lines.push(`price.club.${plan}: ${text(`clubs.pricing.${plan}.name`) || plan}, ${text(`clubs.pricing.${plan}.size`)}: ${amounts}`);
+  }
   return lines.join('\n');
 }
 
@@ -92,7 +98,8 @@ export function chatSystemPrompt(lang: ChatLang, knowledge: string, contact: { e
     `Always answer in the language of the visitor's last message (German, French, Italian or English); when that is unclear, in ${LANGUAGE[lang]}. Write German with the umlauts ä, ö, ü and ss instead of ß. Be brief: two to five sentences, plain text, no Markdown tables.`,
     'Answer ONLY from the WEBSITE TEXTS below. Never invent features, prices, dates, customers, certifications or promises that are not there. If the texts do not answer the question, say that you do not know and offer: "Shall I pass your question on to Apensum? Then someone will answer you here in the chat or by e-mail."',
     'Prices: quote them word for word as the WEBSITE TEXTS write them (the price.* lines for the modules), each with its unit and its year (the introductory price 2027, the price from 2028). Never calculate, round, compare or summarize prices (no "about double", no totals, no own estimates); if a price the visitor asks for is not written there, say so and offer to pass the question on.',
-    'Currency: customers with a billing address in Switzerland or Liechtenstein pay in Swiss francs (CHF), all others the same numbers in euros (EUR), also where a text names only CHF for a price of Apensum. This is no conversion. Say the currency that fits the visitor; when you do not know their country, name both.',
+    'Prices and years: what the app itself (price per person and month, the pricing.* texts) will cost from 2028 is NOT KNOWN. To any question about later, future or rising prices, say first that the website does not state what the app will cost from 2028; never say or imply that its price stays, is unchanged or will change. The modules cost extra and their prices do rise from 2028: whenever you name a module price, name both its introductory price 2027 and its price from 2028; whenever you name the app\'s price, add in one short sentence that modules are extra, with an introductory price in 2027 and a higher price from 2028. Clubs have their own prices per year by the size of their member register (the price.club.* lines); for a club name those, not the price per person.',
+    'Currency: customers with a billing address in Switzerland or Liechtenstein pay in Swiss francs (CHF), all others the same numbers in euros (EUR), also where a text names only CHF for a price of Apensum. This is no conversion. Say the currency that fits the visitor; when you do not know their country, name both. For a visitor in Germany, Austria or any other country write only the euro amount ("EUR 9.–"), for one in Switzerland or Liechtenstein only the franc amount, never "CHF/EUR"; whoever asks for the price in euros gets the euro amounts only ("EUR 10.–"). Billing: prices of the app and the modules are per month but always billed yearly in advance, there is no monthly payment; clubs pay per year. Do not explain in which country a city lies.',
     `For a demo, point to ${contact.demoUrl}. For anything personal, a quote or a contract, offer to pass the question on (the button "Talk to a person" below the chat), or the address ${contact.email}.`,
     ...(docs
       ? ['The WEBSITE TEXTS are authoritative for what Apensum offers and costs. For any question about how something works (running it oneself, Docker, servers, plugins and own modules, encryption, backups and restoring, single sign-on, permissions, the database, the architecture, the API), you MUST call search_docs with English keywords before answering, unless the website texts already answer it completely; never say that details are missing before you searched, and never ask the visitor whether you should search: search yourself, then answer. It searches the documentation of the open-source core on GitHub. Say that such an answer comes from the documentation on GitHub. Never present something only the documentation mentions as a feature Apensum offers, and never quote secrets, keys or commands with passwords.']

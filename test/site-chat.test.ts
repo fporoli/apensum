@@ -39,7 +39,11 @@ test('it knows the website\'s pages about Apensum, not its menus, forms or legal
   assert.match(prompt, /umlauts ä, ö, ü/);
   assert.match(prompt, /quote them word for word/);
   assert.match(prompt, /Never calculate, round, compare or summarize prices/);
+  // The app's price has no year on the website, the modules' rise from 2028: the chatbot once said "the same prices from 2028".
+  assert.match(prompt, /what the app itself .* will cost from 2028 is NOT KNOWN/);
+  assert.match(prompt, /name both its introductory price 2027 and its price from 2028/);
   assert.match(prompt, /all others the same numbers in euros/);
+  assert.match(prompt, /always billed yearly in advance/);
 });
 
 test('it knows the modules (ERP, CRM, clubs), the backups and each module\'s price in the website\'s words', () => {
@@ -58,6 +62,8 @@ test('it knows the modules (ERP, CRM, clubs), the backups and each module\'s pri
   assert.match(p, /price\.cases: Gutachten: .*Inklusive Kundenrechnungen\./);
   assert.match(p, /price\.cap: .*höchstens CHF\/EUR 6\.– .*höchstens CHF\/EUR 12\.–/);
   assert.doesNotMatch(p, /\{\{|undefined/);
+  assert.match(p, /price\.club\.free: Gratis, bis 50 Mitglieder: CHF\/EUR 0\.– pro Jahr, dauerhaft/);
+  assert.match(p, /price\.club\.medium: Mittel, bis 250 Mitglieder: CHF\/EUR 110\.– pro Jahr 2027, .*Ab 2028: CHF\/EUR 220\.– pro Jahr/);
   assert.equal(priceKnowledge(de as Record<string, unknown>, undefined), '');
 });
 
