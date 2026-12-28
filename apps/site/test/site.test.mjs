@@ -404,6 +404,10 @@ test('why Apensum: who makes it, the evidence, what does not fit yet; linked fro
     const de = page('de/warum-apensum');
     assert.match(de, /Test Person, Informatik-Ingenieur ETH/);
     assert.match(de, /Mehr als 2000 automatische Tests/);
+    assert.match(de, /id="quality"/);
+    const security = page('de/sicherheit');
+    assert.match(security, /Row-Level Security/);
+    assert.match(security, /href="\/de\/warum-apensum\/#quality"/);
     assert.ok(de.includes(`href="${fullConfig.sourceUrl.replace(/\/$/, '')}/actions/workflows/ci.yml"`), 'the test runs on GitHub');
     for (const id of ['law', 'accounting', 'payroll']) assert.ok(de.includes(`href="${pagePath(DICTS, 'de', id)}"`), id);
     assert.match(de, /"@type":"FAQPage"/);

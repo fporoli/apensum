@@ -616,7 +616,7 @@ export function security(ctx) {
     ([k, ic]) => `<article class="card feature">
       <div class="feature-icon">${k === 'opensource' ? githubMark() : icon(ic)}</div>
       <h2 class="h3">${t(`security.${k}.title`)}</h2>
-      <p>${t(`security.${k}.text`)}</p>${k === 'opensource' ? `\n      <p class="actions">${sourceButtons(ctx)}</p>` : ''}${k === 'assistant' ? `\n      <p>${t('security.assistant.extra')} <a class="link-arrow" href="${ctx.link('ownai')}">${t('nav.ownai')}${icon('arrow')}</a></p>` : ''}
+      <p>${t(`security.${k}.text`)}</p>${k === 'opensource' ? `\n      <p class="actions">${sourceButtons(ctx)}</p>\n      <p class="why-proof"><a class="link-arrow" href="${ctx.link('why')}#quality">${t('security.opensource.more')}${icon('arrow')}</a></p>` : ''}${k === 'assistant' ? `\n      <p>${t('security.assistant.extra')} <a class="link-arrow" href="${ctx.link('ownai')}">${t('nav.ownai')}${icon('arrow')}</a></p>` : ''}
     </article>`,
   ).join('\n  ')}
   </div>
@@ -1143,7 +1143,7 @@ export function why(ctx) {
     ${WHY_CARDS.map(([k, ic]) => card(`why.cards.${k}`, ic).replaceAll('h3 class', 'h2 class').replaceAll('</h3>', '</h2>')).join('\n    ')}
   </div>
 </section>
-<section class="section band">
+<section class="section band" id="quality">
   <div class="wrap">
     <p class="eyebrow">${icon('code')}${t('why.quality.eyebrow')}</p>
     <h2>${t('why.quality.title')}</h2>
@@ -1553,8 +1553,9 @@ const CLUB_EDGE = [
   ['link', 'key'], ['move', 'sync'], ['grows', 'users'],
 ];
 /** The club prices by register size (CHF a year): the introductory price until the end of 2027 (half the list price), the
- * list price from 2028; `free` costs nothing, `own` whether the plan has the website at the club's own domain. */
-const CLUB_PLANS = [['free', 0, 0, false], ['small', 55, 110, false], ['medium', 110, 220, true], ['large', 210, 420, true]];
+ * list price from 2028; `free` costs nothing, `own` whether the plan has the website at the club's own domain
+ * (`clubs` in i18n/prices.mjs, so the website's chatbot reads them too). */
+const CLUB_PLANS = PRICES.clubs;
 const chf = (n) => `CHF&nbsp;${n}.–`;
 
 /** The club prices (clubs page, anchor clubs.pricing.anchor; the pricing page links there). */

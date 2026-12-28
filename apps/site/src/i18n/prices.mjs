@@ -3,7 +3,8 @@
 // price from 2028; the first 5 customers of each module use it free in 2027. `unit` names what is counted
 // (`modprice.unit.*` in the texts), `note` a remark (`modprice.note.*`); ERP has tiers by its active vehicles
 // ([tier, intro, list], list null: on request). The modules in `personModules` cost together at most `personCap`
-// per person and month ([intro, list]). Clubs have their own prices (CLUB_PLANS in pages.mjs).
+// per person and month ([intro, list]). `clubs`: the clubs' prices a year by register size
+// ([plan, intro, list, website at the club's own domain], `clubs.pricing.<plan>.*` in the texts).
 export default {
   modules: {
     cases: { unit: 'writer', intro: 49, list: 99, note: 'withBilling' },
@@ -20,4 +21,5 @@ export default {
   },
   personModules: ['expenses', 'roster', 'hr', 'hrplus'],
   personCap: [6, 12],
+  clubs: [['free', 0, 0, false], ['small', 55, 110, false], ['medium', 110, 220, true], ['large', 210, 420, true]],
 };
