@@ -1,6 +1,6 @@
 // What the generated documents share (scripts/payroll-doc.ts, scripts/accounting-doc.ts, scripts/accounting-de-doc.ts,
-// scripts/accounting-at-doc.ts): writing Markdown, comparing a value written by hand with the module's, and running a
-// module's own tests.
+// scripts/accounting-at-doc.ts, scripts/worktime-doc.ts): writing Markdown, comparing a value written by hand with the
+// module's, and running a module's (or some of the core's) own tests.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -44,6 +44,25 @@ export function createDoc(money: (x: number) => string = chf) {
   };
   const text = (lines: string[]) => `${lines.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd()}\n`;
   return { out, p, para, table, note, verdict, checks, summary, text };
+}
+
+/** Some of the core's own tests (paths from `.core`), as `npm test` runs them: `test/api` through tsx, the packages' through node. */
+export function runCoreTests(paths: string[]): { files: { name: string; tests: string[] }[]; pass: number; fail: number } {
+  const core = join(ROOT, '.core');
+  const files = paths.map((p) => ({ name: p.split('/').pop()!, tests: [...readFileSync(join(core, p), 'utf8').matchAll(/^test\((['"`])(.*?)\1,/gm)].map((m) => m[2]) }));
+  const run = (cmd: string, args: string[], group: string[]) => {
+    if (!group.length) return '';
+    try {
+      return execFileSync(cmd, [...args, '--test', ...group.map((p) => join(core, p))], { cwd: join(core, 'apps/api'), env: { PATH: process.env.PATH, HOME: process.env.HOME, NODE_PATH: './node_modules' }, maxBuffer: 1 << 28 }).toString();
+    } catch (e) {
+      return String((e as { stdout?: Buffer }).stdout ?? '');
+    }
+  };
+  const log = run('npx', ['tsx', '--conditions=source'], paths.filter((p) => p.endsWith('.ts'))) + run(process.execPath, [], paths.filter((p) => p.endsWith('.mjs')));
+  const count = (word: string) => [...log.matchAll(new RegExp(`^(?:#|ℹ) ${word} (\\d+)`, 'gm'))].reduce((s, m) => s + Number(m[1]), 0);
+  const r = { files, pass: count('pass'), fail: count('fail') };
+  if (!r.pass) throw new Error("the core's tests gave no result");
+  return r;
 }
 
 /** A module's own test suite: run now, counted from node:test's summary; the tests' names per file. */
