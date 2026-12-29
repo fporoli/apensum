@@ -25,8 +25,8 @@ Was das Modul nicht prüft oder nicht kann, steht in Kapitel 12.
 
 | Stand |  |
 | --- | --- |
-| Modul Kundenrechnungen | Version `6c3bdf0` vom 29.12.2026 |
-| Kern der Software | Version `c0dd4fc` vom 29.12.2026 |
+| Modul Kundenrechnungen | Version `c5863ae` vom 29.12.2026 |
+| Kern der Software | Version `e6fd093` vom 29.12.2026 |
 | Prüfprogramm der KoSIT | Validator 1.6.3, Regeln und Testsuite zu XRechnung 3.0.2 vom 31.08.2026 |
 | Automatische Tests | 73 erfolgreich, 0 fehlgeschlagen |
 

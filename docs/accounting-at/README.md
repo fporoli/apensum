@@ -32,8 +32,8 @@ Was das Modul nicht kann oder was die Firma selbst entscheiden muss, steht in Ka
 
 | Stand |  |
 | --- | --- |
-| Buchhaltungsmodul | Version `655a4e4` vom 28.12.2026 |
-| Automatische Tests | 129 erfolgreich, 0 fehlgeschlagen |
+| Buchhaltungsmodul | Version `a889ef8` vom 29.12.2026 |
+| Automatische Tests | 130 erfolgreich, 0 fehlgeschlagen |
 | Grundlagen | [Formular U 30 für 2026](https://formulare.bmf.gv.at/service/formulare/inter-Steuern/pdfs/2026/U30.pdf?open=download), Fassung vom 13.03.2026, und [Ausfüllhilfe U 30a](https://formulare.bmf.gv.at/service/formulare/inter-Steuern/pdfd/2026/U30a.pdf), Fassung vom 20.08.2025; [Ausfüllhilfe U 13a](https://formulare.bmf.gv.at/service/formulare/inter-steuern/pdfd/9999/u13a.pdf), Fassung vom 27.02.2020; [Umsatzsteuerrichtlinien 2000](https://findok.bmf.gv.at/findok/resources/pdf/d80cb89f-423a-476e-9ecf-e7e30a1e4cfa/19969.16.1.pdf), Fassung vom 28.11.2019 (alle Bundesministerium für Finanzen); [Broschüre der Wirtschaftskammer](https://www.wko.at/ooe/steuern/einnahmen-ausgabenrechnung-broschuere.pdf); Umsatzsteuergesetz und Unternehmensgesetzbuch im Rechtsinformationssystem des Bundes |
 
 **Inhalt:** 1 Ergebnis · 2 Steuersätze · 3 Amtliche Rechenbeispiele · 4 Kennzahlen · 5 Ein ganzes Geschäftsjahr mit allen Belegen · 6 Kennzahl unter null · 7 FinanzOnline · 8 Schutz · 9 Automatische Tests · 10 Grenzen
@@ -445,7 +445,7 @@ Hochgeladen wurde bisher keine dieser Dateien.
 
 ## 9. Automatische Tests
 
-Das Modul hat eigene Tests, die bei jeder Änderung laufen; für diese Fassung liefen 129, davon 129 erfolgreich und 0 fehlgeschlagen.\
+Das Modul hat eigene Tests, die bei jeder Änderung laufen; für diese Fassung liefen 130, davon 130 erfolgreich und 0 fehlgeschlagen.\
 Die Dateien mit den Tests für Österreich sind hier genannt; die Namen sind englisch, wie der Code.
 
 **austria.test.ts**

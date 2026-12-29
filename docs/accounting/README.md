@@ -30,8 +30,8 @@ Was das Modul nicht kann oder was die Firma selbst entscheiden muss, steht in Ka
 
 | Stand |  |
 | --- | --- |
-| Buchhaltungsmodul | Version `655a4e4` vom 28.12.2026 |
-| Automatische Tests | 129 erfolgreich, 0 fehlgeschlagen |
+| Buchhaltungsmodul | Version `a889ef8` vom 29.12.2026 |
+| Automatische Tests | 130 erfolgreich, 0 fehlgeschlagen |
 | Amtliche Grundlagen | [MWST-Info 12](https://www.swissvat.ch/fileadmin/user_upload/MI_12_20.03.2026.pdf) (20.03.2026), [MWST-Info 15](https://www.swissvat.ch/fileadmin/user_upload/MI_15_27.05.2026.pdf) (27.05.2026), [MWST-Info 16](https://www.swissvat.ch/fileadmin/user_upload/MI16_06.02.2025.pdf) (06.02.2025), Schema eCH-0217 V2.0.0 |
 
 Die MWST-Infos stammen von der ESTV; verlinkt sind die datierten Ausgaben, die swissvat.ch aufbewahrt.
@@ -434,7 +434,7 @@ Nach der [MWST-Info 12](https://www.swissvat.ch/fileadmin/user_upload/MI_12_20.0
 
 ## 8. Automatische Tests
 
-Das Modul hat eigene Tests, die bei jeder Änderung laufen; für diese Fassung liefen 129, davon 129 erfolgreich und 0 fehlgeschlagen.\
+Das Modul hat eigene Tests, die bei jeder Änderung laufen; für diese Fassung liefen 130, davon 130 erfolgreich und 0 fehlgeschlagen.\
 Sie decken auch Deutschland und Österreich ab.\
 Die Namen sind englisch, wie der Code.
 
@@ -601,6 +601,7 @@ Die Namen sind englisch, wie der Code.
 - one rate and nothing at the second: one line 323; the entry text names the period
 - proposed classes: the template's for its numbers, else the fees exempt and donations no consideration
 - the return booked is no turnover of its own: its entry's line on the income account 3809 is left out
+- a return booked before half a cent went up keeps the tax it was booked with, a new one has it right
 
 **vatChecks.test.ts**
 

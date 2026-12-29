@@ -30,7 +30,7 @@ Was die Software nicht rechnet, steht in Kapitel 7.
 
 | Stand |  |
 | --- | --- |
-| Lohnmodul | Version `868542f` vom 28.12.2026 |
+| Lohnmodul | Version `8b5c24f` vom 29.12.2026 |
 | Automatische Tests | 99 erfolgreich, 0 fehlgeschlagen |
 | Gesetzliche Werte | 2026, 2027 |
 | Steuertarife | 2026, 2027 |

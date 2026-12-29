@@ -27,7 +27,7 @@ Was die Software nicht prüft, steht in Kapitel 9.
 
 | Stand |  |
 | --- | --- |
-| Kern der Software | Version `2aebcbe` vom 29.12.2026 |
+| Kern der Software | Version `e6fd093` vom 29.12.2026 |
 | Automatische Tests | 121 erfolgreich, 0 fehlgeschlagen |
 
 **Inhalt:** 1 Ergebnis · 2 Gesetzliche Werte · 3 Arbeitszeit und Arbeitsruhe · 4 Feiertage · 5 Sollzeit, Feiertage und Absenzen · 6 Urlaub · 7 Ein ganzes Jahr mit zwei Personen · 8 Automatische Tests · 9 Grenzen

@@ -27,9 +27,9 @@ Was das Modul nicht prüft oder nicht kann, steht in Kapitel 8.
 
 | Stand |  |
 | --- | --- |
-| Vereinsmodul | Version `e208de4` vom 29.12.2026 |
-| Kern der Software | Version `2aebcbe` vom 29.12.2026 |
-| Automatische Tests | 202 erfolgreich, 0 fehlgeschlagen |
+| Vereinsmodul | Version `6b1f745` vom 29.12.2026 |
+| Kern der Software | Version `e6fd093` vom 29.12.2026 |
+| Automatische Tests | 203 erfolgreich, 0 fehlgeschlagen |
 
 **Inhalt:** 1 Ergebnis · 2 Amtliche Beispiele · 3 Musterjahr Schweiz · 4 Jugend+Sport · 5 Musterjahr Deutschland · 6 Mitgliederversammlung · 7 Automatische Tests · 8 Grenzen
 
@@ -347,7 +347,7 @@ Im ersten Beispiel fehlten dafür zwei Stimmen (14 von nötigen 16).
 
 ## 7. Automatische Tests
 
-Das Modul hat eigene Tests, die bei jeder Änderung laufen; für diese Fassung liefen 202, davon 202 erfolgreich und 0 fehlgeschlagen.\
+Das Modul hat eigene Tests, die bei jeder Änderung laufen; für diese Fassung liefen 203, davon 203 erfolgreich und 0 fehlgeschlagen.\
 Die Namen sind englisch, wie der Code.
 
 **applications.test.ts**
@@ -459,6 +459,7 @@ Die Namen sind englisch, wie der Code.
 - reminders: one per address and event, its shifts with who works them
 - an event opens for signing up only when asked
 - the reminder greets one with du, several with ihr
+- a charge of exactly half a centime goes up
 
 **ledger-import.test.ts**
 
