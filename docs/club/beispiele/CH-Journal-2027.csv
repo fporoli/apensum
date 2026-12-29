@@ -1,0 +1,17 @@
+﻿﻿Datum;Konto;Posten;Text;Einnahme;Ausgabe;Übertrag
+2027-02-01;Bank;Mitgliederbeiträge;Rechnung 1, Familie Keller;602.50;;
+2027-02-10;Bank;Mitgliederbeiträge;Rechnung 3, Peter Brunner;40.00;;
+2027-02-20;Bank;Mitgliederbeiträge;Rechnung 2, Familie Rossi;200.00;;
+2027-03-05;Bank;Mitgliederbeiträge;Rechnung 2, Familie Rossi, Rest;125.00;;
+2027-03-10;Bank;Material;Bälle und Matten;;480.35;
+2027-03-15;Bank;Spenden;Spende Anna Rossi;150.00;;
+2027-04-01;Bank;Mitgliederbeiträge;Rechnung 4, Sven Frei;280.00;;
+2027-04-01;Bank;Mahngebühren;Rechnung 4, Mahngebühr;10.00;;
+2027-04-30;Bank;Verbandsbeiträge;Kantonalverband 2027;;600.00;
+2027-06-26;Kasse;Sommerfest, Einkauf;Getränke und Grillgut;;1150.00;
+2027-06-26;Kasse;Sommerfest, Einnahmen;Einnahmen Sommerfest;3200.00;;
+2027-06-28;Kasse;Übertrag an Bank;Einzahlung auf die Bank;;;2000.00
+2027-06-30;Bank;Spenden;Kollekte am Sommerfest;100.00;;
+2027-09-30;Bank;Hallenmiete;Gemeinde Musterdorf;;1200.00;
+2027-10-15;Bank;Spenden;Spende Anna Rossi;100.00;;
+2027-11-20;Bank;J+S-Beiträge;J+S-Kurs Jugend;900.00;;

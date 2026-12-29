@@ -581,7 +581,7 @@ export function law(ctx) {
   ).join('\n  ')}
   </div>
   <div class="wrap">
-    ${proofCard(ctx, 'law', { ch: 'worktime' })}
+    ${proofCard(ctx, 'law', { ch: 'worktime', li: 'worktime-li', at: 'worktime-at' })}
     <p class="note-block">${t('law.germany.text')} <a class="link-arrow" href="${ctx.link('home')}#countries">${t('law.germany.link')}${icon('arrow')}</a></p>
     <p class="muted small note-block">${t('law.note')}</p>
   </div>
@@ -1661,6 +1661,7 @@ ${gallery.length ? `<section class="section band">
     ${CLUB_EDGE.map((c) => card('clubs.edge', c)).join('\n    ')}
     </div>
     ${germanyCard(ctx, 'clubs.de')}
+    ${proofCard(ctx, 'clubs', { doc: 'club' })}
   </div>
 </section>
 

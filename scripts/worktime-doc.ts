@@ -461,7 +461,7 @@ async function main() {
     '- Bereits abgeschlossene Monate behalten die Überzeit, mit der sie abgeschlossen wurden.', '',
     '**Wie gerechnet wird**', '',
     '- Die Prüfung sieht nur, was erfasst ist: eine Pause ohne Ausstempeln fehlt ihr.',
-    '- Ein Arbeitstag sind alle Einsätze, die an diesem Kalendertag beginnen; eine Nachtschicht gehört zum Tag, an dem sie anfängt.',
+    '- Ein Arbeitstag sind alle Einsätze, die an diesem Kalendertag beginnen; eine Nachtschicht gehört zum Tag, an dem sie anfängt, auch nach einem Unterbruch von höchstens drei Stunden nach Mitternacht.',
     '- Bei Gleitzeit misst das Gesetz die Pause an der durchschnittlichen Sollzeit; die App nimmt die Arbeitszeit des Tages.', '');
 
   // ---- Head

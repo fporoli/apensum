@@ -29,8 +29,8 @@ Was die Software nicht prüft, steht in Kapitel 9.
 
 | Stand |  |
 | --- | --- |
-| Kern der Software | Version `1ff7fc2` vom 28.12.2026 |
-| Automatische Tests | 120 erfolgreich, 0 fehlgeschlagen |
+| Kern der Software | Version `2aebcbe` vom 29.12.2026 |
+| Automatische Tests | 121 erfolgreich, 0 fehlgeschlagen |
 
 **Inhalt:** 1 Ergebnis · 2 Gesetzliche Werte · 3 Arbeitsgesetz · 4 Feiertage · 5 Sollzeit, Feiertage und Absenzen · 6 Ferien · 7 Ein ganzes Jahr mit zwei Personen · 8 Automatische Tests · 9 Grenzen
 
@@ -376,7 +376,7 @@ Hinweise zum Arbeitsgesetz im ganzen Jahr:
 
 ## 8. Automatische Tests
 
-Zur Arbeitszeit gehören eigene Tests, die bei jeder Änderung laufen; für diese Fassung liefen 120, davon 120 erfolgreich und 0 fehlgeschlagen.\
+Zur Arbeitszeit gehören eigene Tests, die bei jeder Änderung laufen; für diese Fassung liefen 121, davon 121 erfolgreich und 0 fehlgeschlagen.\
 Die Namen sind englisch, wie der Code; einige betreffen auch andere Länder.
 
 **working-time-act.test.ts**
@@ -436,6 +436,7 @@ Die Namen sind englisch, wie der Code; einige betreffen auch andere Länder.
 - balances: adjustments need edit beyond own
 - balances: nothing changes in a closed year (adjustments, entitlements)
 - balances report: month format checked, people limited to what the caller may list
+- balances: Austria gives the year of joining in full after six months, else a twelfth per month begun (§ 2 Abs. 4 UrlG)
 
 **time-recording.test.ts**
 
@@ -552,5 +553,5 @@ Die Namen sind englisch, wie der Code; einige betreffen auch andere Länder.
 **Wie gerechnet wird**
 
 - Die Prüfung sieht nur, was erfasst ist: eine Pause ohne Ausstempeln fehlt ihr.
-- Ein Arbeitstag sind alle Einsätze, die an diesem Kalendertag beginnen; eine Nachtschicht gehört zum Tag, an dem sie anfängt.
+- Ein Arbeitstag sind alle Einsätze, die an diesem Kalendertag beginnen; eine Nachtschicht gehört zum Tag, an dem sie anfängt, auch nach einem Unterbruch von höchstens drei Stunden nach Mitternacht.
 - Bei Gleitzeit misst das Gesetz die Pause an der durchschnittlichen Sollzeit; die App nimmt die Arbeitszeit des Tages.
