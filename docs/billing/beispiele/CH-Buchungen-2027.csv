@@ -1,0 +1,5 @@
+Date;Doc;Description;DebitAccount;CreditAccount;Amount;Currency;VatCode;VatAmount
+2027-01-31;1;Rechnung 1 Schule Musterdorf;1100;3400;4810.23;CHF;;360.43
+2027-02-01;2;Rechnung 2 Schule Musterdorf;1100;3400;3891.60;CHF;;291.60
+2027-03-31;3;Rechnung 3 Schule Musterdorf;1100;3400;9080.40;CHF;;680.40
+2027-02-26;1;Zahlung Rechnung 1 Schule Musterdorf;1020;1100;4810.23;CHF;;0.00

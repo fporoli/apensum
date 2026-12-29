@@ -2022,6 +2022,7 @@ ${id === 'hrplus' ? hrCaseReviews(ctx) : ''}
       </article>`).join('\n    ')}
     </div>
     ${id === 'payroll' ? payrollProof(ctx) : ''}
+    ${id === 'billing' ? proofCard(ctx, id, { doc: 'billing' }) : ''}
     ${id === 'accounting' ? proofCard(ctx, id, { ch: 'accounting', de: 'accounting-de', at: 'accounting-at' }) : ''}
     ${['billing', 'accounting', 'payroll'].includes(id) ? germanyCard(ctx, `${id}.de`) : ''}
   </div>

@@ -1302,6 +1302,9 @@ export default {
   'billing.rights.title': "Who bills",
   'billing.rights.text': "Invoices show people’s hours, so by default only HR and the billing administrator see them, not the admins. An organization can give the right to its own finance role under “Roles & permissions”.",
   'billing.otherLink': "The books take in the invoices by themselves",
+  'billing.proof.title': "How Apensum calculates: check it yourself",
+  'billing.proof.text': "Mandatory details, amounts, VAT, deposits, reminders and bookings: what Apensum works out stands beside the rules of the law. The e-invoices are checked with the official validator for XRechnung. The document is public and has not been reviewed by a professional yet.",
+  'billing.proof.doc': "Switzerland, Germany and Austria, with sample invoices (GitHub, in German)",
   'billing.de.title': "Invoices for Germany",
   'billing.de.lead': "With a bank account in the SEPA area and invoices in euro, the PDF carries the transfer details with a GiroCode instead of the QR bill. And whoever asks for it gets their invoice as an e-invoice.",
   'billing.de.items': [

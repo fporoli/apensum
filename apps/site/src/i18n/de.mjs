@@ -1301,6 +1301,9 @@ export default {
   'billing.rights.title': "Wer verrechnet",
   'billing.rights.text': "Rechnungen zeigen die Stunden von Personen. Darum sehen sie standardmässig nur HR und der Abrechnungsadministrator, nicht die Admins. Eine Organisation kann das Recht unter «Rollen & Berechtigungen» ihrer eigenen Finanzrolle geben.",
   'billing.otherLink': "Die Rechnungen bucht die Buchhaltung selbst",
+  'billing.proof.title': "So rechnet Apensum: zum Nachprüfen",
+  'billing.proof.text': "Pflichtangaben, Beträge, Steuer, Akonto, Mahnungen und Buchungen: Was Apensum ausrechnet, steht neben den Vorgaben des Gesetzes. Die E-Rechnungen sind mit dem amtlichen Prüfprogramm für XRechnung geprüft. Das Dokument ist öffentlich und noch nicht von einer Fachperson geprüft.",
+  'billing.proof.doc': "Schweiz, Deutschland und Österreich, mit Musterrechnungen (GitHub)",
   'billing.de.title': "Rechnungen für Deutschland",
   'billing.de.lead': "Mit einem Bankkonto im SEPA-Raum und Rechnungen in Euro trägt das PDF die Überweisungsdaten mit GiroCode statt der QR-Rechnung. Und wer es verlangt, erhält seine Rechnung als E-Rechnung.",
   'billing.de.items': [

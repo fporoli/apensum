@@ -1302,6 +1302,9 @@ export default {
   'billing.rights.title': "Qui facture",
   'billing.rights.text': "Les factures montrent les heures de personnes : par défaut, seuls les RH et l’administrateur de facturation les voient, pas les admins. Une organisation peut donner ce droit à son propre rôle finance sous « Rôles et autorisations ».",
   'billing.otherLink': "La comptabilité reprend les factures d’elle-même",
+  'billing.proof.title': "Comment Apensum calcule : à vérifier vous-même",
+  'billing.proof.text': "Mentions obligatoires, montants, TVA, acomptes, rappels et écritures : ce qu’Apensum calcule figure à côté des règles de la loi. Les factures électroniques sont contrôlées avec le programme officiel pour XRechnung. Le document est public et n’a pas encore été vérifié par un spécialiste.",
+  'billing.proof.doc': "Suisse, Allemagne et Autriche, avec des factures modèles (GitHub, en allemand)",
   'billing.de.title': "Factures pour l’Allemagne",
   'billing.de.lead': "Avec un compte bancaire dans l’espace SEPA et des factures en euros, le PDF porte les données du virement avec un GiroCode au lieu de la facture QR. Et qui le demande reçoit sa facture en facture électronique.",
   'billing.de.items': [
